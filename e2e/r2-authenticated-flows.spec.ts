@@ -54,6 +54,6 @@ test.describe('authenticated R2 release flows', () => {
 
     await expect(page).toHaveURL(/\/en\/app\/today/)
     await expect(page.getByRole('heading', { name: /finish your setup/i })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Continue onboarding' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Continue setup' })).toBeVisible()
   })
 })
