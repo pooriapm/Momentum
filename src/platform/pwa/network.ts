@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
+const PROBE_TIMEOUT_MS = 15_000
+const RETRY_DELAY_MS = 1_000
+
 let online = typeof navigator === 'undefined' ? true : navigator.onLine
 const listeners = new Set<() => void>()
 let initialized = false
@@ -15,6 +18,25 @@ function setOnline(nextOnline: boolean) {
   notify()
 }
 
+/** What one request to our own server says about the connection. */
+async function probeOnce(): Promise<'reached' | 'slow' | 'failed'> {
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS)
+  try {
+    // Any answer proves the connection works, an error page included.
+    await window.fetch(`/connectivity-check.txt?t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: controller.signal,
+    })
+    return 'reached'
+  } catch {
+    return controller.signal.aborted ? 'slow' : 'failed'
+  } finally {
+    window.clearTimeout(timeout)
+  }
+}
+
 export function probeConnectivity() {
   if (probeInFlight) return probeInFlight
   probeInFlight = (async () => {
@@ -27,29 +49,15 @@ export function probeConnectivity() {
       return
     }
 
-    // A single slow edge request must not take the whole app offline.
-    // Retry this read-only probe once; never replay user mutations here.
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const controller = new AbortController()
-      const timeout = window.setTimeout(() => controller.abort(), 5000)
-      try {
-        const response = await window.fetch(`/connectivity-check.txt?t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache' },
-          signal: controller.signal,
-        })
-        if (response.ok && navigator.onLine) {
-          setOnline(true)
-          return
-        }
-      } catch {
-        // Confirm a transient failure before changing the shared network state.
-      } finally {
-        window.clearTimeout(timeout)
-      }
-      if (!navigator.onLine) break
+    let result = await probeOnce()
+    if (result === 'failed' && navigator.onLine) {
+      // Confirm a dropped request before taking the whole app offline.
+      await new Promise((resolve) => window.setTimeout(resolve, RETRY_DELAY_MS))
+      result = await probeOnce()
     }
-    setOnline(false)
+    if (!navigator.onLine) setOnline(false)
+    // A slow connection (a VPN, a weak signal) is still a connection: it changes nothing.
+    else if (result !== 'slow') setOnline(result === 'reached')
   })().finally(() => {
     probeInFlight = null
   })
@@ -59,10 +67,15 @@ export function probeConnectivity() {
 export function initializeNetworkState() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
-  window.addEventListener('online', () => { void probeConnectivity() })
+  window.addEventListener('online', () => {
+    setOnline(true)
+    void probeConnectivity()
+  })
   window.addEventListener('offline', () => setOnline(false))
   window.addEventListener('focus', () => { void probeConnectivity() })
   window.setInterval(() => { void probeConnectivity() }, 30_000)
+  // Nobody should wait half a minute to be let back in.
+  window.setInterval(() => { if (!online) void probeConnectivity() }, 5_000)
   void probeConnectivity()
 }
 
