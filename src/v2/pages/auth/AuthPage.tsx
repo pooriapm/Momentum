@@ -36,6 +36,13 @@ function writePendingEmail(email: string) {
   }
 }
 
+/** Supabase sends a dead email link back with the reason in the address. */
+function readLinkFailure() {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const query = new URLSearchParams(window.location.search)
+  return ['error', 'error_code'].some((key) => hash.has(key) || query.has(key))
+}
+
 export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' | 'sign-up' | 'recover' | 'update-password' | 'verify' }) {
   const { t } = useTranslation()
   const [, navigate] = useLocation()
@@ -55,6 +62,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const [cooldown, setCooldown] = useState(0)
   const [needsResend, setNeedsResend] = useState(false)
   const [emailTaken, setEmailTaken] = useState(false)
+  const [linkFailed, setLinkFailed] = useState(() => mode === 'verify' && readLinkFailure())
   const [legalVersions, setLegalVersions] = useState(FALLBACK_LEGAL_DOCUMENT_VERSIONS)
   const isSignUp = mode === 'sign-up'
   const isRecover = mode === 'recover'
@@ -63,7 +71,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const fa = locale === 'fa'
   const verified = Boolean(user?.email_confirmed_at)
   const pendingEmail = user?.email ?? readPendingEmail()
-  const resendEmail = isVerify ? pendingEmail : email.trim() || pendingEmail
+  const resendEmail = isVerify ? pendingEmail || email.trim() : email.trim() || pendingEmail
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -153,9 +161,20 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     if (!resendEmail || cooldown > 0 || loading || !online || !isConfigured) return
     setError('')
     setMessage('')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resendEmail)) {
+      setFieldErrors({ email: t('auth.emailInvalid') })
+      return
+    }
+    setFieldErrors({})
     setLoading(true)
     try {
       await resendConfirmation(resendEmail, locale)
+      // Email links open in a new tab, so this tab may only now learn the address.
+      writePendingEmail(resendEmail)
+      if (linkFailed) {
+        setLinkFailed(false)
+        window.history.replaceState(window.history.state, '', window.location.pathname)
+      }
       setCooldown(RESEND_COOLDOWN_SECONDS)
       setMessage(t('auth.resendSent'))
     } catch (cause) {
@@ -165,8 +184,14 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     }
   }
 
+  const deadLink = linkFailed && !verified
+  const continueLink = (
+    <Link className={`orbit-button orbit-button--${deadLink ? 'secondary' : 'primary'} orbit-button--block`} href={localizedPath(locale, verified ? '/onboarding' : '/auth/sign-in')}>
+      {verified ? t('auth.continueOnboarding') : t('common.signIn')}
+    </Link>
+  )
   const lead = isVerify
-    ? (fa ? 'لینک را در ایمیل باز کن.' : 'Open the link in your email.')
+    ? deadLink ? (fa ? 'یک لینک تازه می‌فرستیم.' : 'We’ll send you a new link.') : (fa ? 'لینک را در ایمیل باز کن.' : 'Open the link in your email.')
     : isRecover
       ? (fa ? 'لینک بازیابی را می‌فرستیم.' : 'We’ll email you a reset link.')
       : isUpdatePassword
@@ -195,25 +220,37 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
           {!online ? <Notice tone="warning">{t('auth.offline')}</Notice> : null}
           {isVerify ? (
             <div className="auth-verification-state">
-              <p>{verified ? t('auth.verifyComplete') : t('auth.verifyWaiting')}</p>
-              {pendingEmail ? <p><bdi>{pendingEmail}</bdi></p> : null}
+              {deadLink ? <Notice tone="error">{t('auth.staleLink')}</Notice> : <p>{verified ? t('auth.verifyComplete') : t('auth.verifyWaiting')}</p>}
+              {pendingEmail ? <p><bdi>{pendingEmail}</bdi></p> : !verified ? (
+                <Input
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  dir="ltr"
+                  disabled={!isConfigured}
+                  error={fieldErrors.email}
+                  label={t('auth.email')}
+                  onChange={(event) => setEmail(event.target.value)}
+                  type="email"
+                  value={email}
+                />
+              ) : null}
               {error ? <Notice tone="error">{error}</Notice> : null}
               {message ? <Notice tone="success">{message}</Notice> : null}
-              <Link className="orbit-button orbit-button--primary orbit-button--block" href={localizedPath(locale, verified ? '/onboarding' : '/auth/sign-in')}>
-                {verified ? t('auth.continueOnboarding') : t('common.signIn')}
-              </Link>
+              {!deadLink ? continueLink : null}
               {!verified ? (
                 <Button
                   block
-                  disabled={!isConfigured || !online || !pendingEmail || cooldown > 0}
+                  disabled={!isConfigured || !online || !resendEmail || cooldown > 0}
                   loading={loading}
                   onClick={() => void handleResend()}
                   type="button"
-                  variant="secondary"
+                  variant={deadLink ? 'primary' : 'secondary'}
                 >
                   {cooldown > 0 ? t('auth.resendWait', { seconds: cooldown }) : t('auth.resend')}
                 </Button>
               ) : null}
+              {deadLink ? continueLink : null}
             </div>
           ) : isUpdatePassword && isConfigured && !user ? (
             <div className="auth-verification-state">
@@ -317,6 +354,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
                   {cooldown > 0 ? t('auth.resendWait', { seconds: cooldown }) : t('auth.resend')}
                 </Button>
               ) : null}
+              {isSignUp && loading ? <Notice tone="info">{t('auth.sendingEmail')}</Notice> : null}
               <Button block disabled={!isConfigured} loading={loading} type="submit">
                 {isRecover ? (fa ? 'ارسال لینک' : 'Send link') : isUpdatePassword ? (fa ? 'ذخیره رمز تازه' : 'Save new password') : isSignUp ? t('auth.submitUp') : t('auth.submitIn')}
               </Button>

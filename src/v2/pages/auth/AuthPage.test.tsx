@@ -70,6 +70,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
   beforeEach(async () => {
     online.mockReturnValue(true)
     sessionStorage.clear()
+    window.history.replaceState(null, '', '/')
     await i18n.changeLanguage('en')
   })
 
@@ -81,7 +82,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const keys = [
       'offline', 'rateLimited', 'unverified', 'invalidLink', 'emailInvalid', 'passwordMismatch',
       'termsRequired', 'privacyRequired', 'fixFields', 'recoverSent', 'passwordUpdated',
-      'verifyComplete', 'verifyWaiting', 'continueOnboarding', 'resendWait', 'resend',
+      'verifyComplete', 'verifyWaiting', 'emailTaken', 'staleLink', 'sendingEmail', 'continueOnboarding', 'resendWait', 'resend',
       'resendSent', 'readDocument', 'requestNewLink', 'passwordConfirm',
     ] as const
     for (const key of keys) {
@@ -264,6 +265,32 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     expect(await screen.findByText('A fresh link was sent.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Resend in 60s' })).toBeDisabled()
     expect(auth.resendConfirmation).toHaveBeenCalledWith('ava@example.com', 'en')
+  })
+
+  it('explains a dead confirmation link and sends a new one from a fresh tab', async () => {
+    window.history.replaceState(null, '', '/en/auth/verify#error=access_denied&error_code=otp_expired')
+    const { auth } = renderAuth('verify')
+    expect(screen.getByText(/This link no longer works/)).toBeInTheDocument()
+    expect(screen.queryByText(/You can leave this page/)).not.toBeInTheDocument()
+    const resend = screen.getByRole('button', { name: 'Resend confirmation link' })
+    expect(resend).toBeDisabled()
+    fillCredentials('not-an-email')
+    fireEvent.click(resend)
+    expect(await screen.findByText('Enter a valid email.')).toBeInTheDocument()
+    expect(auth.resendConfirmation).not.toHaveBeenCalled()
+    fillCredentials()
+    fireEvent.click(resend)
+    expect(await screen.findByText('A fresh link was sent.')).toBeInTheDocument()
+    expect(auth.resendConfirmation).toHaveBeenCalledWith('ava@example.com', 'en')
+    expect(screen.queryByText(/This link no longer works/)).not.toBeInTheDocument()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('ignores a dead link once the email is verified', () => {
+    window.history.replaceState(null, '', '/en/auth/verify#error=access_denied&error_code=otp_expired')
+    renderAuth('verify', createAuth({ status: 'authenticated', user: fakeUser({ email_confirmed_at: '2026-08-01T00:00:00.000Z' }) }))
+    expect(screen.queryByText(/This link no longer works/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
   })
 
   it('AUTH-14 asks for a new link when the recovery session is missing', () => {
