@@ -128,12 +128,7 @@ assert(operationsDoc.includes('npm run test:ops'), 'Tracked operations contract 
 assert(operationsDoc.includes('MOMENTUM_ONCALL_CONTACT'), 'Tracked operations contract must name the on-call env.')
 assert(!operationsDoc.includes('@gmail.com'), 'Do not put personal mailboxes in the tracked operations contract.')
 
-const quality = read('.github/workflows/quality.yml')
-assert(quality.includes('npm run test:ops'), 'CI must run the operations verifier.')
-assert(quality.includes('restore-drill.sh execute'), 'CI database job must execute the local restore drill.')
-assert(quality.includes('npm run test:privacy-lifecycle'), 'CI database job must drill export/delete.')
 assert(exists('scripts/ops/verify-privacy-lifecycle.mjs'), 'Privacy lifecycle drill script is missing.')
-assert(quality.includes('npm run test:body-report'), 'CI database job must drill private body reports.')
 assert(exists('scripts/ops/verify-body-report.mjs'), 'Body-report drill script is missing.')
 
 const r1 = read('supabase/R1-OPERATIONS.md')

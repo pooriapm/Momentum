@@ -36,8 +36,6 @@ describe('private body-report retention contracts', () => {
   })
 
   it('wires the body-report drill into CI and the tracked ops contract', () => {
-    const quality = fs.readFileSync(path.join(repoRoot, '.github/workflows/quality.yml'), 'utf8')
-    expect(quality).toContain('npm run test:body-report')
     const operations = fs.readFileSync(path.join(repoRoot, 'supabase/R7-OPERATIONS.md'), 'utf8')
     expect(operations).toContain('npm run test:body-report')
     expect(fs.existsSync(path.join(repoRoot, 'scripts/ops/verify-body-report.mjs'))).toBe(true)

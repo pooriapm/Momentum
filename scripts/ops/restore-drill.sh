@@ -65,7 +65,7 @@ Local rehearsal notes
 
 pgTAP / CI
 ----------
-CI backend job in .github/workflows/quality.yml runs:
+Run by hand (there is no CI job for it):
   npx supabase test db
 That is the pgTAP + RLS gate. Application unit tests and this dry-run do
 not require Docker.
