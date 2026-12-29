@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { waitFor, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { resources } from '../../platform/i18n/catalog'
 import type { WorkoutBlock } from '../data/types'
@@ -90,24 +90,24 @@ describe('WorkoutLogger preview loop', () => {
     expect(await controls.findByRole('button', { name: /undo/i })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /^skip$/i }))
-    const skipDialog = document.querySelector('[role="dialog"]')
-    expect(skipDialog).toBeInstanceOf(HTMLElement)
-    expect(skipDialog).toHaveAttribute('aria-modal', 'true')
+    const skipDialog = document.querySelector('dialog.lg-sheet')
+    expect(skipDialog).toBeInstanceOf(HTMLDialogElement)
     expect(skipDialog).toHaveAttribute('aria-labelledby', 'workout-reason-title')
     expect(screen.getByText(copy.app.skipReasonTitle)).toBeInTheDocument()
     expect(within(skipDialog as HTMLElement).getByText(copy.app.skipReasonLabel)).toBeInTheDocument()
-    expect((skipDialog as HTMLElement).querySelector('input')).toHaveClass('orbit-input')
+    expect((skipDialog as HTMLElement).querySelector('input')?.closest('.orbit-glass-input')).not.toBeNull()
     fireEvent.click(within(skipDialog as HTMLElement).getByText(copy.common.cancel).closest('button')!)
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    // The sheet slides away before it unmounts.
+    await waitFor(() => expect(document.querySelector('dialog.lg-sheet')).toBeNull(), { timeout: 3000 })
     expect(controls.getByRole('button', { name: /undo/i })).toBeEnabled()
     expect(screen.getByText('Open')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /stop workout/i }))
-    const stopDialog = document.querySelector('[role="dialog"]')
-    expect(stopDialog).toBeInstanceOf(HTMLElement)
+    const stopDialog = document.querySelector('dialog.lg-sheet')
+    expect(stopDialog).toBeInstanceOf(HTMLDialogElement)
     expect(screen.getByText(copy.app.stopReasonTitle)).toBeInTheDocument()
     fireEvent.click(within(stopDialog as HTMLElement).getByText(copy.common.cancel).closest('button')!)
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    await waitFor(() => expect(document.querySelector('dialog.lg-sheet')).toBeNull(), { timeout: 3000 })
     expect(screen.getByRole('button', { name: /stop workout/i })).toBeInTheDocument()
     expect(screen.queryByText('Workout stopped')).not.toBeInTheDocument()
     expect(prompt).not.toHaveBeenCalled()

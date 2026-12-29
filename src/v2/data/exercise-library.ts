@@ -1,12 +1,11 @@
-import { strFromU8, unzipSync } from 'fflate'
 import { z } from 'zod'
-import { runtimeConfig } from '../../platform/config/runtime'
 
 /**
- * The exercise library (steps, tips, animations) shared with the Android app. It lives in the
- * public exercise-media bucket: library.zip holds one JSON file, anim/<name>.zip one Lottie
- * animation. The library text is Persian; English text for the website comes from
- * exercise-guide-en.json, keyed by the same ids.
+ * The exercise library (steps, tips). It ships with the website: exercise-library.json is Persian
+ * and exercise-guide-en.json holds the English text by the same ids. Both are built from the
+ * Android app's library by scripts/ops/generate-exercise-guide-en.mjs. The videos are
+ * public/exercise-video/v1/<exercise id>.mp4; browsers keep them for a year, so changed videos go
+ * in a new version folder.
  */
 
 const exerciseSchema = z.object({
@@ -16,7 +15,6 @@ const exerciseSchema = z.object({
   cat: z.string(),
   muscles: z.string(),
   steps: z.array(z.string()),
-  anim: z.string().nullish(),
   eq: z.array(z.string()).default([]),
   aka: z.array(z.string()).default([]),
   tip: z.string().nullish(),
@@ -33,29 +31,17 @@ export type ExerciseLibraryData = z.infer<typeof librarySchema>
 export interface EnglishGuide { muscles: string; steps: string[]; tip?: string; eq?: string[] }
 export type EnglishGuides = Record<string, EnglishGuide>
 
-export function exerciseMediaUrl(path: string) {
-  return `${runtimeConfig.supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/exercise-media/v1/${path}`
-}
-
-async function fetchZip(path: string) {
-  const response = await fetch(exerciseMediaUrl(path))
-  if (!response.ok) throw new Error(`exercise media ${response.status}`)
-  return unzipSync(new Uint8Array(await response.arrayBuffer()))
-}
-
-function firstJson(files: Record<string, Uint8Array>) {
-  const name = Object.keys(files).find((file) => file.endsWith('.json'))
-  if (!name) throw new Error('exercise media without json')
-  return JSON.parse(strFromU8(files[name]!)) as unknown
-}
-
 export async function loadExerciseLibrary(): Promise<ExerciseIndex> {
-  return new ExerciseIndex(librarySchema.parse(firstJson(await fetchZip('library.zip'))))
+  return new ExerciseIndex(librarySchema.parse((await import('./exercise-library.json')).default))
 }
 
-export async function loadExerciseAnimation(anim: string): Promise<unknown> {
-  if (!/^[a-z0-9_-]+$/i.test(anim)) throw new Error('bad animation name')
-  return firstJson(await fetchZip(`anim/${anim}.zip`))
+/** The whole file is fetched first: static hosting sends no byte ranges, which Safari needs to stream video. */
+export async function loadExerciseVideo(id: string): Promise<Blob> {
+  if (!/^[a-z0-9_-]+$/i.test(id)) throw new Error('bad exercise id')
+  const response = await fetch(`/exercise-video/v1/${id}.mp4`)
+  // A missing file comes back as the app's own page, not as a 404.
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('video/')) throw new Error(`exercise video ${response.status}`)
+  return response.blob()
 }
 
 export async function loadEnglishGuides(): Promise<EnglishGuides> {
@@ -69,7 +55,7 @@ const FILLER = new Set(['با', 'و', 'روی', 'از', 'در', 'به', 'حرک�
 export function normalizeExerciseName(text: string) {
   let out = ''
   for (const ch of text.toLowerCase()) {
-    if (ch === 'ي' || ch === 'ى') out += 'ی'
+    if (ch === 'ي' || ch === 'ى' || ch === 'ئ') out += 'ی'
     else if (ch === 'ك') out += 'ک'
     else if (ch === 'ة') out += 'ه'
     else if (ch === 'أ' || ch === 'إ' || ch === 'آ') out += 'ا'

@@ -108,7 +108,7 @@ export function AdminPage({ locale, initialTab = 'overview' }: { locale: AppLoca
             onChange={setTab}
             value={tab}
           />
-          <div aria-labelledby={`admin-tab-${tab}`} id={`admin-panel-${tab}`} role="tabpanel">
+          <div id={`admin-panel-${tab}`}>
             {tab === 'overview' ? <OverviewTab locale={locale} onOpen={setTab} /> : null}
             {tab === 'receipts' ? <ReceiptsTab locale={locale} /> : null}
             {tab === 'members' ? <MembersTab locale={locale} /> : null}

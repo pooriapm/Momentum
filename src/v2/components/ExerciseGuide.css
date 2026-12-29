@@ -13,12 +13,14 @@
 
 .exercise-guide--loading { color: var(--color-text-muted); }
 
-.exercise-guide__animation {
+.exercise-guide__video {
   aspect-ratio: 1;
+  display: block;
   background: var(--color-surface);
   border-radius: var(--radius-control);
   justify-self: center;
-  max-width: 12rem;
+  max-width: 20rem;
+  object-fit: cover;
   width: 100%;
 }
 
@@ -63,9 +65,9 @@
 }
 
 @media (min-width: 37.5rem) {
-  .exercise-guide:has(.exercise-guide__animation) {
+  .exercise-guide:has(.exercise-guide__video) {
     align-items: start;
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: 14rem minmax(0, 1fr);
   }
 }
 

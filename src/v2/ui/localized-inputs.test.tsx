@@ -139,8 +139,9 @@ describe('localized onboarding inputs', () => {
     expect(trigger).toHaveFocus()
   })
 
-  it('opens a glass menu and returns the selected value', () => {
-    const onChange = vi.fn()
+  it('returns the value chosen from the native list', () => {
+    const seen: string[] = []
+    const onChange = vi.fn((event: { target: { value: string } }) => { seen.push(event.target.value) })
     render(
       <Select label="Goal" onChange={onChange} value="fat_loss">
         <option value="fat_loss">Fat loss</option>
@@ -149,14 +150,14 @@ describe('localized onboarding inputs', () => {
       </Select>,
     )
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Goal' }))
-    fireEvent.click(screen.getByRole('option', { name: /Muscle gain/ }))
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ target: { value: 'muscle_gain' } }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Goal' }), { target: { value: 'muscle_gain' } })
+    // The value is read while the change is handled, as the app's handlers do.
+    expect(seen).toEqual(['muscle_gain'])
   })
 
   it('does not list a blank dash placeholder among select options', () => {
     render(
-      <Select defaultOpen label="Adult confirmation" onChange={vi.fn()} value="">
+      <Select label="Adult confirmation" onChange={vi.fn()} value="">
         <option value="">—</option>
         <option value="no">No</option>
         <option value="yes">Yes</option>
@@ -165,7 +166,9 @@ describe('localized onboarding inputs', () => {
 
     expect(screen.queryByRole('option', { name: '—' })).not.toBeInTheDocument()
     expect(screen.queryByRole('option', { name: '-' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['No', 'Yes'])
+    // Only an empty, unpickable row holds the blank state; the dash itself is not offered.
+    const options = screen.getAllByRole('option') as HTMLOptionElement[]
+    expect(options.filter((option) => !option.disabled).map((option) => option.textContent)).toEqual(['No', 'Yes'])
   })
 
   it('steps an integer with plus and minus inside a closed range', () => {

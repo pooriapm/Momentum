@@ -1,6 +1,7 @@
-// Builds src/v2/data/exercise-guide-en.json: the English text of every exercise guide for the
-// website. The shared library (library.json, uploaded to the exercise-media bucket) is Persian;
-// this maps each of its sentences and terms through scripts/ops/exercise-guide-en-phrases.json.
+// Builds the website's exercise text from the Android app's library.json, which is Persian:
+// src/v2/data/exercise-library.json, the same text without the animation names and without hamza,
+// and src/v2/data/exercise-guide-en.json, the English text of every guide, which maps each of its
+// sentences and terms through scripts/ops/exercise-guide-en-phrases.json.
 //
 //   node scripts/ops/generate-exercise-guide-en.mjs [path/to/library.json]
 //
@@ -37,6 +38,12 @@ if (missing.size) {
   console.error(`No English for ${missing.size} sentence(s) or term(s):\n${[...missing].join('\n')}`)
   process.exit(1)
 }
+
+const website = {
+  ...library,
+  exercises: library.exercises.map((exercise) => Object.fromEntries(Object.entries(exercise).filter(([key]) => key !== 'anim'))),
+}
+writeFileSync(resolve(root, 'src/v2/data/exercise-library.json'), `${JSON.stringify(website).replaceAll('ئ', 'ی')}\n`)
 
 const target = resolve(root, 'src/v2/data/exercise-guide-en.json')
 writeFileSync(target, `${JSON.stringify(guides)}\n`)

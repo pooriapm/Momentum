@@ -35,6 +35,54 @@ Object.defineProperty(window, 'scrollTo', {
   value: () => undefined,
 })
 
+// Glisse measures its glass with ResizeObserver and opens overlays as native <dialog>s; jsdom has neither.
+// jsdom cannot resolve some lengths in Glisse's stylesheet and throws from getComputedStyle. Glisse
+// inserts its styles only when no #glisse-styles exists, so an empty placeholder keeps them out of tests.
+function holdGlisseStyles() {
+  if (document.getElementById('glisse-styles')) return
+  const placeholder = document.createElement('style')
+  placeholder.id = 'glisse-styles'
+  document.head.prepend(placeholder)
+}
+holdGlisseStyles()
+
+if (!('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+}
+
+if (typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string): MediaQueryList => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  })
+}
+
+if (typeof HTMLDialogElement !== 'undefined') {
+  const dialog = HTMLDialogElement.prototype
+  dialog.showModal ??= function (this: HTMLDialogElement) { this.open = true }
+  dialog.show ??= function (this: HTMLDialogElement) { this.open = true }
+  dialog.close ??= function (this: HTMLDialogElement) {
+    if (!this.open) return
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
 afterEach(() => {
   cleanup()
+  holdGlisseStyles()
 })

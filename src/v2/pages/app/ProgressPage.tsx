@@ -236,7 +236,7 @@ export function ProgressPage({
               onChange={setChartView}
               value={chartView}
             />
-            <div aria-labelledby={`progress-chart-tab-${chartView}`} className="progress-chart-content" id={`progress-chart-panel-${chartView}`} key={chartView} role="tabpanel">
+            <div className="progress-chart-content" id={`progress-chart-panel-${chartView}`} key={chartView}>
               {chartView === 'chart' ? <WeekBars locale={locale} series={series} /> : null}
               {chartView === 'text' ? <p className="progress-text-alt">{textSummary(series, locale)}</p> : null}
               {chartView === 'table' ? <ProgressTable locale={locale} series={series} /> : null}

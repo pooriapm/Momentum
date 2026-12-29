@@ -1,4 +1,11 @@
-import { Check, ChevronDown, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
+import {
+  Button as GlassButton,
+  Checkbox as GlassCheckbox,
+  Input as GlassInput,
+  Select as GlassSelect,
+  Switch as GlassSwitch,
+} from 'glisse'
 import {
   Children,
   isValidElement,
@@ -15,8 +22,14 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import type { AppLocale } from '../../platform/i18n/catalog'
-import { useLiquidGlass } from './liquid-glass'
 import { formatNumber } from '../lib/format'
+
+// The wrappers keep the app's field API (label, hint, error, onChange with an event) and draw the
+// control with Glisse. Glisse reports values, not events, so each change is handed on as an event
+// whose target is the real element, already holding the new value.
+function changeEvent<T extends HTMLElement>(element: T | null) {
+  return { target: element, currentTarget: element } as unknown as ChangeEvent<T>
+}
 
 export function RequiredMark() {
   return <span aria-hidden="true" className="orbit-field__required">*</span>
@@ -47,20 +60,34 @@ function FieldShell({ controlId, descriptionId, label, hint, error, required, gu
   )
 }
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   label: string
   hint?: string
   error?: string
   guide?: ReactNode
 }
 
-export function Input({ label, hint, error, required, guide, ...props }: InputProps) {
+export function Input({ label, hint, error, required, guide, value, defaultValue, onChange, className = '', ...props }: InputProps) {
   const generatedId = useId()
   const controlId = props.id ?? `input-${generatedId}`
   const descriptionId = error || hint ? `${controlId}-description` : undefined
+  const inputRef = useRef<HTMLInputElement>(null)
   return (
     <FieldShell controlId={controlId} descriptionId={descriptionId} error={error} guide={guide} hint={hint} label={label} required={required}>
-      <input {...props} aria-describedby={descriptionId} aria-invalid={Boolean(error)} aria-required={required || undefined} className="orbit-input" id={controlId} required={required} />
+      <GlassInput
+        {...props}
+        aria-describedby={descriptionId}
+        aria-invalid={Boolean(error)}
+        aria-required={required || undefined}
+        className={`orbit-glass-input ${className}`.trim()}
+        defaultValue={defaultValue == null ? undefined : String(defaultValue)}
+        id={controlId}
+        onValueChange={() => onChange?.(changeEvent(inputRef.current))}
+        ref={inputRef}
+        required={required}
+        size="lg"
+        value={value == null ? undefined : String(value)}
+      />
     </FieldShell>
   )
 }
@@ -111,10 +138,6 @@ export function NumberStepper({
   if (shown.value !== count) setShown({ value: count, direction: count > shown.value ? 'up' : 'down' })
   const atMin = count <= min
   const atMax = count >= max
-  const decreaseRef = useRef<HTMLButtonElement>(null)
-  const increaseRef = useRef<HTMLButtonElement>(null)
-  useLiquidGlass(decreaseRef, { refraction: 8, bezel: 12 })
-  useLiquidGlass(increaseRef, { refraction: 8, bezel: 12 })
 
   useEffect(() => {
     if (value !== String(count)) onChange(String(count))
@@ -148,16 +171,14 @@ export function NumberStepper({
   return (
     <FieldShell controlId={controlId} descriptionId={descriptionId} error={error} guide={guide} label={label} required={required}>
       <div className="orbit-stepper">
-        <button
+        <GlassButton
           aria-label={decreaseLabel}
-          className="orbit-stepper__button glass-chrome glass-interactive"
+          className="orbit-stepper__button"
           disabled={atMin}
+          icon={<Minus />}
           onClick={() => setCount(count - step)}
-          ref={decreaseRef}
-          type="button"
-        >
-          <Minus size={18} />
-        </button>
+          size="lg"
+        />
         <div
           aria-describedby={descriptionId}
           aria-invalid={Boolean(error) || undefined}
@@ -175,16 +196,14 @@ export function NumberStepper({
         >
           <span className={`orbit-stepper__digit${shown.direction ? ` is-${shown.direction}` : ''}`} key={count}>{formatNumber(count, locale)}</span>
         </div>
-        <button
+        <GlassButton
           aria-label={increaseLabel}
-          className="orbit-stepper__button glass-chrome glass-interactive"
+          className="orbit-stepper__button"
           disabled={atMax}
+          icon={<Plus />}
           onClick={() => setCount(count + step)}
-          ref={increaseRef}
-          type="button"
-        >
-          <Plus size={18} />
-        </button>
+          size="lg"
+        />
       </div>
     </FieldShell>
   )
@@ -214,8 +233,7 @@ function readSelectOptions(children: ReactNode): SelectOption[] {
   })
 }
 
-interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
-  defaultOpen?: boolean
+interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'multiple' | 'defaultValue'> {
   error?: string
   hint?: string
   guide?: ReactNode
@@ -224,7 +242,6 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 
 export function Select({
   children,
-  defaultOpen = false,
   disabled,
   error,
   guide,
@@ -234,128 +251,36 @@ export function Select({
   onChange,
   required,
   value,
+  className = '',
   ...props
 }: SelectProps) {
   const generatedId = useId()
   const controlId = id ?? `select-${generatedId}`
-  const listboxId = `${controlId}-listbox`
   const descriptionId = error || hint ? `${controlId}-description` : undefined
-  const rootRef = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(defaultOpen)
-  const menuRef = useRef<HTMLDivElement>(null)
-  useLiquidGlass(menuRef, { frost: 'frost', enabled: open })
+  const selectRef = useRef<HTMLSelectElement>(null)
   const options = useMemo(() => readSelectOptions(children), [children])
   const selectedValue = value == null ? '' : String(value)
-  const selected = options.find((option) => option.value === selectedValue)
-  const nativeValue = selected ? selectedValue : ''
-
-  useEffect(() => {
-    if (!open) return
-    const root = rootRef.current
-    const selectedOption = root?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"]:not(:disabled)')
-    const target = selectedOption ?? root?.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)')
-    target?.focus()
-  }, [open])
-
-  useEffect(() => {
-    const close = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [])
-
-  function choose(nextValue: string) {
-    onChange?.({ target: { value: nextValue } } as ChangeEvent<HTMLSelectElement>)
-    setOpen(false)
-    rootRef.current?.querySelector<HTMLButtonElement>('.orbit-select-trigger')?.focus()
-  }
+  const selected = options.some((option) => option.value === selectedValue)
+  // Nothing chosen yet: an empty, unpickable first row keeps the field blank instead of showing the first option.
+  const items = selected ? options : [{ value: '', label: '', disabled: true }, ...options]
 
   return (
     <FieldShell controlId={controlId} descriptionId={descriptionId} error={error} guide={guide} hint={hint} label={label} required={required}>
-      <div className="orbit-select-shell" ref={rootRef}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-        }}
-        onKeyDown={(event) => {
-          if (!open) return
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            setOpen(false)
-            rootRef.current?.querySelector<HTMLButtonElement>('.orbit-select-trigger')?.focus()
-            return
-          }
-          if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
-          event.preventDefault()
-          const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)'))
-          if (!items.length) return
-          const current = items.indexOf(document.activeElement as HTMLButtonElement)
-          const index = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-          items[index]?.focus()
-        }}>
-        <select
-          aria-hidden="true"
-          className="orbit-select-native"
-          disabled={disabled}
-          onChange={onChange}
-          required={required}
-          tabIndex={-1}
-          value={nativeValue}
-          {...props}
-        >
-          {nativeValue === '' ? <option value="" /> : null}
-          {options.map((option) => (
-            <option disabled={option.disabled} key={option.value || option.label} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-        <button
-          aria-controls={listboxId}
-          aria-describedby={descriptionId}
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          aria-invalid={Boolean(error)}
-          aria-required={required || undefined}
-          className={`orbit-select-trigger ${open ? 'is-open' : ''}`}
-          disabled={disabled}
-          id={controlId}
-          onClick={() => setOpen((current) => !current)}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              setOpen(true)
-            }
-            if (event.key === 'Escape') setOpen(false)
-          }}
-          role="combobox"
-          type="button"
-        >
-          <span>{selected?.label ?? ''}</span>
-          <ChevronDown aria-hidden="true" size={17} />
-        </button>
-        {open ? (
-          <div className="glass-menu" ref={menuRef}>
-            <div aria-label={label} className="glass-menu__scroller" id={listboxId} role="listbox">
-              {options.map((option) => {
-                const isSelected = option.value === selectedValue
-                return (
-                  <button
-                    aria-selected={isSelected}
-                    className={`glass-menu__item ${isSelected ? 'is-selected' : ''}`}
-                    disabled={option.disabled}
-                    key={option.value || option.label}
-                    onClick={() => choose(option.value)}
-                    role="option"
-                    type="button"
-                  >
-                    <span>{option.label}</span>
-                    {isSelected ? <Check size={16} /> : null}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <GlassSelect
+        {...props}
+        aria-describedby={descriptionId}
+        aria-invalid={Boolean(error)}
+        aria-required={required || undefined}
+        className={`orbit-glass-select ${className}`.trim()}
+        disabled={disabled}
+        id={controlId}
+        items={items}
+        onValueChange={() => onChange?.(changeEvent(selectRef.current))}
+        ref={selectRef}
+        required={required}
+        size="lg"
+        value={selected ? selectedValue : ''}
+      />
     </FieldShell>
   )
 }
@@ -390,21 +315,25 @@ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'typ
 }
 
 // A choice inside a form that is submitted. For a setting that applies the moment it changes, use Switch.
-export function Checkbox({ label, description, error, children, appearance = 'row', className = '', id, required, ...props }: CheckboxProps) {
+export function Checkbox({ label, description, error, children, appearance = 'row', className = '', id, required, checked, defaultChecked, onChange, ...props }: CheckboxProps) {
   const generatedId = useId()
   const errorId = error ? `${id ?? `check-${generatedId}`}-error` : undefined
+  const inputRef = useRef<HTMLInputElement>(null)
   return (
     <label className={`orbit-check orbit-check--${appearance}${error ? ' has-error' : ''} ${className}`.trim()}>
-      <input
+      <GlassCheckbox
         {...props}
         aria-describedby={errorId}
         aria-invalid={Boolean(error) || undefined}
         aria-required={required || undefined}
+        checked={checked}
+        className="orbit-check__control"
+        defaultChecked={defaultChecked}
         id={id}
+        onCheckedChange={() => onChange?.(changeEvent(inputRef.current))}
+        ref={inputRef}
         required={required}
-        type="checkbox"
       />
-      <span aria-hidden="true" className="orbit-check__box"><Check size={appearance === 'plain' ? 12 : 16} /></span>
       <span className="orbit-check__text">
         <strong>{label}</strong>
         {children ? <>{' '}{children}</> : null}
@@ -415,21 +344,38 @@ export function Checkbox({ label, description, error, children, appearance = 'ro
   )
 }
 
-interface SwitchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'children'> {
+interface SwitchProps {
   label: ReactNode
   description?: ReactNode
+  checked?: boolean
+  defaultChecked?: boolean
+  disabled?: boolean
+  className?: string
+  id?: string
+  /** Receives an event-like object whose target.checked is the new state. */
+  onChange?: (event: { target: { checked: boolean }; currentTarget: { checked: boolean } }) => void
 }
 
-// A setting that takes effect immediately, with no Save button. Announced as on/off.
-export function Switch({ label, description, className = '', ...props }: SwitchProps) {
+// A setting that takes effect immediately, with no Save button. Glisse's iOS switch, announced as on/off.
+export function Switch({ label, description, className = '', checked, defaultChecked, disabled, id, onChange }: SwitchProps) {
+  const generatedId = useId()
+  const labelId = `switch-${generatedId}-label`
+  const descriptionId = description ? `switch-${generatedId}-description` : undefined
   return (
-    <label className={`orbit-switch ${className}`.trim()}>
+    <div className={`orbit-switch ${disabled ? 'is-disabled' : ''} ${className}`.trim()}>
       <span className="orbit-switch__text">
-        <strong>{label}</strong>
-        {description ? <small>{description}</small> : null}
+        <strong id={labelId}>{label}</strong>
+        {description ? <small id={descriptionId}>{description}</small> : null}
       </span>
-      <input {...props} role="switch" type="checkbox" />
-      <span aria-hidden="true" className="orbit-switch__track"><span /></span>
-    </label>
+      <GlassSwitch
+        aria-describedby={descriptionId}
+        aria-labelledby={labelId}
+        checked={checked}
+        defaultChecked={defaultChecked}
+        disabled={disabled}
+        id={id}
+        onCheckedChange={(next) => onChange?.({ target: { checked: next }, currentTarget: { checked: next } })}
+      />
+    </div>
   )
 }

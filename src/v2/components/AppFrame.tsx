@@ -2,7 +2,21 @@ import { useQuery } from '@tanstack/react-query'
 import { Sparkles, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearch } from 'wouter'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  TabBar,
+} from 'glisse'
+import { Link, useSearch } from 'wouter'
 import { evaluateConsentMigration } from '../../config/consent-migration'
 import { FALLBACK_LEGAL_DOCUMENT_VERSIONS, loadLegalDocumentVersions } from '../../config/legal'
 import type { AppLocale } from '../../platform/i18n/catalog'
@@ -13,7 +27,6 @@ import { localize, type MomentumPlanView } from '../data/types'
 import { localizedPath } from '../router/route-utils'
 import { BrandLockup } from '../ui/OrbitMark'
 import { conceptIcons } from '../ui/icons'
-import { LiquidSelector } from '../ui/LiquidSelector'
 import { Button, GlassChrome, PageSkeleton } from '../ui/primitives'
 import { appContentSurface, isMembershipRequiredTab, type EntitlementSnapshot } from '../entitlement'
 import { EntitlementGate } from '../pages/app/EntitlementGate'
@@ -106,7 +119,6 @@ export function AppFrame({ locale, tab, children }: AppFrameProps) {
   const { t } = useTranslation()
   const { status, user } = useAuth()
   const search = useSearch()
-  const [, navigate] = useLocation()
   const preview = new URLSearchParams(search).get('preview') === '1'
   const planQuery = useQuery({
     queryKey: ['active-plan', user?.id, locale],
@@ -185,24 +197,46 @@ export function AppFrame({ locale, tab, children }: AppFrameProps) {
   const pageOwnsPlanQuery = !preview && operationalTab && (loading || (loadError && !planQuery.data))
 
   return (
-    <div className="app-layout" ref={layoutRef}>
-      <aside className="app-sidebar glass-chrome">
-        <Link className="app-sidebar__brand" href={localizedPath(locale)}><BrandLockup compact /></Link>
-        <nav aria-label={locale === 'fa' ? 'ناوبری برنامه' : 'App navigation'}>
-          {navItems.map(({ key, icon: Icon }) => (
-            <Link aria-current={key === tab ? 'page' : undefined} className={key === tab ? 'is-active' : ''} href={`${localizedPath(locale, `/app/${key}`)}${navQuery}`} key={key}>
-              <Icon size={20} /><span>{t(`nav.${key}`)}</span>
-            </Link>
-          ))}
-        </nav>
-        <div className="app-sidebar__upgrade">
-          <span><Sparkles size={17} /></span>
-          <strong>{plan?.progress.entitlementLabel ? localize(plan.progress.entitlementLabel, locale) : (preview ? (locale === 'fa' ? 'عضویت Momentum' : 'Momentum membership') : 'Momentum')}</strong>
-          <small>{locale === 'fa' ? 'برنامه تمرین و تغذیه ماه جاری' : 'Current monthly workout and nutrition plan'}</small>
-          <div><i style={{ width: plan ? '100%' : '0%' }} /></div>
-        </div>
-      </aside>
-      <div className="app-workspace">
+    // Glisse's Sidebar: a panel of glass floating over the workspace, which keeps its edge clear of it.
+    // It is always open on wide screens (no collapse, no shortcut); below the tablet breakpoint the
+    // CSS hides it and the bottom TabBar takes over, so Glisse's overlay mode is never used.
+    <SidebarProvider breakpoint={0} className="app-layout" ref={layoutRef} shortcut={false}>
+      <Sidebar className="app-sidebar" collapsible="none" value={tab}>
+        <SidebarHeader>
+          <Link className="app-sidebar__brand" href={localizedPath(locale)}><BrandLockup compact /></Link>
+        </SidebarHeader>
+        <SidebarContent>
+          <nav aria-label={locale === 'fa' ? 'ناوبری برنامه' : 'App navigation'}>
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {navItems.map(({ key, icon: Icon }) => (
+                    <SidebarMenuItem key={key}>
+                      <SidebarMenuButton
+                        isActive={key === tab}
+                        render={<Link aria-current={key === tab ? 'page' : undefined} href={`${localizedPath(locale, `/app/${key}`)}${navQuery}`} />}
+                        size="lg"
+                        value={key}
+                      >
+                        <Icon /><span>{t(`nav.${key}`)}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </nav>
+        </SidebarContent>
+        <SidebarFooter>
+          <div className="app-sidebar__upgrade">
+            <span><Sparkles size={17} /></span>
+            <strong>{plan?.progress.entitlementLabel ? localize(plan.progress.entitlementLabel, locale) : (preview ? (locale === 'fa' ? 'عضویت Momentum' : 'Momentum membership') : 'Momentum')}</strong>
+            <small>{locale === 'fa' ? 'برنامه تمرین و تغذیه ماه جاری' : 'Current monthly workout and nutrition plan'}</small>
+            <div><i style={{ width: plan ? '100%' : '0%' }} /></div>
+          </div>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset className="app-workspace">
         {offlineBanner.showBanner ? (
           <Notice className="app-offline-banner">
             <WifiOff size={16} />
@@ -233,23 +267,26 @@ export function AppFrame({ locale, tab, children }: AppFrameProps) {
             : contentSurface === 'preplan' && account
               ? <PrePlanState account={account} locale={locale} />
               : children(pageContext)}</div>
-      </div>
-      <LiquidSelector
+      </SidebarInset>
+      <nav
         aria-label={locale === 'fa' ? 'ناوبری اصلی' : 'Primary navigation'}
-        as="nav"
         className={`app-bottom-nav${chromeMinimized ? ' is-minimized' : ''}`}
-        count={navItems.length}
-        onSelect={(index) => navigate(`${localizedPath(locale, `/app/${navItems[index].key}`)}${navQuery}`)}
-        renderItem={(index, active) => {
-          const { key, icon: Icon } = navItems[index]
-          return (
-            <Link aria-current={active ? 'page' : undefined} className={active ? 'is-active' : ''} href={`${localizedPath(locale, `/app/${key}`)}${navQuery}`} key={key}>
-              <Icon size={20} /><span>{t(`nav.${key}`)}</span>
-            </Link>
-          )
-        }}
-        selected={navItems.findIndex(({ key }) => key === tab)}
-      />
-    </div>
+      >
+        {/* Glisse 1.0.2's TabBar places its lens left-to-right even in an RTL page. For Persian the bar
+            is laid out LTR with the tabs reversed: Today stays at the right edge and the lens lands on
+            the current tab. Arrow keys still move visually, as they would in a mirrored bar. */}
+        <TabBar
+          dir={locale === 'fa' ? 'ltr' : undefined}
+          items={(locale === 'fa' ? [...navItems].reverse() : navItems).map(({ key, icon: Icon }) => ({
+            value: key,
+            label: t(`nav.${key}`),
+            icon: <Icon />,
+            href: `${localizedPath(locale, `/app/${key}`)}${navQuery}`,
+          }))}
+          link={Link}
+          value={tab}
+        />
+      </nav>
+    </SidebarProvider>
   )
 }

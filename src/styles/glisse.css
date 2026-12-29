@@ -1,0 +1,19 @@
+/* Glisse (Liquid Glass components) themed with Momentum's tokens.
+   Only the documented --lg-* properties are set; light/dark follows html[data-theme],
+   which applyUiTheme already writes. Glisse handles reduced transparency, contrast and motion. */
+:root {
+  --lg-fill: var(--color-action);
+  --lg-on: var(--color-brand);
+  --lg-destructive: var(--color-danger);
+  --lg-corner-shape: squircle;
+}
+
+/* Fields fill their column like the controls they replaced. */
+.orbit-glass-input,
+.orbit-glass-select { width: 100%; }
+
+/* Filled buttons sit on saffron: keep the label dark, as the old primary button did. */
+.orbit-glass-button--primary { color: var(--color-on-brand); }
+
+/* Sheets: Glisse draws the glass, grabber and motion; the body only scrolls when it is tall. */
+.modal-sheet__body { max-height: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain; }

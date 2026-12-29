@@ -1,16 +1,21 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ModalShell } from './ModalShell'
 import { useModalDismiss } from './use-modal-dismiss'
 
-function Fixture() {
+// Focus trapping, Escape, the scrim and the drag gesture belong to Glisse's Sheet and the browser's
+// modal <dialog>. These tests cover what ModalShell adds: mounted means open, and the caller's
+// onClose runs only after a requested close has finished (the dialog's close event).
+
+function Fixture({ onClosed = () => undefined }: { onClosed?: () => void }) {
   const [open, setOpen] = useState(false)
-  const { modalRef, onClose } = useModalDismiss(() => setOpen(false))
+  const close = () => { setOpen(false); onClosed() }
+  const { modalRef, onClose } = useModalDismiss(close)
   return <>
     <button onClick={() => setOpen(true)} type="button">Open dialog</button>
     {open ? (
-      <ModalShell labelId="dialog-title" onClose={() => setOpen(false)} ref={modalRef}>
+      <ModalShell labelId="dialog-title" onClose={close} ref={modalRef}>
         <h2 id="dialog-title">Accessible dialog</h2>
         <button type="button">First action</button>
         <button onClick={onClose} type="button">Last action</button>
@@ -19,56 +24,50 @@ function Fixture() {
   </>
 }
 
-function setMotion(reduced: boolean) {
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: reduced, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+function sheet() {
+  return document.querySelector<HTMLDialogElement>('dialog.lg-sheet')
 }
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
-
 describe('ModalShell interaction contract', () => {
-  it('traps focus, closes on Escape, and restores the opener with reduced motion', () => {
-    setMotion(true)
+  it('opens a modal sheet named by its heading', () => {
     render(<Fixture />)
-    const opener = screen.getByRole('button', { name: 'Open dialog' })
-    opener.focus()
-    fireEvent.click(opener)
-    const dialog = screen.getByRole('dialog', { name: 'Accessible dialog' })
-    expect(dialog).toHaveFocus()
-    const first = screen.getByRole('button', { name: 'Close sheet' })
-    const last = screen.getByRole('button', { name: 'Last action' })
-    last.focus()
-    fireEvent.keyDown(window, { key: 'Tab' })
-    expect(first).toHaveFocus()
-    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true })
-    expect(last).toHaveFocus()
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(opener).toHaveFocus()
-    expect(document.body.style.overflow).not.toBe('hidden')
+    fireEvent.click(screen.getByRole('button', { name: 'Open dialog' }))
+    const dialog = sheet()
+    expect(dialog).toBeInstanceOf(HTMLDialogElement)
+    expect(dialog).toHaveAttribute('aria-labelledby', 'dialog-title')
+    expect(screen.getByRole('button', { name: 'Last action' })).toBeInTheDocument()
   })
 
-  it('keeps the background inert until an animated close finishes', () => {
-    vi.useFakeTimers()
-    setMotion(false)
-    const { container } = render(<Fixture />)
+  it('keeps the sheet mounted until a requested close has finished', () => {
+    const onClosed = vi.fn()
+    render(<Fixture onClosed={onClosed} />)
     fireEvent.click(screen.getByText('Open dialog'))
-    expect(container.inert).toBe(true)
-    act(() => { vi.advanceTimersByTime(1000) })
     fireEvent.click(screen.getByText('Last action'))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(container.inert).toBe(true)
-    act(() => { vi.advanceTimersByTime(1500) })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(container.inert).toBeFalsy()
+    expect(onClosed).not.toHaveBeenCalled()
+    act(() => {
+      const dialog = sheet()
+      if (dialog?.open) dialog.close()
+      else dialog?.dispatchEvent(new Event('close'))
+    })
+    expect(onClosed).toHaveBeenCalledTimes(1)
+    expect(sheet()).toBeNull()
+  })
+
+  it('ignores a dialog close nobody asked for', () => {
+    const onClosed = vi.fn()
+    render(<Fixture onClosed={onClosed} />)
+    fireEvent.click(screen.getByText('Open dialog'))
+    act(() => { sheet()?.dispatchEvent(new Event('close')) })
+    expect(onClosed).not.toHaveBeenCalled()
+    expect(sheet()).not.toBeNull()
   })
 
   it('does not close from a click inside the sheet', () => {
-    setMotion(true)
-    render(<Fixture />)
+    const onClosed = vi.fn()
+    render(<Fixture onClosed={onClosed} />)
     fireEvent.click(screen.getByText('Open dialog'))
     fireEvent.click(screen.getByText('First action'))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    fireEvent.click(document.querySelector('.modal-backdrop')!)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onClosed).not.toHaveBeenCalled()
+    expect(sheet()).not.toBeNull()
   })
 })

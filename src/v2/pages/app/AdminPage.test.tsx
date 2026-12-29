@@ -63,7 +63,7 @@ describe('admin panel', () => {
     expect(await screen.findByText('Active paying members')).toBeInTheDocument()
     expect(screen.getByText('4,410,000 toman')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /receipts to review/i }))
-    expect(screen.getByRole('tab', { name: 'Receipts' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: 'Receipts' })).toHaveAttribute('aria-checked', 'true')
     expect(await screen.findByText('payer@example.com')).toBeInTheDocument()
   })
 
@@ -71,8 +71,9 @@ describe('admin panel', () => {
     renderAdmin('receipts')
     expect(await screen.findByText('Receipt is unreadable')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
-    fireEvent.click(screen.getByRole('combobox', { name: 'Reason' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Transfer not received' }))
+    const reason = screen.getByRole('combobox', { name: 'Reason' }) as HTMLSelectElement
+    const notReceived = [...reason.options].find((option) => option.textContent === 'Transfer not received')!
+    fireEvent.change(reason, { target: { value: notReceived.value } })
     fireEvent.click(screen.getByRole('button', { name: 'Reject receipt' }))
     await waitFor(() => expect(reviewReceipt).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', false, 'not_received'))
     expect(await screen.findByText(/the member sees the reason/i)).toBeInTheDocument()

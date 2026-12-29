@@ -32,7 +32,6 @@ function FormControlGallery({ locale }: { locale: 'fa' | 'en' }) {
       />
       <Input disabled label={english ? 'Invite code · disabled' : 'کد دعوت · غیرفعال'} value="MOMENTUM" />
       <Select
-        defaultOpen
         hint={english ? 'You can change this later.' : 'بعداً قابل تغییر است.'}
         label={english ? 'Primary goal' : 'هدف اصلی'}
         onChange={(event) => setGoal(event.target.value)}

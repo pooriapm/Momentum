@@ -151,7 +151,7 @@ export function ShoppingLedger({
           </Notice>
         ) : null}
         {error ? <Notice>{error}</Notice> : null}
-        <ul aria-busy={loading} aria-labelledby={`shopping-scope-tab-${scope}`} className="shopping-ledger__list" id={`shopping-scope-panel-${scope}`} role="tabpanel">
+        <ul aria-busy={loading} className="shopping-ledger__list" id={`shopping-scope-panel-${scope}`}>
           {lines.map((line) => {
             const tickable = line.covered ? Boolean(lastPurchaseFor(line, purchases)) : PURCHASABLE_UNITS.has(line.unit)
             return (

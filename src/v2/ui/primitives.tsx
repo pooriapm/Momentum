@@ -1,6 +1,5 @@
-import { Children, isValidElement, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type PropsWithChildren, type ReactNode } from 'react'
-import { LoaderCircle } from 'lucide-react'
-import { useLiquidGlass } from './liquid-glass'
+import { Children, isValidElement, type ButtonHTMLAttributes, type HTMLAttributes, type PropsWithChildren, type ReactNode } from 'react'
+import { Button as GlassButton, Glass } from 'glisse'
 import { Reveal } from './Reveal'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -33,15 +32,22 @@ export function Button({
 }: ButtonProps) {
   const { icon: resolvedIcon, label } = splitButtonContent(children, icon)
 
+  // Glisse's glass button: filled with the saffron accent for the primary action, clear glass for
+  // the rest, red glass for what can't be undone. Glisse draws the spinner; the button is also disabled
+  // while loading so Enter in a field cannot submit its form a second time.
   return (
-    <button
-      className={`orbit-button orbit-button--${variant} ${block ? 'orbit-button--block' : ''} ${className}`}
+    <GlassButton
+      className={`orbit-glass-button orbit-glass-button--${variant}${block ? ' orbit-button--block' : ''} ${className}`.trim()}
+      destructive={variant === 'danger'}
       disabled={disabled || loading}
+      icon={resolvedIcon ?? undefined}
+      loading={loading}
+      size="lg"
+      variant={variant === 'primary' ? 'filled' : 'glass'}
       {...props}
     >
-      {loading ? <LoaderCircle aria-hidden="true" className="orbit-spin" size={18} /> : resolvedIcon}
-      <span>{label}</span>
-    </button>
+      {label}
+    </GlassButton>
   )
 }
 
@@ -50,9 +56,7 @@ export function ContentCard({ className = '', ...props }: HTMLAttributes<HTMLDiv
 }
 
 export function GlassChrome({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
-  const ref = useRef<HTMLDivElement>(null)
-  useLiquidGlass(ref)
-  return <div className={`glass-chrome ${className}`} ref={ref} {...props} />
+  return <Glass className={`glass-surface ${className}`.trim()} {...props} />
 }
 
 export function Eyebrow({ children }: PropsWithChildren) {

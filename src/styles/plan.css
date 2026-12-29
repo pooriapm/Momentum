@@ -573,28 +573,7 @@
 /* One tab row preserves the relationship between the view and its content. */
 .plan-page > .page-heading { margin-bottom: 0; }
 
-.plan-page .plan-view-switch {
-  display: grid;
-  gap: var(--space-1);
-  margin-bottom: 0;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  padding: var(--space-1);
-  width: 100%;
-}
-.plan-page .plan-view-switch > button {
-  font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-  justify-content: center;
-  line-height: 1.2;
-  min-height: 2.75rem;
-  min-width: 0;
-  overflow: hidden;
-  padding-inline: var(--space-1_5);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.plan-page .plan-view-switch { margin-bottom: 0; max-width: 100%; }
 
 @media (max-width: 37.49rem) {
   .plan-grocery-share {

@@ -46,7 +46,7 @@ describe('PlanPage inventory states', () => {
 
   it('PLAN-01 selects the current week and day', () => {
     renderPlan()
-    expect(screen.getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('Today’s workout')).toBeInTheDocument()
     expect(document.querySelector('.plan-week__day.is-active')).not.toBeNull()
   })
@@ -66,12 +66,12 @@ describe('PlanPage inventory states', () => {
 
   it('PLAN-04 shows what to buy this week and ticks a purchase', async () => {
     renderPlan({ initialSegment: 'grocery' })
-    expect(screen.getByRole('tab', { name: 'This week' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: 'This week' })).toHaveAttribute('aria-checked', 'true')
     const chicken = screen.getByRole('button', { name: /chicken breast/i })
     expect(chicken).toHaveTextContent('1,120 g')
     fireEvent.click(chicken)
     expect(await screen.findByRole('button', { name: /chicken breast.*enough until/i })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('tab', { name: 'Whole plan' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole plan' }))
     expect(screen.getByRole('button', { name: /chicken breast/i })).toHaveTextContent('3,680 g')
   })
 
@@ -85,7 +85,7 @@ describe('PlanPage inventory states', () => {
 
   it('PLAN-05 puts the calendar date on the week days', () => {
     renderPlan()
-    expect(screen.queryByRole('tab', { name: 'Calendar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Calendar' })).not.toBeInTheDocument()
     expect(screen.getByText('Choose a day')).toBeInTheDocument()
     expect(screen.getByText('Selected day')).toBeInTheDocument()
     const active = document.querySelector('.plan-week__day.is-active .plan-week__date')

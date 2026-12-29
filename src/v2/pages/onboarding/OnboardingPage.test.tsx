@@ -205,16 +205,16 @@ describe('OnboardingPage inventory states', () => {
     })
 
     expect(await screen.findByDisplayValue('Prescription A')).toBeInTheDocument()
-    const highRisk = screen.getByLabelText(/diabetes, kidney, liver/i)
-    fireEvent.click(highRisk)
-    fireEvent.click(screen.getByRole('option', { name: 'Yes' }))
+    const highRisk = screen.getByLabelText(/diabetes, kidney, liver/i) as HTMLSelectElement
+    const yes = [...highRisk.options].find((option) => option.textContent === 'Yes')!
+    fireEvent.change(highRisk, { target: { value: yes.value } })
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument())
     expect(screen.getByRole('heading', { name: /automatic planning is unavailable/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View safety guidance' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText(/diabetes, kidney, liver/i))
-    fireEvent.click(screen.getByRole('option', { name: 'No' }))
+    const highRiskAgain = screen.getByLabelText(/diabetes, kidney, liver/i) as HTMLSelectElement
+    fireEvent.change(highRiskAgain, { target: { value: [...highRiskAgain.options].find((option) => option.textContent === 'No')!.value } })
 
     expect(await screen.findByDisplayValue('Prescription A')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Knee sensitivity')).toBeInTheDocument()

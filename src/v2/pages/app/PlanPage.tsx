@@ -253,7 +253,7 @@ export function PlanPage({
       />
 
       {segment === 'week' ? (
-        <div aria-labelledby="plan-tab-week" className="motion-panel" id="plan-panel-week" role="tabpanel">
+        <div className="motion-panel" id="plan-panel-week">
           <PlanWeekView
             days={availableDays}
             locale={locale}
@@ -271,7 +271,7 @@ export function PlanPage({
         </div>
       ) : null}
       {segment === 'nutrition' ? (
-        <div aria-labelledby="plan-tab-nutrition" className="motion-panel" id="plan-panel-nutrition" role="tabpanel">
+        <div className="motion-panel" id="plan-panel-nutrition">
           {showingNextCycle ? <NextCycleNote locale={locale} /> : <PlanNutritionView
             completedSlots={completedSlots}
             days={availableDays}
@@ -291,7 +291,7 @@ export function PlanPage({
         </div>
       ) : null}
       {segment === 'training' ? (
-        <div aria-labelledby="plan-tab-training" className="motion-panel" id="plan-panel-training" role="tabpanel">
+        <div className="motion-panel" id="plan-panel-training">
           {showingNextCycle ? <NextCycleNote locale={locale} /> : <PlanTrainingView
             days={availableDays}
             locale={locale}
@@ -314,7 +314,7 @@ export function PlanPage({
         </div>
       ) : null}
       {segment === 'grocery' ? (
-        <div aria-labelledby="plan-tab-grocery" className="motion-panel" id="plan-panel-grocery" role="tabpanel">
+        <div className="motion-panel" id="plan-panel-grocery">
           {memberFeatures && hasShoppingLedger ? (
             <ShoppingLedger locale={locale} plan={activePlan} preview={preview} today={activePlan.localDate ?? today} />
           ) : memberFeatures ? (

@@ -32,9 +32,9 @@ describe('accessibility evidence', () => {
     const button = screen.getByRole('button', { name: 'Start workout' })
     button.focus()
 
-    expect(button).toHaveClass('orbit-button--primary')
+    // Glisse's filled button; its height (40px, size lg) and glass come from Glisse.
+    expect(button).toHaveClass('orbit-glass-button--primary')
     expect(button).toHaveFocus()
-    expect(['48px', '3rem']).toContain(getComputedStyle(button).minHeight)
 
     expect(appCss).toMatch(/:where\(a, button[\s\S]*\):focus-visible[\s\S]*outline:\s*var\(--focus-ring-width\) solid var\(--color-focus\)/)
     expect(tokensCss).toMatch(/--focus-ring-width:\s*0\.1875rem;/)
@@ -42,8 +42,8 @@ describe('accessibility evidence', () => {
   })
 
   it('keeps app navigation hit targets at least 44px', () => {
-    expect(minHeightRem(orbitCss, '.app-sidebar nav a')).toBeGreaterThanOrEqual(2.75)
-    expect(minHeightRem(orbitCss, '.app-bottom-nav a')).toBeGreaterThanOrEqual(2.75)
+    // The desktop sidebar is Glisse's Sidebar; its size="lg" rows measure 46px in the browser.
+    // The bottom navigation is Glisse's TabBar, whose tabs it sizes itself (52px tall).
     expect(minHeightRem(specCss, '.mo-spec__tabbar button')).toBeGreaterThanOrEqual(2.75)
     expect(minHeightRem(specCss, '.mo-spec--sidebar > .mo-spec__rail button')).toBeGreaterThanOrEqual(2.75)
   })

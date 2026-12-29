@@ -1,3 +1,4 @@
+import { Button as GlassButton, Glass } from 'glisse'
 import { Languages, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -85,7 +86,10 @@ export function PublicHeader({ locale }: { locale: AppLocale }) {
         />
       ), document.body) : null}
       <header ref={headerRef} className={`public-header-wrap${menuPresent ? ' public-header-wrap--menu-open' : ''}`}>
-        <nav aria-label={locale === 'fa' ? 'ناوبری اصلی' : 'Main navigation'} className="public-header glass-chrome">
+        <nav aria-label={locale === 'fa' ? 'ناوبری اصلی' : 'Main navigation'} className="public-header">
+          {/* The bar's surface is Glisse glass, laid behind its content: glass clips what it holds to its
+              shape, and the phone menu hangs below the bar. Links stay router links. */}
+          <Glass aria-hidden="true" className="public-header__glass" />
           <Link className="public-header__brand" href={localizedPath(locale)} onClick={() => setMenuPath(null)}>
             <BrandLockup compact />
           </Link>
@@ -104,11 +108,12 @@ export function PublicHeader({ locale }: { locale: AppLocale }) {
             <Link className="header-sign-in" href={localizedPath(locale, '/auth/sign-in')} onClick={() => setMenuPath(null)}>{t('common.signIn')}</Link>
             <Link className="header-cta" href={localizedPath(locale, '/auth/sign-up')} onClick={() => setMenuPath(null)}>{t('common.start')}</Link>
           </div>
-          <button
+          <GlassButton
             aria-controls="public-navigation-links"
             aria-expanded={open}
             aria-label={open ? (locale === 'fa' ? 'بستن منو' : 'Close menu') : (locale === 'fa' ? 'بازکردن منو' : 'Open menu')}
             className="public-header__menu"
+            icon={open ? <X /> : <Menu />}
             onClick={() => {
               if (open) {
                 setMenuPath(null)
@@ -118,10 +123,8 @@ export function PublicHeader({ locale }: { locale: AppLocale }) {
               setMenuPath(path)
             }}
             ref={menuButtonRef}
-            type="button"
-          >
-            {open ? <X size={21} /> : <Menu size={21} />}
-          </button>
+            size="lg"
+          />
         </nav>
       </header>
     </>
