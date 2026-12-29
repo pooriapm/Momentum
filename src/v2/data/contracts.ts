@@ -266,28 +266,36 @@ export const generationResponseSchema = z.union([
   }),
 ])
 
-export const externalPlanContextResponseSchema = z.object({
-  external_plan_context: z.object({
-    schema_version: z.literal('1.0.0'),
-    requested_days: z.literal(30),
-    output_schema: z.record(z.string(), z.unknown()),
-    catalog: z.record(z.string(), z.unknown()),
-    declared_allergen_ids: z.array(z.string()),
-    profile: z.record(z.string(), z.unknown()),
-    goal: z.record(z.string(), z.unknown()).nullable(),
-    dietary: z.record(z.string(), z.unknown()),
-    health: z.record(z.string(), z.unknown()).nullable(),
-    training: z.array(z.record(z.string(), z.unknown())),
+export const ownAiPromptResponseSchema = z.object({
+  own_ai_prompt: z.object({
+    version: z.string(),
+    file_name: z.string(),
+    prompt: z.string().min(1),
+    targets: z.object({
+      calories: z.number(),
+      protein_g: z.number(),
+      training_days_per_week: z.number(),
+      meals_per_day: z.number(),
+    }),
   }),
 })
 
-export const externalPlanImportResponseSchema = z.object({
-  external_plan_import: z.object({
-    import_id: z.string().uuid(),
-    plan_id: z.string().uuid(),
-    plan_version_id: z.string().uuid(),
-    imported_at: z.string(),
-  }),
+export const ownAiImportResponseSchema = z.object({
+  own_ai_import: z.discriminatedUnion('status', [
+    z.object({
+      status: z.literal('imported'),
+      plan_id: z.string().uuid(),
+      plan_version_id: z.string().uuid(),
+      auto_fixes: z.number(),
+    }),
+    z.object({
+      status: z.literal('needs_changes'),
+      reason: z.enum(['empty', 'no_json', 'cut_off', 'malformed', 'needs_changes', 'outdated']),
+      areas: z.array(z.enum(['food', 'training', 'days', 'text'])),
+      issue_count: z.number(),
+      repair_prompt: z.string().nullable(),
+    }),
+  ]),
 })
 
 export const starterPlanResponseSchema = z.object({

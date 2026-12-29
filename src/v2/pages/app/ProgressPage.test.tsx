@@ -94,12 +94,19 @@ describe('ProgressPage inventory states', () => {
     expect(screen.getAllByText(/this month’s plan is unchanged|your current plan continues unchanged|no ai was called/i).length).toBeGreaterThan(0)
   })
 
-  it('PROG-07 informs gift users that checkout starts here', () => {
-    renderProgress({ plan: { ...demoPlan, progress: { ...demoPlan.progress, entitlementStatus: 'gift', cycleEnding: true } } })
-    expect(screen.getByRole('heading', { name: /the free month is ending/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /start membership/i })).toHaveAttribute('href', '/en/pricing')
-    expect(screen.getByLabelText(/note for next month/i)).toBeInTheDocument()
-    expect(screen.getByText(/complete 30-day first-month plan/i)).toBeInTheDocument()
+  it('PROG-07 leads to the next free plan in the last week, and only then', () => {
+    const plan = { ...demoPlan, progress: { ...demoPlan.progress, entitlementStatus: 'none' as const } }
+    const endingIn = (days: number) => ({
+      ...plan,
+      localDate: '2026-03-01',
+      version: { ...plan.version!, validTo: new Date(Date.parse('2026-03-01') + days * 86_400_000).toISOString().slice(0, 10) },
+    })
+    const { unmount } = renderProgress({ plan: endingIn(5) })
+    expect(screen.getByRole('link', { name: /build next month’s plan/i })).toHaveAttribute('href', '/en/app/build-plan')
+    expect(screen.queryByText(/membership/i)).not.toBeInTheDocument()
+    unmount()
+    renderProgress({ plan: endingIn(20) })
+    expect(screen.queryByRole('link', { name: /build next month/i })).not.toBeInTheDocument()
   })
 
   it('uses the account unit preference for weight without changing stored metric values', () => {

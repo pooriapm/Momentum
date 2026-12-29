@@ -138,8 +138,7 @@ async function signIn(page: Page) {
 }
 
 async function choose(page: Page, label: string, option: string) {
-  await page.getByRole('combobox', { name: label, exact: true }).click()
-  await page.getByRole('option', { name: option, exact: true }).click()
+  await page.getByRole('combobox', { name: label, exact: true }).selectOption({ label: option })
 }
 
 async function continueStep(page: Page, expected: string) {

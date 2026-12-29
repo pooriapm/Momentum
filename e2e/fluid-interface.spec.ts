@@ -12,57 +12,36 @@ test('navigation changes immediately from a scrolled workspace', async ({ page }
     return location.pathname
   })
   expect(path).toBe('/en/app/plan')
-  await expect(page.getByRole('tab', { name: 'Week', exact: true })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Week', exact: true })).toBeVisible()
 })
 
-test('sheet drag returns, can be grabbed while settling, and flicks away', async ({ page }) => {
+test('a short sheet drag returns and a long one closes it', async ({ page }) => {
   await page.goto('/en/app/today?preview=1')
   const opener = page.getByRole('button', { name: 'Daily check-in', exact: true })
   await opener.click()
   const sheet = page.getByRole('dialog')
-  const handle = page.getByRole('button', { name: 'Close sheet', exact: true })
   await expect(sheet).toBeVisible()
-  // The spring must settle before measuring its rest position.
-  await expect.poll(() => sheet.evaluate((node) => Math.abs(new DOMMatrix(getComputedStyle(node).transform).m42))).toBeLessThan(1)
-  let bounds = (await handle.boundingBox())!
-  const x = bounds.x + bounds.width / 2
-  let y = bounds.y + bounds.height / 2
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x, y + 120, { steps: 10 })
-  await page.waitForTimeout(160) // Release without momentum.
-  await page.mouse.up()
-  await page.waitForTimeout(30)
-  // Deliver the grab on the handle itself. A real mouse misses it in Firefox and
-  // WebKit once the sheet has moved, so the measured travel is no longer 50px.
-  const delta = await handle.evaluate((node) => {
-    const sheet = node.closest('[role="dialog"]') as HTMLElement
-    const read = () => new DOMMatrix(getComputedStyle(sheet).transform).m42
-    const rect = node.getBoundingClientRect()
-    const clientX = rect.x + rect.width / 2
-    const clientY = rect.y + rect.height / 2
-    const pointer = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch' as const, clientX }
-    node.dispatchEvent(new PointerEvent('pointerdown', { ...pointer, clientY, buttons: 1 }))
-    const grabbed = read()
-    node.dispatchEvent(new PointerEvent('pointermove', { ...pointer, clientY: clientY + 50, buttons: 1 }))
-    return read() - grabbed
-  })
-  expect(Math.abs(delta - 50)).toBeLessThan(1)
-  await page.waitForTimeout(160)
-  await handle.evaluate((node) => {
-    const rect = node.getBoundingClientRect()
-    node.dispatchEvent(new PointerEvent('pointerup', {
-      bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch',
-      clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2,
-    }))
-  })
-  await expect.poll(() => sheet.evaluate((node) => Math.abs(new DOMMatrix(getComputedStyle(node).transform).m42))).toBeLessThan(1)
-  bounds = (await handle.boundingBox())!
-  y = bounds.y + bounds.height / 2
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x, y + 240, { steps: 4 })
-  await page.mouse.up()
+  const panel = page.locator('.lg-sheet-panel')
+  const top = async () => (await panel.boundingBox())?.y ?? Number.NaN
+  const settled = async () => {
+    let last = Number.NaN
+    await expect.poll(async () => { const now = await top(); const still = Math.abs(now - last) < 0.5; last = now; return still }, { intervals: [120] }).toBe(true)
+    return last
+  }
+  const rest = await settled()
+  const box = (await panel.boundingBox())!
+  const x = box.x + box.width / 2
+  const drag = async (distance: number, steps: number, hold: number) => {
+    await page.mouse.move(x, rest + 10)
+    await page.mouse.down()
+    await page.mouse.move(x, rest + 10 + distance, { steps })
+    await page.waitForTimeout(hold)
+    await page.mouse.up()
+  }
+  await drag(60, 10, 200) // Released without momentum.
+  expect(Math.abs(await settled() - rest)).toBeLessThan(1)
+  await expect(sheet).toBeVisible()
+  await drag(420, 5, 0)
   await expect(sheet).toHaveCount(0)
   await expect(opener).toBeFocused()
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
@@ -72,16 +51,16 @@ test('Plan tabs stay in one row at enlarged text size in both languages', async 
   await page.setViewportSize({ width: 390, height: 844 })
   for (const locale of ['en', 'fa']) {
     await page.goto(`/${locale}/app/plan?preview=1`)
-    await expect(page.getByRole('tab')).toHaveCount(4)
+    await expect(page.getByRole('radiogroup').first().getByRole('radio')).toHaveCount(4)
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-    const layout = await page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().top))
+    const layout = await page.getByRole('radiogroup').first().getByRole('radio').evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().top))
     expect(new Set(layout).size).toBe(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-    const first = page.getByRole('tab').first()
+    const first = page.getByRole('radiogroup').first().getByRole('radio').first()
     await first.focus()
-    await page.keyboard.press(locale === 'fa' ? 'ArrowLeft' : 'ArrowRight')
-    await expect(page.getByRole('tab').nth(1)).toBeFocused()
-    await expect(page.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('radiogroup').first().getByRole('radio').nth(1)).toBeFocused()
+    await expect(page.getByRole('radiogroup').first().getByRole('radio').nth(1)).toHaveAttribute('aria-checked', 'true')
   }
 })
 

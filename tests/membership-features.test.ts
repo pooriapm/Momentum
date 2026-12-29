@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { assertMemberFeatureAccess, hasMemberAccess } from '../supabase/functions/_shared/membership'
 import { hasMemberFeatures } from '../src/v2/entitlement'
@@ -17,15 +17,28 @@ function fakeAdmin(rows: unknown[], error: unknown = null) {
   return { admin: admin as unknown as SupabaseClient, calls }
 }
 
+afterEach(() => vi.unstubAllGlobals())
+const membershipRequired = (value?: string) =>
+  vi.stubGlobal('Deno', { env: { get: (name: string) => name === 'MEMBERSHIP_REQUIRED' ? value : undefined } })
+
 describe('member-only features', () => {
+  it('gives everyone every feature while everything is free', async () => {
+    expect(hasMemberFeatures('none')).toBe(true)
+    expect(hasMemberFeatures('expired')).toBe(true)
+    membershipRequired()
+    const { admin, calls } = fakeAdmin([])
+    await expect(assertMemberFeatureAccess(admin, 'user-1', 'Meal swaps')).resolves.toBeUndefined()
+    expect(calls).toHaveLength(0)
+  })
+
   it('grants gift, active, and pending-payment members on the client, and the sample preview', () => {
-    expect(hasMemberFeatures('gift')).toBe(true)
-    expect(hasMemberFeatures('active')).toBe(true)
-    expect(hasMemberFeatures('pending')).toBe(true)
-    expect(hasMemberFeatures('none')).toBe(false)
-    expect(hasMemberFeatures('expired')).toBe(false)
-    expect(hasMemberFeatures('cancelled')).toBe(false)
-    expect(hasMemberFeatures('none', true)).toBe(true)
+    expect(hasMemberFeatures('gift', false, true)).toBe(true)
+    expect(hasMemberFeatures('active', false, true)).toBe(true)
+    expect(hasMemberFeatures('pending', false, true)).toBe(true)
+    expect(hasMemberFeatures('none', false, true)).toBe(false)
+    expect(hasMemberFeatures('expired', false, true)).toBe(false)
+    expect(hasMemberFeatures('cancelled', false, true)).toBe(false)
+    expect(hasMemberFeatures('none', true, true)).toBe(true)
   })
 
   it('checks only current entitlements with an access-granting status on the server', async () => {
@@ -39,6 +52,7 @@ describe('member-only features', () => {
   })
 
   it('refuses free users with a 402 and fails closed when membership cannot be read', async () => {
+    membershipRequired('true')
     await expect(assertMemberFeatureAccess(fakeAdmin([]).admin, 'user-1', 'Meal swaps'))
       .rejects.toMatchObject({ status: 402, code: 'MEMBERSHIP_REQUIRED' })
     await expect(assertMemberFeatureAccess(fakeAdmin([], new Error('down')).admin, 'user-1', 'Meal swaps'))

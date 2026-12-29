@@ -28,7 +28,7 @@ import { localizedPath } from '../router/route-utils'
 import { BrandLockup } from '../ui/OrbitMark'
 import { conceptIcons } from '../ui/icons'
 import { Button, GlassChrome, PageSkeleton } from '../ui/primitives'
-import { appContentSurface, isMembershipRequiredTab, type EntitlementSnapshot } from '../entitlement'
+import { appContentSurface, isMembershipRequiredTab, PAYMENTS_LIVE, type EntitlementSnapshot } from '../entitlement'
 import { EntitlementGate } from '../pages/app/EntitlementGate'
 import { PrePlanState } from '../pages/app/PrePlanState'
 import { useOfflineBanner } from './useOfflineBanner'
@@ -48,6 +48,8 @@ export interface AppFrameContentContext {
 interface AppFrameProps {
   locale: AppLocale
   tab: AppTab
+  /** The page shows its own content even before there is a plan. */
+  ownContent?: boolean
   children: (context: AppFrameContentContext) => ReactNode
 }
 
@@ -115,7 +117,7 @@ function attachChromeMinimize(layout: HTMLElement, setMinimized: (value: boolean
   return () => roots.forEach((root) => root.removeEventListener('scroll', onScroll))
 }
 
-export function AppFrame({ locale, tab, children }: AppFrameProps) {
+export function AppFrame({ locale, tab, ownContent = false, children }: AppFrameProps) {
   const { t } = useTranslation()
   const { status, user } = useAuth()
   const search = useSearch()
@@ -183,7 +185,7 @@ export function AppFrame({ locale, tab, children }: AppFrameProps) {
     productRegion: account?.productRegion ?? plan?.progress.productRegion,
     planSourcePreference: account?.planSourcePreference,
   }
-  const contentSurface = preview ? 'children' : appContentSurface(tab, entitlement)
+  const contentSurface = preview || ownContent ? 'children' : appContentSurface(tab, entitlement)
   const navQuery = preview ? '?preview=1' : ''
   const lastSyncedAt = lastSyncedAtFromDashboard(account)
   const pageContext: AppFrameContentContext = {
@@ -230,7 +232,7 @@ export function AppFrame({ locale, tab, children }: AppFrameProps) {
         <SidebarFooter>
           <div className="app-sidebar__upgrade">
             <span><Sparkles size={17} /></span>
-            <strong>{plan?.progress.entitlementLabel ? localize(plan.progress.entitlementLabel, locale) : (preview ? (locale === 'fa' ? 'عضویت Momentum' : 'Momentum membership') : 'Momentum')}</strong>
+            <strong>{PAYMENTS_LIVE && plan?.progress.entitlementLabel ? localize(plan.progress.entitlementLabel, locale) : 'Momentum'}</strong>
             <small>{locale === 'fa' ? 'برنامه تمرین و تغذیه ماه جاری' : 'Current monthly workout and nutrition plan'}</small>
             <div><i style={{ width: plan ? '100%' : '0%' }} /></div>
           </div>

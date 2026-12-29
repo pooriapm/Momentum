@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { optionalEnv } from './config.ts'
 import { HttpError } from './http.ts'
 
 /** Statuses that keep member features on; grace and pending payment keep access during retries. */
@@ -27,6 +28,8 @@ export async function assertMemberFeatureAccess(
   userId: string,
   feature: string,
 ) {
+  // Everything is free for now. Set MEMBERSHIP_REQUIRED=true to bring the paid tier back.
+  if (optionalEnv('MEMBERSHIP_REQUIRED')?.toLowerCase() !== 'true') return
   if (await hasMemberAccess(admin, userId)) return
   throw new HttpError(
     402,

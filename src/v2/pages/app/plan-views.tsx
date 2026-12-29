@@ -10,6 +10,7 @@ import {
   Utensils,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { Link } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { localize, type MealChoice, type MealSlot, type MomentumPlanDayView, type MomentumPlanView, type PlanVersionMeta, type WorkoutBlock } from '../../data/types'
 import { formatClock, formatNumber, formatReps } from '../../lib/format'
@@ -26,6 +27,7 @@ import {
   weekIsoDates,
 } from './plan-state'
 import { Page, PageHeader } from '../../ui/layout'
+import { localizedPath } from '../../router/route-utils'
 import { Notice } from '../../ui/feedback'
 
 export function PlanLoadingSkeleton({ locale }: { locale: AppLocale }) {
@@ -86,7 +88,8 @@ export function NextCycleNote({ locale }: { locale: AppLocale }) {
   return (
     <ContentCard className="plan-overview-card">
       <StatusPill tone="brand">{fa ? 'دوره بعد' : 'Next period'}</StatusPill>
-      <h2>{fa ? 'در دوره جدید، با توجه به بازخوردت از برنامه ماه گذشته ایجاد می‌شود.' : 'In the next period, this day is created from your feedback on last month’s plan.'}</h2>
+      <h2>{fa ? 'برنامه‌ی دوره‌ی بعد را با نتیجه‌ی همین ماه می‌سازی.' : 'You build the next period from how this month went.'}</h2>
+      <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/build-plan')}>{fa ? 'ساخت برنامه‌ی تازه' : 'Build a new plan'}</Link>
     </ContentCard>
   )
 }

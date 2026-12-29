@@ -31,13 +31,13 @@ describe('LandingPage', () => {
 
   it('answers common questions in native disclosures without promising a gift or live payments', () => {
     render(<I18nProvider><LandingPage locale="en" /></I18nProvider>)
-    expect(document.querySelectorAll('.land-faq details')).toHaveLength(5)
+    expect(document.querySelectorAll('.land-faq details')).toHaveLength(6)
     const cost = screen.getByText('What does it cost?')
     fireEvent.click(cost)
     expect(cost.closest('details')).toHaveAttribute('open')
-    expect(screen.getByText(/payments are not live in the current alpha/i)).toBeInTheDocument()
+    expect(screen.getByText(/every Momentum feature is free/i)).toBeInTheDocument()
     expect(screen.queryByText(/always gifted|free first plan/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /see pricing/i })).toHaveAttribute('href', '/en/pricing')
+    expect(screen.getByRole('link', { name: /see what is free/i })).toHaveAttribute('href', '/en/pricing')
     expect(screen.getByRole('link', { name: /safety boundary/i })).toHaveAttribute('href', '/en/safety')
   })
 

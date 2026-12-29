@@ -1,73 +1,57 @@
-import { ShieldAlert, Sparkles, UserRoundCheck } from 'lucide-react'
+import { ArrowRight, ShieldAlert, Sparkles, UserRoundCheck } from 'lucide-react'
 import { Link } from 'wouter'
-import { resources, type AppLocale } from '../../../platform/i18n/catalog'
+import type { AppLocale } from '../../../platform/i18n/catalog'
 import type { AccountDashboardView } from '../../data/repository'
-import { isEntitledForGeneration } from '../../entitlement'
 import { localizedPath } from '../../router/route-utils'
-import { Button, ContentCard } from '../../ui/primitives'
-import { GenerationWait } from './GenerationWait'
-import { useGenerationWait } from './use-generation-wait'
-import { useOnlineStatus } from '../../../platform/pwa/network'
-import { Notice } from '../../ui/feedback'
+import { ContentCard, StatusPill } from '../../ui/primitives'
 import '../../../styles/today.css'
+import './build-plan.css'
 
+/** What a signed-in person without a plan sees: finish setup, a safety stop, or the ways to a plan. */
 export function PrePlanState({ account, locale }: { account: AccountDashboardView; locale: AppLocale }) {
-  const online = useOnlineStatus()
-  const wait = useGenerationWait(locale, Boolean(account.plan))
   const fa = locale === 'fa'
-  const copy = resources[locale].translation.app
-  const started = account.onboardingStatus === 'started' || account.onboardingStatus === 'profile_complete'
   const blocked = account.onboardingStatus === 'automation_blocked' || account.aiPlanAccess.state === 'safety_blocked'
-  const entitled = isEntitledForGeneration({
-    aiPlanState: account.aiPlanAccess.state,
-    automationBlocked: blocked,
-    hasSavedPlan: Boolean(account.plan),
-    membership: account.entitlementStatus ?? 'none',
-    onboardingStatus: account.onboardingStatus,
-  })
-  const giftCandidate = account.entitlementStatus === 'none'
-  const ready = account.onboardingStatus === 'complete' && account.aiPlanAccess.state === 'ready' && (entitled || giftCandidate)
 
-  if (wait.session) {
+  if (blocked || account.onboardingStatus !== 'complete') {
     return (
-      <GenerationWait
-        failure={wait.session.failure}
-        hasPriorPlan={wait.session.hasPriorPlan}
-        locale={locale}
-        onRetry={() => wait.retry()}
-        onTimeout={() => wait.markTimeout()}
-        online={online}
-        phase={wait.session.phase}
-        startedAt={wait.session.startedAt}
-      />
+      <main className="pre-plan-state screen-enter">
+        <ContentCard>
+          <span className="pre-plan-state__icon">{blocked ? <ShieldAlert size={28} /> : <UserRoundCheck size={28} />}</span>
+          <h1>{blocked ? (fa ? 'مسیر امن‌تر برای تو' : 'A safer path for you') : (fa ? 'اول شناختت را کامل کنیم' : 'Let’s finish your setup')}</h1>
+          <p>{blocked
+            ? (fa ? 'برنامه‌ریزی خودکار برای شرایط ثبت‌شده مناسب نیست. Momentum می‌تواند فقط اطلاعات عمومی نشان دهد.' : 'Automated planning is not appropriate for the recorded health context. Momentum can only provide general information.')
+            : (fa ? 'اطلاعات لازم هنوز کامل نشده است.' : 'Required profile information is not complete yet.')}</p>
+          {blocked ? null : <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/onboarding')}>{fa ? 'ادامه‌ی راه‌اندازی' : 'Continue setup'}</Link>}
+          <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/today?preview=1')}>{fa ? 'دیدن نمونه' : 'View preview'}</Link>
+        </ContentCard>
+      </main>
     )
   }
 
   return (
-    <main className="pre-plan-state screen-enter">
-      <ContentCard>
-        <span className="pre-plan-state__icon">{blocked ? <ShieldAlert size={28} /> : started ? <UserRoundCheck size={28} /> : <Sparkles size={28} />}</span>
-        <h1>{started ? (fa ? 'اول شناختت را کامل کنیم' : 'Let’s finish your setup') : blocked ? (fa ? 'مسیر امن‌تر برای تو' : 'A safer path for you') : ready ? (fa ? 'آماده ساخت برنامه‌ای' : 'You are ready for a plan') : (fa ? 'حساب آماده است؛ دسترسی در انتظار تأیید' : 'Your account is ready; access is awaiting verification')}</h1>
-        <p>{started ? (fa ? 'اطلاعات لازم هنوز کامل نشده است.' : 'Required profile information is not complete yet.') : blocked ? (fa ? 'برنامه‌ریزی خودکار برای شرایط ثبت‌شده مناسب نیست. Momentum می‌تواند فقط اطلاعات عمومی نشان دهد.' : 'Automated planning is not appropriate for the recorded health context. Momentum can only provide general information.') : ready ? (fa ? 'می‌توانی برنامه ماهانه را بسازی.' : 'You can generate your monthly plan.') : account.aiPlanAccess.state === 'disabled' ? (fa ? 'ساخت برنامه در این محیط توسط اپراتور متوقف است.' : 'Plan generation is currently disabled by the operator.') : (fa ? 'ساخت برنامه هنوز آماده نیست؛ کمی بعد دوباره تلاش کن.' : 'Plan generation is not ready yet; try again shortly.')}</p>
-        {started ? <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/onboarding')}>{fa ? 'ادامه آنبوردینگ' : 'Continue onboarding'}</Link> : null}
-        {ready ? (
-          <>
-            <Notice>
-              {account.entitlementStatus === 'gift'
-                ? (fa ? 'هدیه برنامه برای حسابت رزرو شده است و برای این دوره اطلاعات پرداخت لازم نیست.' : 'A plan gift is reserved for your account. No payment details are required for this cycle.')
-                : giftCandidate
-                ? (fa ? 'واجد شرایط بودن و موجودی هدیه هنگام شروع بررسی می‌شود؛ هدیه فقط پس از رزرو موفق قطعی است.' : 'Gift eligibility and availability are checked when you start. The gift is confirmed only after a successful reservation.')
-                : `${copy.paymentRequiredBody} ${copy.paymentRequiredNote}`}
-            </Notice>
-            {!online ? <Notice tone="warning">{fa ? 'برای ساخت برنامه دوباره آنلاین شو.' : 'Reconnect to generate your plan.'}</Notice> : null}
-            <Button disabled={!online} onClick={() => wait.start()}><Sparkles size={18} />{fa ? 'ساخت برنامه' : 'Generate plan'}</Button>
-            <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/onboarding/review')}>{fa ? 'بازبینی پاسخ‌ها' : 'Review answers'}</Link>
-            {account.entitlementStatus !== 'gift' ? <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/me')}>{copy.openMembership}</Link> : null}
-          </>
-        ) : null}
-        {!started && !blocked && !entitled && !ready ? <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/app/me')}>{fa ? 'شروع عضویت' : 'Start membership'}</Link> : null}
-        {!ready ? <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/today?preview=1')}>{fa ? 'دیدن Preview' : 'View preview'}</Link> : null}
-      </ContentCard>
+    <main className="app-page plan-paths screen-enter">
+      <header>
+        <h1>{fa ? 'برنامه‌ی این ماه را بساز' : 'Build this month’s plan'}</h1>
+        <p>{fa ? 'پاسخ‌هایت ذخیره شد و هدف روزانه‌ات حساب شده است. همه‌چیز رایگان است.' : 'Your answers are saved and your daily targets are worked out. Everything is free.'}</p>
+      </header>
+      <div className="plan-paths__grid">
+        <ContentCard className="plan-path">
+          <StatusPill tone="success">{fa ? 'رایگان' : 'Free'}</StatusPill>
+          <h2>{fa ? 'با هوش مصنوعی خودت' : 'With your own AI'}</h2>
+          <ol>
+            <li>{fa ? 'پرامپت مخصوص خودت را از Momentum بردار.' : 'Take the prompt Momentum made for you.'}</li>
+            <li>{fa ? 'آن را به ChatGPT، Claude، Gemini یا هر هوش مصنوعی دیگری بده.' : 'Give it to ChatGPT, Claude, Gemini or any other AI.'}</li>
+            <li>{fa ? 'فایل جواب را برگردان تا کل ماه در حسابت ساخته شود.' : 'Bring the file back and the whole month is built in your account.'}</li>
+          </ol>
+          <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/app/build-plan')}>{fa ? 'شروع' : 'Start'}<ArrowRight aria-hidden="true" className="directional-icon" size={18} /></Link>
+          <Link href={localizedPath(locale, '/onboarding/review')}>{fa ? 'بازبینی پاسخ‌ها' : 'Review your answers'}</Link>
+        </ContentCard>
+        <ContentCard className="plan-path plan-path--soon">
+          <StatusPill tone="energy">{fa ? 'به زودی' : 'Coming soon'}</StatusPill>
+          <h2><Sparkles aria-hidden="true" size={20} /> {fa ? 'Momentum برایت می‌سازد' : 'Momentum builds it for you'}</h2>
+          <p>{fa ? 'بدون کپی و فایل؛ برنامه با یک دکمه ساخته می‌شود. هنوز آماده نیست.' : 'No copying and no files, just one button. It is not ready yet.'}</p>
+        </ContentCard>
+      </div>
     </main>
   )
 }

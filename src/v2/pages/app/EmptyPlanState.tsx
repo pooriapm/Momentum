@@ -11,8 +11,8 @@ export function EmptyPlanState({ locale }: { locale: AppLocale }) {
   return (
     <EmptyState
       action={(
-        <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/onboarding')}>
-          <Sparkles size={18} />{fa ? 'ادامه راه‌اندازی' : 'Continue setup'}
+        <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/app/build-plan')}>
+          <Sparkles size={18} />{fa ? 'ساخت برنامه' : 'Build a plan'}
         </Link>
       )}
       className="empty-plan-state"
@@ -20,7 +20,7 @@ export function EmptyPlanState({ locale }: { locale: AppLocale }) {
       icon={<OrbitMark animated size={64} />}
       title={fa ? 'هنوز برنامه‌ای فعال نیست' : 'No active plan'}
     >
-      {fa ? 'راه‌اندازی یا دسترسی را کامل کن تا پس از تأیید، یک برنامه دقیق ۳۰روزه ساخته شود. اطلاعاتت ذخیره می‌ماند.' : 'Complete setup or access requirements so one exact 30-day plan can be created after eligibility is confirmed. Your information is saved.'}
+      {fa ? 'پرامپت آماده را به هوش مصنوعی خودت بده و فایلش را برگردان تا برنامه‌ی سی‌روزه‌ات ساخته شود. رایگان است.' : 'Give the ready prompt to your own AI and bring its file back to get your thirty-day plan. It is free.'}
     </EmptyState>
   )
 }

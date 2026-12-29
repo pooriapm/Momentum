@@ -1,5 +1,6 @@
 import type { AppLocale } from '../../platform/i18n/catalog'
 import { localizedPath } from '../router/route-utils'
+import { PAYMENTS_LIVE } from './types'
 import type {
   AppContentSurface,
   AppTabSurface,
@@ -37,24 +38,25 @@ export function isEntitledForGeneration(snapshot: EntitlementSnapshot) {
 }
 
 /**
- * Free keeps the daily loop: a plan you bring, Today, logging, and check-ins (including safety).
- * Membership adds what makes the month adapt: Momentum-built plans, meal swaps,
- * the shopping list, and progress trends. A pending payment keeps access during grace.
+ * Everything is free while payments are off. When they are switched on, free keeps the daily loop
+ * and membership adds these. A pending payment keeps access during grace.
  */
 export const MEMBER_FEATURES = ['meal-swaps', 'shopping-list', 'progress-trends'] as const
 export type MemberFeature = typeof MEMBER_FEATURES[number]
 
-export function hasMemberFeatures(membership: MembershipStatus, preview = false) {
-  return preview || membership === 'gift' || membership === 'active' || membership === 'pending'
+export function hasMemberFeatures(membership: MembershipStatus, preview = false, paymentsLive = PAYMENTS_LIVE) {
+  return !paymentsLive || preview || membership === 'gift' || membership === 'active' || membership === 'pending'
 }
 
 export function canReadSavedPlan(snapshot: EntitlementSnapshot) {
   return snapshot.hasSavedPlan
 }
 
-export function appContentSurface(tab: string, snapshot: EntitlementSnapshot): AppContentSurface {
+export function appContentSurface(tab: string, snapshot: EntitlementSnapshot, paymentsLive = PAYMENTS_LIVE): AppContentSurface {
   if (isSetupAllowedTab(tab)) return 'children'
   if (snapshot.hasSavedPlan) return 'children'
+  // Nobody meets a paywall while everything is free.
+  if (!paymentsLive) return 'preplan'
   if (snapshot.onboardingStatus === 'complete' && snapshot.membership === 'none') return 'preplan'
   if (snapshot.onboardingStatus === 'started' || snapshot.onboardingStatus === 'profile_complete') return 'preplan'
   if (snapshot.automationBlocked || snapshot.onboardingStatus === 'automation_blocked' || snapshot.aiPlanState === 'safety_blocked') {

@@ -1,17 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { LocalizedStory } from '../../../../.storybook/LocalizedStory'
 import { AuthContext, type AuthContextValue } from '../../../platform/auth/auth-context'
 import type { AppLocale } from '../../../platform/i18n/catalog'
-import { intlMembershipCatalog } from '../../entitlement'
 import { LandingPage } from './LandingPage'
 import { LegalPage } from './LegalPage'
 import { PricingPage } from './PricingPage'
 import { SafetyPage } from './SafetyPage'
 import './public-pages.stories.css'
 
-const pricingClient = new QueryClient()
 const storyAuth: AuthContextValue = {
   isConfigured: true,
   requestPasswordReset: async () => {},
@@ -86,11 +83,9 @@ export const Pricing: Story = {
     const locale = localeFromGlobal(context.globals.locale)
     return (
       <Screen locale={locale}>
-        <QueryClientProvider client={pricingClient}>
           <AuthContext.Provider value={storyAuth}>
-            <PricingPage catalog={intlMembershipCatalog} giftCampaign="available" locale={locale} />
+            <PricingPage locale={locale} />
           </AuthContext.Provider>
-        </QueryClientProvider>
       </Screen>
     )
   },

@@ -38,7 +38,7 @@ test('mobile tab navigation returns to the top with the shared motion language',
   await expect(page.getByRole('heading', { name: /this week’s plan/i })).toBeVisible()
   await expect.poll(() => workspace.evaluate((node) => node.scrollTop)).toBe(0)
   await expect(page.locator('.plan-page')).toHaveCSS('animation-name', 'orbit-glass-fade-in')
-  await expect(page.getByRole('tabpanel')).toHaveCSS('animation-name', 'orbit-glass-fade-in')
+  await expect(page.locator('#plan-panel-week')).toHaveCSS('animation-name', 'orbit-glass-fade-in')
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await workspace.evaluate((node) => { node.scrollTop = node.scrollHeight })
@@ -74,7 +74,7 @@ test('public page navigation also returns the browser viewport to the top', asyn
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
 
   await footer.getByRole('link', { name: 'Pricing' }).click()
-  await expect(page.getByRole('heading', { name: /one membership, so the month can continue/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /everything is free for now/i })).toBeVisible()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.locator('.pricing-page')).toHaveCSS('animation-name', 'orbit-glass-fade-in')
 })

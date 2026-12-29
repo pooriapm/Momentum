@@ -1,5 +1,5 @@
 import { useModalDismiss } from '../../components/use-modal-dismiss'
-import { ChevronRight, CircleUserRound, CreditCard, Download, FileClock, Info, Languages, LifeBuoy, LockKeyhole, LogOut, Mail, MoonStar, ShieldAlert, ShieldCheck, Sun, UserCog, WalletCards } from 'lucide-react'
+import { ChevronRight, CircleUserRound, CreditCard, Download, FileClock, Info, Languages, LifeBuoy, LockKeyhole, LogOut, Mail, MoonStar, ShieldAlert, ShieldCheck, Sparkles, Sun, UserCog, WalletCards } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearch } from 'wouter'
@@ -76,7 +76,7 @@ export function MePage({
     setLightTheme(!lightTheme)
   }
 
-  if (view === 'subscription') {
+  if (view === 'subscription' && PAYMENTS_LIVE) {
     return <MembershipPanel locale={locale} onBack={() => setView('hub')} paymentResult={paymentResult} periodEnd={plan?.progress.entitlementPeriodEnd} periodStart={plan?.progress.entitlementPeriodStart} preview={preview} productRegion={plan?.progress.productRegion} status={status} />
   }
 
@@ -105,12 +105,20 @@ export function MePage({
           <span className="me-row__label">{t('app.profile')}</span>
           <ChevronRight className="directional-icon" size={18} />
         </Link>
-        <button className="me-row" onClick={() => setView('subscription')} type="button">
-          <span className="me-row__icon"><CreditCard size={18} /></span>
-          <span className="me-row__label">{t('app.subscription')}</span>
-          <span className="me-row__meta">{membership.label}</span>
+        <Link className="me-row" href={`${localizedPath(locale, '/app/build-plan')}${query}`}>
+          <span className="me-row__icon"><Sparkles size={18} /></span>
+          <span className="me-row__label">{locale === 'fa' ? 'ساخت برنامه‌ی تازه' : 'Build a new plan'}</span>
+          <span className="me-row__meta">{locale === 'fa' ? 'رایگان' : 'Free'}</span>
           <ChevronRight className="directional-icon" size={18} />
-        </button>
+        </Link>
+        {PAYMENTS_LIVE ? (
+          <button className="me-row" onClick={() => setView('subscription')} type="button">
+            <span className="me-row__icon"><CreditCard size={18} /></span>
+            <span className="me-row__label">{t('app.subscription')}</span>
+            <span className="me-row__meta">{membership.label}</span>
+            <ChevronRight className="directional-icon" size={18} />
+          </button>
+        ) : null}
         <Link className="me-row" href={`${localizedPath(locale, '/app/account')}${query}`}>
           <span className="me-row__icon"><Download size={18} /></span>
           <span className="me-row__label">{t('app.privacy')}</span>

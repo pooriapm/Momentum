@@ -32,7 +32,7 @@ import {
 import { ComparisonTable, SplitBars, WeekComparisonStrip, WeightChart } from './ProgressCharts'
 import { RecoveryValue } from './RecoveryValue'
 import { MemberFeatureLock } from './MemberFeatureLock'
-import { hasMemberFeatures } from '../../entitlement'
+import { hasMemberFeatures, PAYMENTS_LIVE } from '../../entitlement'
 import {
   currentWeekIndex,
   deriveProgressSurface,
@@ -90,7 +90,9 @@ export function ProgressPage({
   const totalWeeks = 5
   const membership = deriveMembershipStatus(plan)
   const showTrends = hasMemberFeatures(membership, preview)
-  const showNextCycle = membership === 'gift' || membership === 'cancelled' || membership === 'expired' || membership === 'none' || plan?.progress.cycleEnding
+  const showNextCycle = PAYMENTS_LIVE && (membership === 'gift' || membership === 'cancelled' || membership === 'expired' || membership === 'none' || plan?.progress.cycleEnding)
+  const planEnd = plan?.version?.validTo
+  const monthEnding = !PAYMENTS_LIVE && Boolean(planEnd && plan?.localDate && Date.parse(planEnd) - Date.parse(plan.localDate) <= 7 * 86_400_000)
   const writesLocked = !online || view === 'offline' || view === 'stale' || view === 'load-error'
 
   useEffect(() => {
@@ -187,6 +189,16 @@ export function ProgressPage({
         <Button disabled={writesLocked} onClick={() => setWeeklyOpen(true)}><CalendarCheck2 size={17} />{weeklySaved ? (fa ? 'مشاهده نتیجه' : 'View result') : (fa ? 'ثبت گزارش هفتگی' : 'Save weekly report')}</Button>
       </ContentCard>
       {weeklyOutcome ? <WeeklyOutcomeCard locale={locale} outcome={weeklyOutcome} /> : null}
+      {monthEnding ? (
+        <ContentCard className="progress-next-cycle">
+          <StatusPill tone="brand">{fa ? 'ماه بعد' : 'Next month'}</StatusPill>
+          <h2>{fa ? 'این ماه رو به پایان است' : 'This month is almost over'}</h2>
+          <p>{fa ? 'پرامپت تازه، نتیجه‌ی همین ماه را هم در خود دارد؛ پایبندی، انرژی و تغییر وزنت.' : 'A fresh prompt includes how this month went: your consistency, energy and weight change.'}</p>
+          <div className="progress-next-cycle__actions">
+            <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/app/build-plan')}>{fa ? 'ساخت برنامه‌ی ماه بعد' : 'Build next month’s plan'}</Link>
+          </div>
+        </ContentCard>
+      ) : null}
       {showNextCycle ? (
         <ContentCard className="progress-next-cycle">
           <StatusPill tone="brand">{membership === 'gift' ? (fa ? 'هدیه ماه اول استفاده شد' : 'First-month gift used') : (fa ? 'ماه بعد' : 'Next month')}</StatusPill>

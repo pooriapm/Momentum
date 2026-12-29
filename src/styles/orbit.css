@@ -2192,7 +2192,8 @@ legend {
   .onboarding-card { min-height: auto; width: 100%; }
   .onboarding-fields { grid-template-columns: minmax(0, 1fr); }
   .app-layout { flex-direction: column; position: relative; }
-  .app-sidebar { display: none; }
+  /* Glisse’s own panel rules load later with the same weight, so this one has to be more specific. */
+  .app-layout .app-sidebar.lg-sidebar-panel.lg-glass { display: none; }
   /* The sidebar is hidden here, so the workspace takes back the room Glisse keeps clear for it. */
   .app-layout.lg-sidebar-wrapper > .app-workspace.lg-sidebar-inset[class] { border-inline-width: 0; }
   .app-workspace { flex: 1 1 auto; min-height: 0; overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; padding-top: env(safe-area-inset-top); }

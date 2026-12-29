@@ -14,6 +14,7 @@ const AppFrame = lazy(async () => ({ default: (await import('../components/AppFr
 const AccountBoundary = lazy(async () => ({ default: (await import('../components/AccountBoundary')).AccountBoundary }))
 const TodayPage = lazy(async () => ({ default: (await import('../pages/app/TodayPage')).TodayPage }))
 const PlanPage = lazy(async () => ({ default: (await import('../pages/app/PlanPage')).PlanPage }))
+const BuildPlanPage = lazy(async () => ({ default: (await import('../pages/app/BuildPlanPage')).BuildPlanPage }))
 const ProgressPage = lazy(async () => ({ default: (await import('../pages/app/ProgressPage')).ProgressPage }))
 const MePage = lazy(async () => ({ default: (await import('../pages/app/MePage')).MePage }))
 const AccountDataPage = lazy(async () => ({ default: (await import('../pages/app/AccountDataPage')).AccountDataPage }))
@@ -113,9 +114,16 @@ export function MomentumRouter() {
           </AppFrame></AccountBoundary>
         ))}
       </Route>
-      {/* Bring-your-own-plan is retired; old links land on Today and the Momentum plan path. */}
+      <Route path="/:locale/app/build-plan">
+        {(params) => withLocale(params.locale, (locale) => (
+          <AccountBoundary><AppFrame locale={locale} ownContent tab="plan">
+            {({ plan, preview }) => <BuildPlanPage hasPlan={Boolean(plan)} locale={locale} preview={preview} />}
+          </AppFrame></AccountBoundary>
+        ))}
+      </Route>
+      {/* The page's earlier address. */}
       <Route path="/:locale/app/import-plan">
-        {(params) => withLocale(params.locale, (locale) => <Redirect replace to={localizedPath(locale, '/app/today')} />)}
+        {(params) => withLocale(params.locale, (locale) => <Redirect replace to={localizedPath(locale, '/app/build-plan')} />)}
       </Route>
       <Route path="/:locale/app/admin">
         {(params) => withLocale(params.locale, (locale) => (

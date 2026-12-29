@@ -16,6 +16,11 @@ vi.mock('../../../platform/pwa/network', () => ({
   assertOnline: vi.fn(),
 }))
 
+vi.mock('../../entitlement/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../entitlement/types')>()),
+  PAYMENTS_LIVE: true,
+}))
+
 vi.mock('../../data/repository', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../data/repository')>()),
   logMealSelection: vi.fn(async () => undefined),
@@ -36,7 +41,7 @@ function wrap(node: ReactNode) {
   )
 }
 
-describe('free tier', () => {
+describe('free tier once payments are switched on', () => {
   beforeEach(async () => {
     vi.mocked(logMealSelection).mockClear()
     localStorage.clear()

@@ -81,7 +81,7 @@ describe('TodayPage inventory states', () => {
   it('TODAY-03 points a missing plan at setup', () => {
     renderToday({ plan: null })
     expect(screen.getByRole('heading', { name: 'No active plan' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /continue setup/i })).toHaveAttribute('href', '/en/onboarding')
+    expect(screen.getByRole('link', { name: /build a plan/i })).toHaveAttribute('href', '/en/app/build-plan')
   })
 
   it('TODAY-04 shows the monthly generation wait, allows leaving, and times out with retry', async () => {

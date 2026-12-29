@@ -76,12 +76,12 @@ describe('Momentum public product', () => {
     expect(screen.queryByText(/سرویس ابری این نسخه هنوز تنظیم نشده/)).not.toBeInTheDocument()
   })
 
-  it('exposes transparent pricing and the Iranian payment route', async () => {
+  it('says that everything is free and what is coming soon', async () => {
     window.history.replaceState({}, '', '/fa/pricing')
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'یک عضویت، برای اینکه ماه قطع نشود.' })).toBeInTheDocument()
-    expect(screen.getByText(/برای ایران پرداخت با درگاه ایرانی و تومان انجام می‌شود/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'فعلا همه‌چیز رایگان است.' })).toBeInTheDocument()
+    expect(screen.getByText('به زودی')).toBeInTheDocument()
   })
 
   it('shows a floating offline state and confirms reconnection', async () => {

@@ -103,7 +103,7 @@ describe('PlanPage inventory states', () => {
   it('PLAN-07 points a missing plan at one setup action', () => {
     renderPlan({ plan: null })
     expect(screen.getByRole('heading', { name: 'No active plan' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /continue setup/i })).toHaveAttribute('href', '/en/onboarding')
+    expect(screen.getByRole('link', { name: /build a plan/i })).toHaveAttribute('href', '/en/app/build-plan')
   })
 
   it('PLAN-08 shows a week-geometry loading skeleton', () => {
@@ -183,7 +183,7 @@ describe('PlanPage inventory states', () => {
       guard += 1
     }
     fireEvent.click(screen.getByRole('button', { name: /next period/i }))
-    expect(screen.getByRole('heading', { name: /feedback on last month’s plan/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /from how this month went/i })).toBeInTheDocument()
   })
 
   it('moves to the next scheduled week without calling the plan start day today', () => {

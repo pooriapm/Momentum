@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ChevronLeft,
   FileCheck2,
-  Gift,
   HeartPulse,
   LockKeyhole,
   ShieldCheck,
@@ -401,7 +400,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
         return
       }
       await queryClient.invalidateQueries({ queryKey: ['active-plan'] })
-      trackProductEvent({ ...eventContext(locale, productRegion, 'momentum'), event_name: 'onboarding_completed', surface: 'onboarding', action_kind: null, outcome: 'completed' })
+      trackProductEvent({ ...eventContext(locale, productRegion, 'external'), event_name: 'onboarding_completed', surface: 'onboarding', action_kind: null, outcome: 'completed' })
       navigate(postOnboardingPath(locale))
     } catch {
       setPageError(t('onboarding.saveConflict'))
@@ -530,24 +529,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
             <div className="onboarding-review" data-inventory={reviewIds.join(' ')}>
               <span className="onboarding-review__mark"><Sparkles size={28} /></span>
               <h3>{t('onboarding.review')}</h3>
-              <p>{locale === 'fa' ? 'پاسخ‌هایت را بررسی کن. تأیید، اطلاعات را ذخیره می‌کند؛ ساخت برنامه را در مرحلهٔ بعد خودت آغاز می‌کنی.' : 'Review your answers. Confirmation saves them; you will start plan creation explicitly in the next step.'}</p>
-              {giftCampaign === 'exhausted' || giftCampaign === 'disabled' ? (
-                <Notice tone="warning">{t('entitlement.giftExhausted')}</Notice>
-              ) : giftCampaign === 'available' ? (
-                <article aria-labelledby="onboarding-gift-title" className="onboarding-gift content-card">
-                  <span className="onboarding-gift__icon" aria-hidden="true"><Gift size={26} /></span>
-                  <p className="orbit-eyebrow">{t('onboarding.giftHeroEyebrow')}</p>
-                  <h4 id="onboarding-gift-title">{t('onboarding.giftHeroTitle')}</h4>
-                  <p>{t('onboarding.giftHeroBody')}</p>
-                  <ul className="onboarding-gift__chips">
-                    <li>{t('onboarding.giftChipDuration')}</li>
-                    <li>{t('onboarding.giftChipNoCard')}</li>
-                    <li>{t('onboarding.giftChipPlan')}</li>
-                  </ul>
-                </article>
-              ) : (
-                <Notice>{locale === 'fa' ? 'واجد شرایط بودن برای هدیه در مرحلهٔ بعد بررسی می‌شود.' : 'Gift eligibility will be checked in the next step.'}</Notice>
-              )}
+              <p>{locale === 'fa' ? 'پاسخ‌هایت را بررسی کن. بعد از ذخیره، پرامپت مخصوص خودت را می‌گیری و برنامه را رایگان با هوش مصنوعی خودت می‌سازی.' : 'Check your answers. Once they are saved, you get a prompt made for you and build your plan with your own AI, for free.'}</p>
               <ReviewGrid locale={locale} values={prepareCompletionValues(values)} />
               {blockedReason ? <Notice live={false} tone="warning"><HeartPulse size={18} />{blockedReason}</Notice> : null}
               {!online ? <Notice live={false}><WifiOff size={18} />{t('onboarding.offlineReview')}</Notice> : null}

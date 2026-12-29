@@ -1,6 +1,7 @@
 import type { AppLocale } from '../../platform/i18n/catalog'
 import { requireSupabase } from '../../platform/data/supabase'
 import { assertOnline } from '../../platform/pwa/network'
+import { equipmentName, exerciseReps } from './exercise-text'
 import {
   accountDeleteResponseSchema,
   accountDeletionStatusResponseSchema,
@@ -86,6 +87,12 @@ function strategyName(mode: string, locale: AppLocale) {
     training_day: { fa: 'روز تمرین', en: 'Training day' },
     rest_day: { fa: 'روز استراحت', en: 'Rest day' },
     recovery_day: { fa: 'روز ریکاوری', en: 'Recovery day' },
+    strength: { fa: 'تمرین قدرتی', en: 'Strength' },
+    full_body: { fa: 'تمرین تمام بدن', en: 'Full body' },
+    crossfit: { fa: 'تمرین ترکیبی', en: 'CrossFit' },
+    cardio: { fa: 'تمرین هوازی', en: 'Cardio' },
+    walk: { fa: 'پیاده‌روی', en: 'Walk' },
+    mobility: { fa: 'تحرک و کشش', en: 'Mobility' },
   }
   return labels[mode]?.[locale] ?? mode.replaceAll('_', ' ')
 }
@@ -193,21 +200,21 @@ function mapPlanDay(day: DashboardPlanDay, planId: string, locale: AppLocale): M
       durationMinutes: day.workout.duration_minutes,
       exercises: day.workout.exercises.length,
       exerciseItems: day.workout.exercises.map((exercise) =>
-        localized(`${exercise.name} · ${exercise.sets} × ${exercise.reps}`),
+        localized(`${exercise.name} · ${exercise.sets} × ${exerciseReps(exercise)}`),
       ),
       exerciseDetails: day.workout.exercises.map((exercise) => ({
         key: exercise.exercise_key,
         exerciseId: exercise.exercise_id,
         name: localized(exercise.name),
         sets: exercise.sets,
-        reps: exercise.reps,
+        reps: exerciseReps(exercise),
         restSeconds: exercise.rest_seconds,
         substitution: exercise.substitution ? localized(exercise.substitution) : null,
         substitutionExerciseId: exercise.substitution_exercise_id,
-        equipment: exercise.equipment.map(localized),
+        equipment: exercise.equipment.map(equipmentName),
       })),
       intensity: day.workout.intensity,
-      equipment: [...new Set(day.workout.exercises.flatMap((exercise) => exercise.equipment))].map(localized),
+      equipment: [...new Set(day.workout.exercises.flatMap((exercise) => exercise.equipment))].map(equipmentName),
       warmup: day.workout.warmup.map(localized),
       cooldown: day.workout.cooldown.map(localized),
     } : null,

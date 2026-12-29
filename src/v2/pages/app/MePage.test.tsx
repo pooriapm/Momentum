@@ -14,6 +14,7 @@ const runtimeMock = vi.hoisted(() => ({
   runtimeConfig: {
     appEnvironment: 'test',
     hasSupabase: false,
+    paymentsLive: true,
     privacyEmail: '',
     supabasePublishableKey: '',
     supabaseUrl: '',

@@ -87,7 +87,7 @@ const faPrivacy: LegalDocument = {
       id: 'import',
       title: 'مسیر رایگان و ابزار بیرونی',
       blocks: [
-        { kind: 'p', text: 'اگر برنامه را خودتان بیاورید، پرامپت در مرورگر شما ساخته می‌شود و Momentum آن را به ابزار دیگری نمی‌فرستد. اگر متن را کپی کنید، از آن لحظه تابع سیاست همان ابزار است.' },
+        { kind: 'p', text: 'اگر برنامه را خودتان بیاورید، پرامپت در سرور Momentum ساخته و فقط به خودتان نشان داده می‌شود و Momentum آن را به ابزار دیگری نمی‌فرستد. نام و ایمیل شما در آن نیست، ولی سن، قد، وزن، هدف، حساسیت‌های غذایی و محدودیت‌های تمرین هست. اگر متن را کپی کنید، از آن لحظه تابع سیاست همان ابزار است.' },
         { kind: 'p', text: 'Momentum فقط فایل ساختاریافته‌ای را که برمی‌گردانید، پس از اعتبارسنجی، به همراه دسته کلی منبع نگه می‌دارد. مسئول انتخاب ابزار بیرونی خودتان هستید.' },
       ],
     },
@@ -201,7 +201,7 @@ const enPrivacy: LegalDocument = {
       id: 'import',
       title: 'Free path and outside tools',
       blocks: [
-        { kind: 'p', text: 'If you bring your own plan, the prompt is built in your browser. Momentum does not send it to another tool. If you copy it, that tool’s policy applies from then on.' },
+        { kind: 'p', text: 'If you bring your own plan, the prompt is built on Momentum’s server and shown only to you. Momentum does not send it to another tool. It has no name or email, but it does include your age, height, weight, goal, food allergies and training limits. If you copy it, that tool’s policy applies from then on.' },
         { kind: 'p', text: 'Momentum keeps the structured file you return, after validation, plus a general source category. You choose the outside tool.' },
       ],
     },

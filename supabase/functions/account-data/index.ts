@@ -13,6 +13,7 @@ import {
 } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/limits.ts'
 import { assertMemberFeatureAccess } from '../_shared/membership.ts'
+import { createOwnAiPrompt, importOwnAiPlan } from '../_shared/own-ai-plan-db.ts'
 import { projectRestaurantGuide } from '../_shared/restaurant-guide.ts'
 import {
   ACCOUNT_EXPORT_TABLES,
@@ -42,8 +43,7 @@ interface AccountDataBody {
   slot_key?: unknown
   option_key?: unknown
   measurement_id?: unknown
-  plan?: unknown
-  source_kind?: unknown
+  answer?: unknown
   note?: unknown
   event_id?: unknown
   event?: unknown
@@ -1281,13 +1281,11 @@ Deno.serve(async (request) => {
       })
     }
 
-    // Bring-your-own-plan is retired: every plan comes from Momentum. Nothing is read or written.
-    if (body.action === 'external-plan-context' || body.action === 'import-external-plan') {
-      throw new HttpError(
-        410,
-        'EXTERNAL_PLAN_PATH_RETIRED',
-        'Plans come from Momentum only.',
-      )
+    // The free path: a ready prompt for the user's own AI, and the file it makes coming back.
+    if (body.action === 'own-ai-prompt') {
+      return jsonResponse(request, {
+        own_ai_prompt: await createOwnAiPrompt(auth.admin, auth.user.id),
+      })
     }
 
     if (body.action === 'export-status') {
@@ -1387,6 +1385,16 @@ Deno.serve(async (request) => {
       }
       return jsonResponse(request, { analytics: data })
     }
+    if (body.action === 'import-own-ai-plan') {
+      return jsonResponse(request, {
+        own_ai_import: await importOwnAiPlan(
+          auth.admin,
+          auth.user.id,
+          body.answer,
+          idempotencyKey,
+        ),
+      })
+    }
     if (body.action === 'save-next-cycle-note') {
       return jsonResponse(request, {
         next_cycle_note: await saveNextCycleNote(auth.admin, auth.user.id, body.note),
@@ -1484,13 +1492,13 @@ Deno.serve(async (request) => {
       return jsonResponse(request, { onboarding })
     }
 
-    // Every plan, the free first month included, comes from the AI generator
-    // (generate-monthly-plan). The catalog template is no longer handed out as a plan.
+    // Plans come from the user's own AI (import-own-ai-plan) or, when it is switched on, from
+    // generate-monthly-plan. The catalog template is no longer handed out as a plan.
     if (body.action === 'create-starter-plan') {
       throw new HttpError(
         410,
         'starter_plan_retired',
-        'Plans are created by generate-monthly-plan only.',
+        'The starter template is no longer offered.',
       )
     }
 
