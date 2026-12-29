@@ -90,16 +90,21 @@ describe('Momentum public product', () => {
       value: vi.fn().mockResolvedValue({ ok: true }),
       writable: true,
     })
+    // A browser that reports a disconnection also says so in navigator.onLine.
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     render(<App />)
 
     await act(async () => {
+      onLine.mockReturnValue(false)
       window.dispatchEvent(new Event('offline'))
     })
     expect(await screen.findByText('Momentum در حالت آفلاین اجرا می‌شود')).toBeInTheDocument()
 
     await act(async () => {
+      onLine.mockReturnValue(true)
       window.dispatchEvent(new Event('online'))
     })
     expect(await screen.findByText('اتصال دوباره برقرار شد')).toBeInTheDocument()
+    onLine.mockRestore()
   })
 })

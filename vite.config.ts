@@ -115,6 +115,8 @@ export default defineConfig({
           'apple-touch-icon.png',
           'pwa-192.png',
         ],
+        // Marketing photos load with their page, not in the background for everyone.
+        globIgnores: ['landing/**'],
         cleanupOutdatedCaches: true,
       },
       devOptions: {
