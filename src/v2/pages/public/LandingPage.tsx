@@ -47,20 +47,20 @@ const copy = {
       {
         title: 'از زندگی‌ات بگو',
         body: 'هدف، غذاهای مورد علاقه، چیزهایی که نمی‌خوری و روزهایی که برای تمرین وقت داری.',
-        image: '/landing/meal.webp',
-        alt: 'بشقاب مرغ زعفرانی با برنج و سالاد شیرازی',
+        image: '/landing/lunch.webp',
+        alt: 'سینی مسی با مرغ، برنج زعفرانی و زرشک',
       },
       {
         title: 'برنامه سی‌روزه‌ات را بگیر',
         body: 'پرامپت آماده‌ی Momentum را به هوش مصنوعی خودت بده و فایلش را برگردان. وعده‌ها، تمرین‌ها و فهرست خرید کل ماه ساخته می‌شود.',
-        image: '/landing/training.webp',
-        alt: 'تمرین قدرتی با دمبل، در نور پنجره خانه',
+        image: '/landing/kettlebell.webp',
+        alt: 'دستی که کتل‌بل را از زمین بلند می‌کند',
       },
       {
         title: 'هر روز دنبالش کن',
         body: 'امروز را باز کن و وعده و تمرین بعدی را ببین. یک روز جا ماند؟ بقیه ماه سر جایش است.',
-        image: '/landing/continue.webp',
-        alt: 'ادامه راه در نور صبح',
+        image: '/landing/run.webp',
+        alt: 'دویدن در نور طلایی آفتاب',
       },
     ],
     featuresTitle: 'هر چیزی که برای این ماه لازم داری',
@@ -123,20 +123,20 @@ const copy = {
       {
         title: 'Tell us about your life',
         body: 'Your goal, the food you like, what you can’t eat, and the days you have time to train.',
-        image: '/landing/meal.webp',
-        alt: 'Saffron chicken with rice and Shirazi salad',
+        image: '/landing/lunch.webp',
+        alt: 'A copper tray of chicken, saffron rice and barberries',
       },
       {
         title: 'Get your thirty-day plan',
         body: 'Give Momentum’s ready prompt to your own AI and bring its file back. Meals, workouts and the shopping list are built for the whole month.',
-        image: '/landing/training.webp',
-        alt: 'A strength session with a dumbbell, in window light at home',
+        image: '/landing/kettlebell.webp',
+        alt: 'A hand lifting a kettlebell from the floor',
       },
       {
         title: 'Follow it day by day',
         body: 'Open Today for the next meal and session. Missed a day? The rest of the month is still there.',
-        image: '/landing/continue.webp',
-        alt: 'Walking on into the morning light',
+        image: '/landing/run.webp',
+        alt: 'A runner in golden sunlight',
       },
     ],
     featuresTitle: 'Everything this month needs',
@@ -165,6 +165,9 @@ const copy = {
     top: 'Back to top',
   },
 } as const
+
+// Photos in /landing are real and free for commercial use (unsplash.com/license):
+// lunch N-h0wU7qjsU, kettlebell Q2C6MpQb6KQ, run 1-nuy7fD3fw, walk QXMIrP1SvPo (Laleh Park, Tehran).
 
 /** Three sessions a week: the sample month the whole page draws from. */
 const SAMPLE_TRAINING_DAYS = [2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27, 30] as const
@@ -198,7 +201,7 @@ function SampleMonth({ locale }: { locale: AppLocale }) {
         <div className="stage__scene">
           {training
             ? <SceneVideo id={SAMPLE_VIDEOS[session % SAMPLE_VIDEOS.length]!} />
-            : <img alt="" className="land-stage__photo" data-glisse-backdrop="" src="/landing/meal.webp" />}
+            : <img alt="" className="land-stage__photo" data-glisse-backdrop="" src="/landing/walk.webp" />}
         </div>
         <Glass className="stage__glass land-stage__glass" variant="regular">
           <p>{dayLabel}</p>
