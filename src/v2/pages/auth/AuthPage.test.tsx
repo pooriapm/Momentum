@@ -235,15 +235,17 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     await waitFor(() => expect(signUp).toHaveBeenCalledWith('ava@example.com', 'password1', 'en'))
   })
 
-  it('AUTH-10 keeps existing-account failures non-enumerating', async () => {
-    const signUp = vi.fn().mockRejectedValue({ message: 'User already registered' })
+  it('AUTH-10 names a taken email and offers sign-in and password reset', async () => {
+    const signUp = vi.fn().mockRejectedValue({ code: 'user_already_exists', message: 'User already registered', status: 422 })
     renderAuth('sign-up', createAuth({ signUp }))
     fillCredentials()
     fireEvent.click(screen.getAllByRole('checkbox')[0]!)
     fireEvent.click(screen.getAllByRole('checkbox')[1]!)
     submitNamed('Create secure account')
-    expect(await screen.findByText('We could not sign you in. Check your details and try again.')).toBeInTheDocument()
-    expect(screen.queryByText(/already registered/i)).not.toBeInTheDocument()
+    expect(await screen.findByText('This email already has an account. Sign in or reset your password.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Reset password' })).toHaveAttribute('href', '/en/auth/recover')
+    expect(screen.getAllByRole('link', { name: 'Sign in' }).some((link) => link.getAttribute('href') === '/en/auth/sign-in')).toBe(true)
+    expect(sessionStorage.getItem('momentum.pendingVerificationEmail')).toBeNull()
   })
 
   it('AUTH-11 and AUTH-12 show a durable verification wait with the pending email', () => {

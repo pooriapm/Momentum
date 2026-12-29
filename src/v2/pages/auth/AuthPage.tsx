@@ -54,6 +54,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [cooldown, setCooldown] = useState(0)
   const [needsResend, setNeedsResend] = useState(false)
+  const [emailTaken, setEmailTaken] = useState(false)
   const [legalVersions, setLegalVersions] = useState(FALLBACK_LEGAL_DOCUMENT_VERSIONS)
   const isSignUp = mode === 'sign-up'
   const isRecover = mode === 'recover'
@@ -78,6 +79,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     if (kind === 'offline') return t('auth.offline')
     if (kind === 'rate_limited') return t('auth.rateLimited')
     if (kind === 'unverified') return t('auth.unverified')
+    if (kind === 'email_taken') return t('auth.emailTaken')
     if (kind === 'invalid_link') return t('auth.invalidLink')
     if (kind === 'invalid_credentials') return t('auth.error')
     return t('auth.error')
@@ -90,6 +92,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     setError('')
     setMessage('')
     setNeedsResend(false)
+    setEmailTaken(false)
     const nextFieldErrors: Record<string, string> = {}
     if (!online) {
       setError(t('auth.offline'))
@@ -122,9 +125,9 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
         await updatePassword(password)
         setMessage(t('auth.passwordUpdated'))
       } else if (isSignUp) {
-        writePendingEmail(normalizedEmail)
         const outcome = await signUp(normalizedEmail, password, locale)
         if (outcome === 'confirmation-required') {
+          writePendingEmail(normalizedEmail)
           navigate(localizedPath(locale, '/auth/verify'))
         } else {
           navigate(localizedPath(locale, '/onboarding'))
@@ -136,6 +139,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     } catch (cause) {
       const kind = classifyAuthError(cause)
       setError(failureMessage(kind))
+      setEmailTaken(kind === 'email_taken')
       if (kind === 'unverified') {
         writePendingEmail(normalizedEmail)
         setNeedsResend(true)
@@ -295,6 +299,12 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
               ) : null}
               {error ? <Notice tone="error">{error}</Notice> : null}
               {message ? <Notice tone="success">{message}</Notice> : null}
+              {emailTaken ? (
+                <>
+                  <Link className="orbit-button orbit-button--secondary orbit-button--block" href={localizedPath(locale, '/auth/sign-in')}>{t('common.signIn')}</Link>
+                  <Link className="orbit-button orbit-button--secondary orbit-button--block" href={localizedPath(locale, '/auth/recover')}>{t('auth.recoverPassword')}</Link>
+                </>
+              ) : null}
               {needsResend ? (
                 <Button
                   block

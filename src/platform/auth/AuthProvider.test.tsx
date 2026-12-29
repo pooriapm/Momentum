@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuth } from './auth-context'
 import { AuthProvider } from './AuthProvider'
@@ -65,9 +66,12 @@ const mockedResolveSignupRegion = vi.mocked(resolveSignupRegion)
 
 function Probe() {
   const auth = useAuth()
+  const [failure, setFailure] = useState('')
   return (
     <div>
       <button onClick={() => void auth.signUp('ava@example.com', 'password1', 'fa')} type="button">sign-up</button>
+      <button onClick={() => void auth.signUp('ava@example.com', 'password1', 'fa').catch((cause: { code?: string }) => setFailure(cause.code ?? ''))} type="button">sign-up-taken</button>
+      <output>{failure}</output>
       <button onClick={() => void auth.resendConfirmation('ava@example.com', 'en')} type="button">resend</button>
     </div>
   )
@@ -117,6 +121,19 @@ describe('AuthProvider signup payment route and resend', { timeout: 15_000 }, ()
         emailRedirectTo: `${window.location.origin}/fa/auth/verify`,
       },
     })
+  })
+
+  it('reports a taken address when Supabase returns a user without identities', async () => {
+    authApi.signUp.mockResolvedValue({ data: { session: null, user: { identities: [] } }, error: null })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'sign-up-taken' }))
+    expect(await screen.findByText('user_already_exists')).toBeInTheDocument()
   })
 
   it('resends signup confirmation to the verify route', async () => {

@@ -98,6 +98,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (error) {
       throw error
     }
+    // With confirmations on, Supabase can answer a taken address with a placeholder user that has no identities.
+    if (!data.session && data.user?.identities?.length === 0) {
+      throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' })
+    }
     return data.session ? 'authenticated' : 'confirmation-required'
   }, [])
 

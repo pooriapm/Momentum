@@ -1,6 +1,7 @@
 export type AuthFailure =
   | 'invalid_credentials'
   | 'unverified'
+  | 'email_taken'
   | 'rate_limited'
   | 'offline'
   | 'invalid_link'
@@ -22,6 +23,7 @@ export function classifyAuthError(error: unknown): AuthFailure {
     : 0
 
   if (code === 'email_not_confirmed' || message.includes('email not confirmed')) return 'unverified'
+  if (code === 'user_already_exists' || code === 'email_exists' || message.includes('already registered')) return 'email_taken'
   if (status === 429 || code.includes('rate_limit') || message.includes('rate limit')) return 'rate_limited'
   if (code === 'invalid_credentials' || message.includes('invalid login') || message.includes('invalid credentials')) {
     return 'invalid_credentials'
