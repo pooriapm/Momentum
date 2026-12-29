@@ -5,15 +5,17 @@
   --lg-fill: var(--color-action);
   --lg-on: var(--color-brand);
   --lg-destructive: var(--color-danger);
-  --lg-corner-shape: squircle;
 }
 
 /* Fields fill their column like the controls they replaced. */
 .orbit-glass-input,
 .orbit-glass-select { width: 100%; }
 
-/* Filled buttons sit on saffron: keep the label dark, as the old primary button did. */
-.orbit-glass-button--primary { color: var(--color-on-brand); }
+/* The filled button is paper on dark and ink on light; its label is the opposite. */
+.orbit-glass-button.orbit-glass-button--primary { color: var(--color-on-action); }
 
 /* Sheets: Glisse draws the glass, grabber and motion; the body only scrolls when it is tall. */
 .modal-sheet__body { max-height: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Glisse caps a lone input at 360px; ours fill their field, like the selects beside them. */
+.orbit-glass-input.orbit-glass-input { max-width: none; }

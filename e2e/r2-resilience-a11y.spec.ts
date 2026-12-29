@@ -57,7 +57,7 @@ test('RTL/LTR, mixed text, keyboard focus, and compact reflow remain semantic', 
 test('the production PWA stays read-only offline and caches no API or health payload', async ({ context, page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'One production service-worker proof is sufficient; layout coverage runs in every browser.')
   await page.goto('/en/app/today?preview=1')
-  await expect(page.getByRole('heading', { name: /good morning, ava/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /day 1 of 30/i })).toBeVisible()
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
 
   const cachedUrls = await page.evaluate(async () => {
@@ -86,7 +86,7 @@ test('the production PWA stays read-only offline and caches no API or health pay
 
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: /good morning, ava/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /day 1 of 30/i })).toBeVisible()
   await expect(page.getByText(/no health data is queued on this device/i)).toBeVisible()
   await expect(page.getByRole('button', { name: /^complete$/i })).toBeDisabled()
   const storage = await page.evaluate(() => ({ ...localStorage, ...sessionStorage }))

@@ -17,7 +17,7 @@ import {
   weekWindow,
 } from '../../data/shopping'
 import { localize, type MomentumPlanView } from '../../data/types'
-import { Button, ContentCard } from '../../ui/primitives'
+import { Button } from '../../ui/primitives'
 import { Notice } from '../../ui/feedback'
 import { SegmentedControl } from '../../ui/SegmentedControl'
 
@@ -130,7 +130,7 @@ export function ShoppingLedger({
 
   return (
     <div className="plan-grocery shopping-ledger" data-inventory="PLAN-04">
-      <ContentCard className="plan-grocery__list">
+      <div className="plan-grocery__list">
         <div className="shopping-ledger__head">
           <SegmentedControl
             className="shopping-ledger__scope"
@@ -174,16 +174,16 @@ export function ShoppingLedger({
             )
           })}
         </ul>
-      </ContentCard>
-      <ContentCard className="plan-grocery-share">
+      </div>
+      <section className="plan-grocery-share">
         <div>
           <h2>{fa ? 'اشتراک‌گذاری فهرست خرید' : 'Share the shopping list'}</h2>
           <p>{fa
             ? 'آنچه هنوز باید بخری را برای کسی بفرست. مقدارها برای یک نفر است. خریدهای تیک‌خورده در حسابت ذخیره می‌شوند تا روی همه دستگاه‌ها یکی باشند.'
             : 'Send what is still left to buy. Quantities cover one person. Ticked purchases are saved to your account so every device shows the same stock.'}</p>
         </div>
-        <Button onClick={() => void share()}>{fa ? 'اشتراک‌گذاری فهرست' : 'Share list'}</Button>
-      </ContentCard>
+        <Button onClick={() => void share()} variant="secondary">{fa ? 'اشتراک‌گذاری فهرست' : 'Share list'}</Button>
+      </section>
     </div>
   )
 }

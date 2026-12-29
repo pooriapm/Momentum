@@ -55,7 +55,7 @@ describe('skipping a meal on the website', () => {
     expect(ordered.some((meal) => meal.id === slot)).toBe(true)
     const meal = value.meals.find((item) => item.id === slot)!
     expect(meal.options.some((item) => item.id === option)).toBe(true)
-    await waitFor(() => expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText(/Skipped$/).length).toBeGreaterThan(0))
   })
 
   it('shows a skipped meal crossed out with an undo that returns it to planned', async () => {
@@ -65,7 +65,7 @@ describe('skipping a meal on the website', () => {
     const skipped = ordered[ordered.length - 1]!
     skipped.completionStatus = 'skipped'
     renderToday('fa', value)
-    const row = screen.getAllByText('رد شد')[0]!.closest('.today-meal-row') as HTMLElement
+    const row = screen.getAllByText(/رد شد$/)[0]!.closest('.today-meal-row') as HTMLElement
     expect(row).toHaveClass('is-skipped')
     fireEvent.click(within(row).getByRole('button', { name: 'برگرداندن ثبت' }))
     await waitFor(() => expect(undoMeal).toHaveBeenCalledWith(value.localDate, skipped.id, expect.any(String), expect.any(String)))

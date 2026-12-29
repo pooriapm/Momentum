@@ -81,7 +81,6 @@ export function LegalShell({
       <PublicHeader locale={locale} />
       <main>
         <header className="legal-hero">
-          <p className="legal-kicker">{document.kicker}</p>
           <h1>{document.title}</h1>
           <p className="legal-summary">{document.summary}</p>
           <dl className="legal-meta">

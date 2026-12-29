@@ -2,12 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   TriangleAlert,
   Bell,
-  Check,
   ChevronLeft,
   LockKeyhole,
-  Save,
   ShieldOff,
-  Sparkles,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "wouter";
@@ -38,7 +35,7 @@ import { localizedPath } from "../../router/route-utils";
 import { Input, Select, Switch, Textarea } from "../../ui/FormControls";
 import { FieldReveal } from "../../ui/FieldReveal";
 import { LocalizedTimePicker } from "../../ui/LocalizedTimePicker";
-import { Button, ContentCard, StatusPill } from "../../ui/primitives";
+import { Button, ContentCard } from "../../ui/primitives";
 import {
   notificationPermission,
   productVersionCopy,
@@ -387,7 +384,6 @@ export function AccountSettingsPage({
   return (
     <Page name="account-settings">
       <PageHeader
-        eyebrow={<><Sparkles size={15} />{fa ? "کنترل حساب" : "Account controls"}</>}
         title={fa ? "پروفایل و ترجیحات" : "Profile and preferences"}
         description={fa ? "تغییرات اثرگذار روی برنامه قبل از استفاده دوباره بازبینی می‌شوند." : "Changes that affect plan content are marked for review before reuse."}
         actions={<><Link className="orbit-button orbit-button--secondary" href={`${localizedPath(locale, "/app/me")}${preview ? "?preview=1" : ""}`}><ChevronLeft className="directional-icon" size={17} />{fa ? "حساب من" : "Back to Me"}</Link></>}
@@ -399,15 +395,7 @@ export function AccountSettingsPage({
             : "Profile, food, and training changes are saved for the next cycle. The current plan is not regenerated and no AI call is created."}
         </Notice>
         <ContentCard className="account-settings-section">
-          <SectionHeader
-            meta={
-              <StatusPill tone="neutral">
-                <LockKeyhole size={13} />
-                {fa ? "کشور و سن محافظت‌شده" : "Country and age protected"}
-              </StatusPill>
-            }
-            title={fa ? "پروفایل" : "Profile"}
-          />
+          <SectionHeader title={fa ? "پروفایل" : "Profile"} />
           <div className="account-settings-grid">
             <Input
               label={fa ? "نام نمایشی" : "Display name"}
@@ -536,7 +524,7 @@ export function AccountSettingsPage({
             <LockKeyhole size={18} />
             <p>
               {fa
-                ? "کشور پرداخت و تاریخ تولد از مسیر تأییدشده تغییر می‌کنند. کشور هیچ دسترسی محصول یا generation را مسدود نمی‌کند و زبان همیشه قابل‌تغییر است."
+                ? "کشور پرداخت و تاریخ تولد از مسیر تاییدشده تغییر می‌کنند. کشور جلوی استفاده از هیچ بخشی را نمی‌گیرد و زبان همیشه قابل‌تغییر است."
                 : "Payment country and date of birth use a verified change workflow. Country never blocks product access or generation, and language remains editable."}
             </p>
           </div>
@@ -943,7 +931,6 @@ export function AccountSettingsPage({
 
         {notice ? (
           <Notice tone="success">
-            <Check size={18} />
             {notice}
           </Notice>
         ) : null}
@@ -954,7 +941,6 @@ export function AccountSettingsPage({
           </Notice>
         ) : null}
         <Button disabled={!preview && !online} loading={saving} type="submit">
-          <Save size={18} />
           {fa ? "ذخیره تنظیمات" : "Save settings"}
         </Button>
 
@@ -1000,7 +986,7 @@ export function AccountSettingsPage({
                 type="button"
                 variant="danger"
               >
-                {fa ? "تأیید پس‌گرفتن رضایت" : "Confirm withdrawal"}
+                {fa ? "تایید پس‌گرفتن رضایت" : "Confirm withdrawal"}
               </Button>
               <Button
                 onClick={() => setConfirmWithdrawal(false)}

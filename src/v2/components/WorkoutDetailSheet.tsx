@@ -1,4 +1,4 @@
-import { BookOpen, Clock3, Dumbbell, ListRestart, X } from 'lucide-react'
+import { Clock3, Dumbbell, X } from 'lucide-react'
 import { useState } from 'react'
 import type { AppLocale } from '../../platform/i18n/catalog'
 import { localize, type WorkoutBlock } from '../data/types'
@@ -33,7 +33,6 @@ export function WorkoutDetailSheet({
       <section>
         <header>
           <div>
-            <p className="orbit-eyebrow">{fa ? 'جزئیات تمرین' : 'Workout details'}</p>
             <h2 id="workout-detail-title">{localize(workout.name, locale)}</h2>
           </div>
           <button aria-label={fa ? 'بستن' : 'Close'} onClick={onClose} type="button"><X size={20} /></button>
@@ -51,15 +50,15 @@ export function WorkoutDetailSheet({
             <li className="workout-detail-sheet__exercise" key={exercise.key}>
               <span>
                 <strong>{localize(exercise.name, locale)}</strong>
-                <small className="metric-run" dir={fa ? 'rtl' : 'ltr'}>{` · ${formatNumber(exercise.sets, locale)} × ${formatReps(exercise.reps, locale)} · ${formatNumber(exercise.restSeconds, locale)}${fa ? ' ثانیه استراحت' : 's rest'}`}</small>
-                {exercise.adaptation ? <small> · {localize(exercise.adaptation, locale)}</small> : null}
+                <small className="metric-run" dir={fa ? 'rtl' : 'ltr'}>{`${formatNumber(exercise.sets, locale)} × ${formatReps(exercise.reps, locale)}${exercise.restSeconds ? ` · ${formatNumber(exercise.restSeconds, locale)}${fa ? ' ثانیه استراحت' : 's rest'}` : ''}`}</small>
+                {exercise.adaptation ? <small>{localize(exercise.adaptation, locale)}</small> : null}
               </span>
               {exercise.substitution && onSubstitute && !readOnly ? (
                 <Button
                   onClick={() => onSubstitute(exercise.key, localize(exercise.substitution!, locale))}
                   variant="ghost"
                 >
-                  <ListRestart size={15} />{fa ? 'جایگزین' : 'Substitute'}
+                  {fa ? 'جایگزین' : 'Substitute'}
                 </Button>
               ) : null}
               <Button
@@ -68,7 +67,7 @@ export function WorkoutDetailSheet({
                 onClick={() => setGuideKey((current) => (current === exercise.key ? '' : exercise.key))}
                 variant="ghost"
               >
-                <BookOpen size={15} />{fa ? 'آموزش' : 'How to'}
+                {fa ? 'آموزش' : 'How to'}
               </Button>
               {guideKey === exercise.key ? (
                 <div className="workout-detail-sheet__guide" id={`exercise-guide-${exercise.key}`}>
@@ -111,7 +110,6 @@ export function PlanSubstitutionSheet({
       <section>
         <header>
           <div>
-            <p className="orbit-eyebrow">{fa ? 'جایگزینی کنترل‌شده' : 'Governed substitution'}</p>
             <h2 id="plan-substitute-title">{title}</h2>
           </div>
           <button aria-label={fa ? 'بستن' : 'Close'} onClick={onClose} type="button"><X size={20} /></button>

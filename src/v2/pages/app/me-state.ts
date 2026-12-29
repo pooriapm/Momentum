@@ -94,7 +94,7 @@ export function membershipCopy(status: MembershipStatus, locale: AppLocale) {
   }
   if (status === 'pending') {
     return {
-      label: fa ? 'پرداخت در انتظار تأیید' : 'Payment pending',
+      label: fa ? 'پرداخت در انتظار تایید' : 'Payment pending',
       detail: fa ? 'ساخت برنامه جدید شروع نمی‌شود تا پرداخت بازیابی شود' : 'A new plan will not start until payment is recovered',
     }
   }

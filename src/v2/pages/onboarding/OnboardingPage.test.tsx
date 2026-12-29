@@ -448,7 +448,7 @@ describe('OnboardingPage inventory states', () => {
     renderStep('consent')
     const note = (await screen.findByText(/each consent is independent and versioned/i)).closest('.onboarding-lead-note')
     expect(note).toBeTruthy()
-    expect(getComputedStyle(note as HTMLElement).marginBottom).toBe('var(--space-6)')
+    expect(getComputedStyle(note!.closest('.onboarding-card')!).gap).toBe('var(--space-6)')
   })
 
   it('explains a food field in a short note', async () => {
@@ -463,7 +463,7 @@ describe('OnboardingPage inventory states', () => {
     renderStep('food')
     const note = (await screen.findByText(/allergies are chosen from the catalog/i)).closest('.onboarding-lead-note')
     expect(note).toBeTruthy()
-    expect(getComputedStyle(note as HTMLElement).marginBottom).toBe('var(--space-6)')
+    expect(getComputedStyle(note!.closest('.onboarding-card')!).gap).toBe('var(--space-6)')
   })
 
 })

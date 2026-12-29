@@ -3,7 +3,7 @@
 .legal-doc main {
   margin: 0 auto;
   max-width: 72rem;
-  padding: 8rem var(--layout-gutter) var(--space-16);
+  padding: clamp(var(--space-10), 9vh, var(--space-20)) var(--layout-gutter) var(--space-16);
 }
 
 .legal-hero {
@@ -12,17 +12,9 @@
   animation: legal-in var(--motion-slow) var(--motion-ease-enter) both;
 }
 
-.legal-kicker {
-  color: var(--color-brand);
-  font-size: var(--text-label);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-label);
-  margin: 0;
-}
-
 .legal-hero h1 {
-  font-size: var(--text-hero);
-  font-weight: var(--weight-black);
+  font-size: var(--text-section);
+  font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-display);
   line-height: 1.15;
   margin: var(--space-3) 0 0;
@@ -110,12 +102,11 @@
 .legal-article:first-child { padding-top: 0; }
 
 .legal-article__num {
-  -webkit-text-stroke: 1px var(--color-border-strong);
-  color: transparent;
-  font-size: var(--text-title1);
+  color: var(--color-text-muted);
+  font-size: var(--text-title3);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-black);
-  line-height: 1;
+  font-weight: var(--weight-light);
+  line-height: 1.4;
 }
 
 .legal-article h2,
@@ -151,19 +142,19 @@
 }
 
 .legal-article li::before {
-  background: var(--color-brand);
-  block-size: .375rem;
-  border-radius: 50%;
+  background: var(--color-text-muted);
+  block-size: 1rem;
+  border-radius: var(--radius-pill);
   content: "";
-  inline-size: .375rem;
-  inset-block-start: .7em;
-  inset-inline-start: var(--space-1);
+  inline-size: .1875rem;
+  inset-block-start: .4em;
+  inset-inline-start: 0;
   position: absolute;
 }
 
 .legal-contact {
   align-items: flex-start;
-  background: var(--color-brand-soft);
+  background: var(--color-surface);
   border-radius: var(--radius-panel);
   display: flex;
   gap: var(--space-4);
@@ -171,7 +162,7 @@
   padding: var(--space-6);
 }
 
-.legal-contact svg { color: var(--color-brand); flex: none; margin-top: var(--space-1); }
+.legal-contact svg { color: var(--color-text-secondary); flex: none; margin-top: var(--space-1); }
 .legal-contact a { color: var(--color-text); text-decoration: underline; text-underline-offset: .15em; }
 
 @keyframes legal-in {
@@ -179,7 +170,6 @@
 }
 
 @media (max-width: 52.49rem) {
-  .legal-doc main { padding-top: 7rem; }
   .legal-layout { gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
   .legal-toc { position: static; }
   .legal-article { gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }

@@ -89,7 +89,6 @@ export function AdminPage({ locale, initialTab = 'overview' }: { locale: AppLoca
   return (
     <Page name="admin">
       <PageHeader
-        eyebrow={fa ? 'مدیریت' : 'Admin'}
         title={fa ? 'پنل مدیریت' : 'Admin panel'}
         description={fa ? 'رسیدها، اعضا و فهرست انتظار. هر تغییر با نام تو ثبت می‌شود.' : 'Receipts, members and the waitlist. Every change is logged under your account.'}
         actions={<><Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/me')}><ChevronLeft className="directional-icon" size={16} />{fa ? 'بازگشت به برنامه' : 'Back to the app'}</Link></>}
@@ -164,7 +163,7 @@ function ReceiptsTab({ locale }: { locale: AppLocale }) {
       reviewReceipt(input.item.payment_id, input.approve, input.reason),
     onSuccess: (_data, input) => {
       setRejecting('')
-      setMessage(input.approve ? (fa ? 'تأیید شد و ۳۰ روز عضویت فعال شد.' : 'Approved. 30 days of membership are active.') : (fa ? 'رسید رد شد و دلیلش به عضو نشان داده می‌شود.' : 'Rejected. The member sees the reason.'))
+      setMessage(input.approve ? (fa ? 'تایید شد و ۳۰ روز عضویت فعال شد.' : 'Approved. 30 days of membership are active.') : (fa ? 'رسید رد شد و دلیلش به عضو نشان داده می‌شود.' : 'Rejected. The member sees the reason.'))
       queryClient.setQueryData<PendingReceipt[]>(['admin', 'receipts'], (current) => current?.filter((row) => row.payment_id !== input.item.payment_id))
       void queryClient.invalidateQueries({ queryKey: ['admin', 'history'] })
       void queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
@@ -174,7 +173,7 @@ function ReceiptsTab({ locale }: { locale: AppLocale }) {
 
   function approve(item: PendingReceipt) {
     const question = fa
-      ? `تأیید پرداخت ${item.email ?? ''} به مبلغ ${rials(item.amount_minor, locale)} و فعال‌کردن ۳۰ روز عضویت؟`
+      ? `تایید پرداخت ${item.email ?? ''} به مبلغ ${rials(item.amount_minor, locale)} و فعال‌کردن ۳۰ روز عضویت؟`
       : `Approve ${rials(item.amount_minor, locale)} from ${item.email ?? 'this member'} and grant 30 days?`
     if (window.confirm(question)) review.mutate({ item, approve: true })
   }
@@ -185,7 +184,7 @@ function ReceiptsTab({ locale }: { locale: AppLocale }) {
         <h2>{fa ? 'در انتظار بررسی' : 'Waiting for review'}</h2>
         <Button onClick={() => { void pending.refetch(); void history.refetch() }} variant="secondary"><RefreshCw size={16} />{fa ? 'تازه‌سازی' : 'Refresh'}</Button>
       </div>
-      <p className="admin-hint">{fa ? 'هر رسید را با واریزی حسابت مقایسه کن (مبلغ، زمان و چهار رقم آخر کارت)، بعد تأیید یا رد کن.' : 'Match each receipt against your bank account (amount, time and the last four card digits), then approve or reject it.'}</p>
+      <p className="admin-hint">{fa ? 'هر رسید را با واریزی حسابت مقایسه کن (مبلغ، زمان و چهار رقم آخر کارت)، بعد تایید یا رد کن.' : 'Match each receipt against your bank account (amount, time and the last four card digits), then approve or reject it.'}</p>
       {message ? <Notice>{message}</Notice> : null}
       {pending.isError ? <Problem error={pending.error} locale={locale} what={{ fa: 'رسیدها', en: 'Receipts' }} /> : null}
       {pending.isPending ? <ContentCard aria-busy="true"><p>{fa ? 'در حال بارگذاری…' : 'Loading…'}</p></ContentCard> : null}
@@ -217,7 +216,7 @@ function ReceiptsTab({ locale }: { locale: AppLocale }) {
             ) : (
               <div className="card-transfer__actions">
                 <Button disabled={review.isPending} onClick={() => { setReason('amount_mismatch'); setRejecting(item.payment_id) }} variant="secondary"><X size={16} />{fa ? 'رد' : 'Reject'}</Button>
-                <Button disabled={review.isPending} loading={review.isPending && review.variables?.item.payment_id === item.payment_id} onClick={() => approve(item)}><Check size={16} />{fa ? 'تأیید و فعال‌سازی' : 'Approve'}</Button>
+                <Button disabled={review.isPending} loading={review.isPending && review.variables?.item.payment_id === item.payment_id} onClick={() => approve(item)}><Check size={16} />{fa ? 'تایید و فعال‌سازی' : 'Approve'}</Button>
               </div>
             )}
           </ContentCard>
@@ -237,7 +236,7 @@ function ReceiptsTab({ locale }: { locale: AppLocale }) {
                   <small>{rials(item.amount_minor, locale)} · {date(item.reviewed_at, locale, true)}{item.reviewer_email ? ` · ${item.reviewer_email}` : ''}</small>
                 </span>
                 <StatusPill tone={item.status === 'paid' ? 'success' : 'neutral'}>
-                  {item.status === 'paid' ? (fa ? 'تأیید شد' : 'Approved') : failureLabel(item.failure_code, locale)}
+                  {item.status === 'paid' ? (fa ? 'تایید شد' : 'Approved') : failureLabel(item.failure_code, locale)}
                 </StatusPill>
               </li>
             ))}

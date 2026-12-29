@@ -298,6 +298,7 @@ function mapDashboardToPlan(dashboard: Dashboard, locale: AppLocale): MomentumPl
       goalMl: Math.round(plan.day.targets.water_ml) || 2500,
       loggedMl: dashboard.water_today?.local_date === dashboard.local_date ? dashboard.water_today.water_ml : 0,
     },
+    checkInToday: checkin ? { safetyLevel: checkin.safety_level ?? 'normal' } : undefined,
     restaurantGuide: plan.restaurant_guide.map((tip) => ({
       title: localized(tip.title),
       orderInstructions: tip.order_instructions.map(localized),
@@ -314,6 +315,7 @@ function mapDashboardToPlan(dashboard: Dashboard, locale: AppLocale): MomentumPl
       recoveryScore: checkin?.recovery_score ?? null,
       streak: consecutiveDays(dashboard.recent_checkins, dashboard.local_date),
       loggedCalories,
+      safetyPaused: checkin?.safety_level === 'caution' || checkin?.safety_level === 'urgent',
       sleepMinutes: checkin?.sleep_minutes ?? 0,
       energyScore: checkin?.energy_score ?? 0,
       weeklySeries,

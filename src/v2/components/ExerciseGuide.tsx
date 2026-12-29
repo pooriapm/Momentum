@@ -1,57 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
 import type { AppLocale } from '../../platform/i18n/catalog'
 import {
   loadEnglishGuides,
-  loadExerciseLibrary,
-  loadExerciseVideo,
   type LibraryExercise,
 } from '../data/exercise-library'
 import type { WorkoutExerciseDetail } from '../data/types'
+import { useExerciseLibrary } from '../data/use-exercise-library'
 import { formatNumber } from '../lib/format'
 import { Button } from '../ui/primitives'
+import { ExerciseVideo } from './ExerciseVideo'
 import './ExerciseGuide.css'
-
-const DAY_MS = 86_400_000
-
-function useExerciseLibrary() {
-  return useQuery({ queryKey: ['exercise-library'], queryFn: loadExerciseLibrary, staleTime: 3 * DAY_MS, gcTime: Infinity, retry: 1 })
-}
-
-function ExerciseVideo({ exerciseId, label }: { exerciseId: string; label: string }) {
-  const host = useRef<HTMLVideoElement>(null)
-  const video = useQuery({ queryKey: ['exercise-video', exerciseId], queryFn: () => loadExerciseVideo(exerciseId), staleTime: Infinity, retry: 1 })
-  const blob = video.data
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-
-  useEffect(() => {
-    const player = host.current
-    if (!player || !blob) return
-    const url = URL.createObjectURL(blob)
-    player.src = url
-    return () => {
-      player.removeAttribute('src')
-      URL.revokeObjectURL(url)
-    }
-  }, [blob])
-
-  if (video.isError) return null
-  return (
-    <video
-      aria-label={label}
-      autoPlay={!still}
-      className="exercise-guide__video"
-      controls={still}
-      disablePictureInPicture
-      loop
-      muted
-      // With reduced motion the video waits on its middle frame, where the movement is clearest.
-      onLoadedMetadata={still ? (event) => { event.currentTarget.currentTime = event.currentTarget.duration / 2 } : undefined}
-      playsInline
-      ref={host}
-    />
-  )
-}
 
 /** How to do one exercise: the looping video, the steps and a safety tip. */
 export function ExerciseGuide({ exercise, locale }: { exercise: WorkoutExerciseDetail; locale: AppLocale }) {

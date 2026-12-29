@@ -1,5 +1,5 @@
 import { useModalDismiss } from '../../components/use-modal-dismiss'
-import { ChevronRight, CircleUserRound, CreditCard, Download, FileClock, Info, Languages, LifeBuoy, LockKeyhole, LogOut, Mail, MoonStar, ShieldAlert, ShieldCheck, Sparkles, Sun, UserCog, WalletCards } from 'lucide-react'
+import { CalendarPlus, ChevronRight, CircleUserRound, CreditCard, Download, FileClock, Languages, LifeBuoy, LockKeyhole, LogOut, Mail, MoonStar, ShieldAlert, ShieldCheck, Sun, UserCog } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearch } from 'wouter'
@@ -92,7 +92,7 @@ export function MePage({
         </Notice>
       ) : null}
       <header className="me-identity">
-        <div aria-hidden="true" className="me-identity__avatar">{preview ? 'A' : (user?.email?.slice(0, 1).toUpperCase() ?? 'M')}</div>
+        <div aria-hidden="true" className="me-identity__avatar">{[...name.trim()][0]?.toLocaleUpperCase() ?? 'M'}</div>
         <div>
           <h1>{name}</h1>
           <p>{preview ? (locale === 'fa' ? 'نمایش آزمایشی' : 'Preview') : user?.email}</p>
@@ -106,7 +106,7 @@ export function MePage({
           <ChevronRight className="directional-icon" size={18} />
         </Link>
         <Link className="me-row" href={`${localizedPath(locale, '/app/build-plan')}${query}`}>
-          <span className="me-row__icon"><Sparkles size={18} /></span>
+          <span className="me-row__icon"><CalendarPlus size={18} /></span>
           <span className="me-row__label">{locale === 'fa' ? 'ساخت برنامه‌ی تازه' : 'Build a new plan'}</span>
           <span className="me-row__meta">{locale === 'fa' ? 'رایگان' : 'Free'}</span>
           <ChevronRight className="directional-icon" size={18} />
@@ -149,7 +149,7 @@ export function MePage({
       </nav>
 
       <div className="me-footer">
-        <p className="me-version"><Info size={14} />{APP_CONFIG.name} v{APP_CONFIG.version}</p>
+        <p className="me-version">{APP_CONFIG.name} v{APP_CONFIG.version}</p>
         {!preview
           ? <Button onClick={() => setSignOutOpen(true)} variant="ghost"><LogOut size={18} />{t('app.signOut')}</Button>
           : <Link className="orbit-button orbit-button--ghost" href={localizedPath(locale, '/auth/sign-up')}>{t('common.signUp')}</Link>}
@@ -214,7 +214,6 @@ function MembershipPanel({
   return (
     <Page name="me">
       <PageHeader
-        eyebrow={<><WalletCards size={15} />{fa ? 'یک عضویت' : 'One membership'}</>}
         title={copy.label}
         description={copy.detail}
         actions={<><Button onClick={onBack} variant="secondary">{fa ? 'بازگشت' : 'Back to Me'}</Button></>}
@@ -228,9 +227,9 @@ function MembershipPanel({
           <p>{fa ? 'فقط یک عضویت Momentum وجود دارد؛ نردبان چندسطحی نیست.' : 'There is one Momentum membership. Dual plans are not offered.'}</p>
         )}
         {status === 'pending' ? <Notice tone="warning">{fa ? 'پرداخت در انتظار است. ساخت برنامه جدید شروع نمی‌شود.' : 'Payment is pending. A new plan will not start.'}</Notice> : null}
-        {paymentResult === 'success' ? <Notice tone="success">{fa ? 'پرداخت تأیید شد و عضویت ۳۰ روزه فعال شد.' : 'Payment confirmed. Your 30-day membership is active.'}</Notice> : null}
+        {paymentResult === 'success' ? <Notice tone="success">{fa ? 'پرداخت تایید شد و عضویت ۳۰ روزه فعال شد.' : 'Payment confirmed. Your 30-day membership is active.'}</Notice> : null}
         {paymentResult === 'cancelled' ? <Notice>{fa ? 'پرداخت لغو شد و مبلغی کم نشد.' : 'Payment was cancelled. You were not charged.'}</Notice> : null}
-        {paymentResult === 'failed' ? <Notice tone="warning">{fa ? 'پرداخت تأیید نشد. اگر مبلغی کم شده باشد، بانک آن را حداکثر تا ۷۲ ساعت برمی‌گرداند.' : 'The payment was not confirmed. If money was taken, the bank returns it within 72 hours.'}</Notice> : null}
+        {paymentResult === 'failed' ? <Notice tone="warning">{fa ? 'پرداخت تایید نشد. اگر مبلغی کم شده باشد، بانک آن را حداکثر تا ۷۲ ساعت برمی‌گرداند.' : 'The payment was not confirmed. If money was taken, the bank returns it within 72 hours.'}</Notice> : null}
         {receiptInReview ? <Notice>{fa ? 'رسید کارت به کارتت دریافت شد و در حال بررسی است. حداکثر تا ۲۴ ساعت عضویتت فعال می‌شود.' : 'We received your card transfer receipt and are reviewing it. Your membership starts within 24 hours.'}</Notice> : null}
         {latestCard?.status === 'failed' && latestCard.failure_code?.startsWith('card_') ? <Notice tone="warning">{rejectionNotice(latestCard.failure_code, fa)}</Notice> : null}
         {notifyAbroad ? <Notice>{interest === 'saved'
@@ -297,15 +296,15 @@ function rejectionNotice(code: string, fa: boolean) {
   const after = fa ? ' اگر فکر می‌کنی اشتباهی شده، با پشتیبانی تماس بگیر.' : ' If you think this is a mistake, contact support.'
   switch (code) {
     case 'card_amount_mismatch':
-      return (fa ? 'رسید قبلی تأیید نشد: مبلغ واریزی با قیمت عضویت یکی نبود.' : 'Your last receipt was not approved: the amount did not match the membership price.') + after
+      return (fa ? 'رسید قبلی تایید نشد: مبلغ واریزی با قیمت عضویت یکی نبود.' : 'Your last receipt was not approved: the amount did not match the membership price.') + after
     case 'card_not_received':
-      return (fa ? 'رسید قبلی تأیید نشد: این واریزی به حساب ما نرسیده بود.' : 'Your last receipt was not approved: the transfer did not reach our account.') + after
+      return (fa ? 'رسید قبلی تایید نشد: این واریزی به حساب ما نرسیده بود.' : 'Your last receipt was not approved: the transfer did not reach our account.') + after
     case 'card_unreadable':
-      return (fa ? 'رسید قبلی تأیید نشد: تصویر خوانا نبود. یک عکس واضح از رسید بفرست.' : 'Your last receipt was not approved: the image was not readable. Send a clear photo of the receipt.') + after
+      return (fa ? 'رسید قبلی تایید نشد: تصویر خوانا نبود. یک عکس واضح از رسید بفرست.' : 'Your last receipt was not approved: the image was not readable. Send a clear photo of the receipt.') + after
     case 'card_duplicate':
-      return (fa ? 'رسید قبلی تأیید نشد: این رسید قبلاً ثبت شده بود.' : 'Your last receipt was not approved: this receipt had already been used.') + after
+      return (fa ? 'رسید قبلی تایید نشد: این رسید قبلاً ثبت شده بود.' : 'Your last receipt was not approved: this receipt had already been used.') + after
     default:
-      return (fa ? 'رسید قبلی تأیید نشد.' : 'Your last receipt was not approved.') + after
+      return (fa ? 'رسید قبلی تایید نشد.' : 'Your last receipt was not approved.') + after
   }
 }
 
@@ -324,7 +323,6 @@ function HelpPanel({ locale, onBack }: { locale: AppLocale; onBack: () => void }
   return (
     <Page name="me">
       <PageHeader
-        eyebrow={<><LifeBuoy size={15} />{fa ? 'پشتیبانی' : 'Support'}</>}
         title={fa ? 'راهنما، ایمنی و قوانین' : 'Help, safety & legal'}
         description={fa ? 'مرز سلامت عمومی، حریم خصوصی و شرایط استفاده از همین‌جا در دسترس است.' : 'The general-wellness boundary, privacy, and terms stay reachable from here.'}
         actions={<><Button onClick={onBack} variant="secondary">{fa ? 'بازگشت' : 'Back to Me'}</Button></>}
@@ -360,9 +358,9 @@ function HelpPanel({ locale, onBack }: { locale: AppLocale; onBack: () => void }
         </ul>
       </section>
       {supportEmail
-        ? <Notice role="note">{fa ? 'جزئیات سلامت، رمز عبور یا JSON برنامه را در ایمیل نفرستید.' : 'Do not send health details, passwords, or plan JSON.'}</Notice>
+        ? <Notice role="note">{fa ? 'جزییات سلامت، رمز عبور یا JSON برنامه را در ایمیل نفرستید.' : 'Do not send health details, passwords, or plan JSON.'}</Notice>
         : <Notice>{fa ? 'دعوت عمومی تا وقتی اپراتور نشانی پشتیبانی را تنظیم کند در انتظار می‌ماند.' : 'Public invite waits until the operator sets the support address.'}</Notice>}
-      <Notice tone="warning" role="note">{fa ? 'Momentum سرویس اورژانسی نیست. اگر علائم شدید یا ناگهانی داری با اورژانس محلی یا متخصص واجد صلاحیت تماس بگیر.' : 'Momentum is not an emergency service. If symptoms are severe or sudden, contact local emergency services or a qualified clinician.'}</Notice>
+      <Notice tone="warning" role="note">{fa ? 'Momentum سرویس اورژانسی نیست. اگر علایم شدید یا ناگهانی داری با اورژانس محلی یا متخصص واجد صلاحیت تماس بگیر.' : 'Momentum is not an emergency service. If symptoms are severe or sudden, contact local emergency services or a qualified clinician.'}</Notice>
     </Page>
   )
 }
@@ -398,7 +396,6 @@ function SignOutDialog({
     <ModalShell className="me-signout-dialog" labelId="sign-out-title" material="content" onClose={onDismiss} ref={modalRef}>
       <header>
         <div>
-          <p className="orbit-eyebrow"><LogOut size={15} />{fa ? 'خروج امن' : 'Secure sign out'}</p>
           <h2 id="sign-out-title">{fa ? 'از کجا خارج شوی؟' : 'Where should we sign you out?'}</h2>
         </div>
       </header>

@@ -3,7 +3,6 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { AppLocale } from '../../platform/i18n/catalog'
 import { countryName, sortedCountryCodes } from '../onboarding/countries'
 import { RequiredMark } from './FormControls'
-import './country-combobox.css'
 
 interface CountryComboboxProps {
   defaultOpen?: boolean

@@ -24,8 +24,10 @@ test('a short sheet drag returns and a long one closes it', async ({ page }) => 
   const panel = page.locator('.lg-sheet-panel')
   const top = async () => (await panel.boundingBox())?.y ?? Number.NaN
   const settled = async () => {
+    // Several still samples in a row: one dropped frame on a busy machine is not the end of the spring.
     let last = Number.NaN
-    await expect.poll(async () => { const now = await top(); const still = Math.abs(now - last) < 0.5; last = now; return still }, { intervals: [120] }).toBe(true)
+    let still = 0
+    await expect.poll(async () => { const now = await top(); still = Math.abs(now - last) < 0.5 ? still + 1 : 0; last = now; return still }, { intervals: [120] }).toBeGreaterThanOrEqual(4)
     return last
   }
   const rest = await settled()

@@ -46,6 +46,17 @@ function holdGlisseStyles() {
 }
 holdGlisseStyles()
 
+// jsdom throws on container-query lengths (the month line's cells); an empty style stands in for them.
+const readStyle = window.getComputedStyle.bind(window)
+window.getComputedStyle = (element, pseudo) => {
+  try {
+    return readStyle(element, pseudo)
+  } catch (error) {
+    if (error instanceof TypeError && /not iterable/.test(error.message)) return document.createElement('i').style
+    throw error
+  }
+}
+
 if (!('ResizeObserver' in globalThis)) {
   globalThis.ResizeObserver = class {
     observe() {}

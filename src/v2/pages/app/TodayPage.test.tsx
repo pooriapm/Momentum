@@ -145,13 +145,25 @@ describe('TodayPage inventory states', () => {
     expect(screen.getByRole('link', { name: /view safety guidance/i })).toHaveAttribute('href', '/en/safety')
   })
 
-  it('TODAY-11 and TODAY-12 open the quiet check-in and confirm a saved log with no AI', async () => {
+  it('TODAY-11 and TODAY-12 open the quiet check-in and confirm a saved log', async () => {
     renderToday()
     fireEvent.click(screen.getAllByRole('button', { name: /daily check-in/i })[0]!)
     expect(await screen.findByRole('heading', { name: 'Daily check-in' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/sleep last night/i), { target: { value: '7.5' } })
     fireEvent.click(screen.getByRole('button', { name: /save check-in/i }))
-    expect(await screen.findByText(/check-in saved\. no ai was called/i)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Check-in saved' })).toBeInTheDocument()
+  })
+
+  it('remembers today’s check-in and its safety answer after a reload', () => {
+    const { unmount } = renderToday({ plan: planFixture({ checkInToday: { safetyLevel: 'normal' } }) })
+    expect(screen.getByRole('button', { name: 'Check-in saved' })).toBeEnabled()
+    expect(screen.queryByText(/today’s workout is paused/i)).not.toBeInTheDocument()
+    unmount()
+    renderToday({ plan: planFixture({ checkInToday: { safetyLevel: 'urgent' } }) })
+    expect(screen.getAllByText(/today’s workout is paused/i).length).toBeGreaterThan(0)
+    // Training pauses; checking in again and logging water stay open.
+    expect(screen.getByRole('button', { name: 'Check-in saved' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'One glass' })).toBeEnabled()
   })
 
   it('EXEC-01 and EXEC-03 keep meal selection, details, and substitution on Today', async () => {

@@ -1,0 +1,72 @@
+.strokes {
+  align-items: flex-end;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.strokes > i {
+  background: var(--stroke-ink, var(--color-text));
+  border-radius: var(--radius-pill);
+  display: block;
+  flex: none;
+  height: var(--stroke-height);
+  opacity: .2;
+  transition: opacity var(--motion-normal) var(--motion-ease-out), background-color var(--motion-normal) var(--motion-ease-out);
+  width: var(--stroke-width);
+}
+
+.strokes > .is-done { opacity: .85; }
+.strokes > .is-now { background: var(--stroke-now, var(--color-brand)); opacity: 1; }
+.strokes > .is-tall { height: calc(var(--stroke-height) * 1.75); }
+
+.strokes--sm { --stroke-height: .75rem; --stroke-width: .125rem; gap: var(--space-0_5); }
+.strokes--md { --stroke-height: 1.25rem; --stroke-width: .1875rem; gap: var(--space-1_5); }
+.strokes--lg { --stroke-height: 1.25rem; --stroke-width: .1875rem; }
+
+/* The month: every day owns an equal cell, so the lens and the slider thumb share its centre. */
+.month-line {
+  --cell: calc(100cqi / var(--days));
+  container-type: inline-size;
+  height: 4rem;
+  position: relative;
+  width: 100%;
+}
+
+.month-line .strokes {
+  align-items: center;
+  gap: 0;
+  height: 100%;
+}
+
+.month-line .strokes > i { margin-inline: calc((var(--cell) - var(--stroke-width)) / 2); }
+
+.month-line__lens {
+  inset-block: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(calc((var(--at) - .5) * var(--cell) - 50%));
+  transition: transform var(--motion-normal) var(--motion-ease-out);
+  width: 2.25rem;
+}
+
+[dir="rtl"] .month-line__lens { transform: translateX(calc((var(--at) - .5) * var(--cell) * -1 + 50%)); }
+.month-line__glass { border-radius: var(--radius-pill); display: block; height: 100%; width: 100%; }
+
+.month-line input {
+  appearance: none;
+  background: transparent;
+  border-radius: var(--radius-control);
+  cursor: grab;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  position: absolute;
+  touch-action: pan-y;
+  width: 100%;
+}
+
+.month-line input:active { cursor: grabbing; }
+.month-line input::-webkit-slider-thumb { appearance: none; background: transparent; border: 0; height: 4rem; width: var(--cell); }
+.month-line input::-moz-range-thumb { background: transparent; border: 0; height: 4rem; width: var(--cell); }
+.month-line input::-moz-range-track { background: transparent; }

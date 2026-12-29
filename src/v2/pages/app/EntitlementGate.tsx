@@ -1,9 +1,7 @@
-import { CreditCard, Gift, ShieldAlert, WalletCards } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { localizedPath } from '../../router/route-utils'
-import { ContentCard, StatusPill } from '../../ui/primitives'
 import { PAYMENTS_LIVE, paywallInventoryId, type EntitlementSnapshot } from '../../entitlement'
 import { Notice } from '../../ui/feedback'
 import '../../entitlement/entitlement.css'
@@ -13,7 +11,6 @@ export function EntitlementGate({ locale, snapshot }: { locale: AppLocale; snaps
   const fa = locale === 'fa'
   const id = paywallInventoryId(snapshot)
   const copy = gateCopy(id, fa)
-  const Icon = id === 'LIFE-07' ? ShieldAlert : id === 'LIFE-05' ? Gift : id === 'LIFE-10' ? CreditCard : WalletCards
   const membershipHref = localizedPath(locale, '/app/me')
   const pricingHref = localizedPath(locale, '/pricing')
   const onboardingHref = localizedPath(locale, '/onboarding')
@@ -24,19 +21,17 @@ export function EntitlementGate({ locale, snapshot }: { locale: AppLocale; snaps
 
   return (
     <main className="entitlement-gate screen-enter" data-inventory={id}>
-      <ContentCard>
-        <span className="entitlement-gate__icon"><Icon size={28} /></span>
-        <StatusPill tone={copy.tone}>{copy.eyebrow}</StatusPill>
+      <div className="entitlement-gate__body">
         <h1>{copy.title}</h1>
         <p>{copy.body}</p>
-        <Notice>{t('entitlement.oneSku')} {t('entitlement.notTrial')}</Notice>
-        <Notice role="note">{t('entitlement.generationBlocked')}</Notice>
+        <p>{t('entitlement.oneSku')} {t('entitlement.notTrial')}</p>
+        <p>{t('entitlement.generationBlocked')}</p>
         {!PAYMENTS_LIVE ? <Notice role="note">{t('entitlement.paymentsNotLive')}</Notice> : null}
         <div className="entitlement-gate__actions">
           <Link className="orbit-button orbit-button--primary" href={primaryHref}>{primaryLabel}</Link>
           <Link className="orbit-button orbit-button--secondary" href={pricingHref}>{t('entitlement.viewPricing')}</Link>
         </div>
-      </ContentCard>
+      </div>
     </main>
   )
 }
@@ -44,8 +39,6 @@ export function EntitlementGate({ locale, snapshot }: { locale: AppLocale; snaps
 function gateCopy(id: ReturnType<typeof paywallInventoryId>, fa: boolean) {
   if (id === 'LIFE-07') {
     return {
-      tone: 'energy' as const,
-      eyebrow: fa ? 'ایمنی' : 'Safety',
       title: fa ? 'ساخت خودکار برنامه متوقف شد' : 'Automatic planning is paused',
       body: fa
         ? 'پاسخ سلامتی نیاز به بررسی خارج از این سرویس دارد. هیچ درخواست ماهانه‌ای مصرف نشده است.'
@@ -54,18 +47,14 @@ function gateCopy(id: ReturnType<typeof paywallInventoryId>, fa: boolean) {
   }
   if (id === 'LIFE-05') {
     return {
-      tone: 'neutral' as const,
-      eyebrow: fa ? 'هدیه برنامه اول' : 'First-plan gift',
       title: fa ? 'بودجه هدیه فعلاً تمام شده' : 'The gift budget is currently exhausted',
       body: fa
-        ? 'هدیه برنامه اول تضمینی یا دائمی نیست. برای ساخت برنامه، عضویت واحد لازم است. رزروهای قبلی باطل نمی‌شوند.'
+        ? 'هدیه برنامه اول تضمینی یا دایمی نیست. برای ساخت برنامه، عضویت واحد لازم است. رزروهای قبلی باطل نمی‌شوند.'
         : 'The first-plan gift is not permanent or guaranteed. The single membership is required to create a plan. Earlier reservations are not revoked.',
     }
   }
   if (id === 'LIFE-10') {
     return {
-      tone: 'energy' as const,
-      eyebrow: fa ? 'پرداخت در انتظار' : 'Payment pending',
       title: fa ? 'پرداخت را بازیابی کن' : 'Recover payment to continue',
       body: fa
         ? 'تا تعیین وضعیت عضویت، ساخت دوره بعد شروع نمی‌شود و برنامه‌های قبلی قابل مشاهده می‌مانند.'
@@ -74,8 +63,6 @@ function gateCopy(id: ReturnType<typeof paywallInventoryId>, fa: boolean) {
   }
   if (id === 'LIFE-11') {
     return {
-      tone: 'neutral' as const,
-      eyebrow: fa ? 'عضویت غیرفعال' : 'Membership inactive',
       title: fa ? 'عضویت برای چرخه بعد لازم است' : 'Membership is required for the next cycle',
       body: fa
         ? 'برنامه‌های قبلی خواندنی می‌مانند. چرخه بعد ساخته نمی‌شود.'
@@ -84,8 +71,6 @@ function gateCopy(id: ReturnType<typeof paywallInventoryId>, fa: boolean) {
   }
   if (id === 'LIFE-17') {
     return {
-      tone: 'energy' as const,
-      eyebrow: fa ? 'اطلاعات تکمیلی' : 'More information needed',
       title: fa ? 'پیش از دوره پولی یک مورد را اصلاح کن' : 'Fix one item before the paid cycle',
       body: fa
         ? 'روش پرداخت چرخه پولی ثبت نشده است. ایمیل، روش پرداخت و کشور صورتحساب فیلدهای جدا هستند.'
@@ -93,8 +78,6 @@ function gateCopy(id: ReturnType<typeof paywallInventoryId>, fa: boolean) {
     }
   }
   return {
-    tone: 'brand' as const,
-    eyebrow: fa ? 'عضویت Momentum' : 'Momentum membership',
     title: fa ? 'برنامه اول هدیه است' : 'Your first plan is a gift',
     body: fa
       ? 'برای شروع برنامه اول کارت لازم نیست. ادامه از چرخه دوم به عضویت Momentum نیاز دارد.'

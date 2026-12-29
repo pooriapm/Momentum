@@ -41,16 +41,16 @@ describe('design tokens', () => {
   it('maps the canonical Saffron & Ink colors into both themes', () => {
     const dark = block(tokensCss, ':root')
     const light = block(tokensCss, ':root[data-theme="light"]')
-    expect(dark).toContain('--color-action: #f0a93b;')
-    expect(light).toContain('--color-action: #a35e00;')
+    expect(dark).toContain('--color-action: #f4f1ea;')
+    expect(light).toContain('--color-action: #1c1a17;')
     expect(dark).toContain('--color-brand: #f0a93b;')
     expect(light).toContain('--color-brand: #a35e00;')
     expect(dark).toContain('--color-energy: #ff8a5c;')
     expect(light).toContain('--color-energy: #b5441a;')
-    expect(dark).toContain('--color-background: #0e0d0b;')
-    expect(light).toContain('--color-background: #f6f4f0;')
+    expect(dark).toContain('--color-background: #121110;')
+    expect(light).toContain('--color-background: #f4f1eb;')
     expect(tokensCss).toContain('--color-food: var(--color-brand);')
-    expect(tokensCss).toContain('--color-training: var(--color-energy);')
+    expect(tokensCss).toContain('--color-training: var(--color-text);')
     for (const superseded of ['#4bd69a', '#087a5b', '#777bff', '#6366f1', '#7c3aed', '#9b70ff', '#e0a3c8']) {
       expect(tokensCss).not.toContain(superseded)
     }

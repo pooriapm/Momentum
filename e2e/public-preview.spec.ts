@@ -8,7 +8,7 @@ test('public shell and Persian in-memory preview remain usable', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
 
   await page.goto('/fa/app/today?preview=1')
-  await expect(page.getByRole('heading', { name: 'صبح بخیر، آوا' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /روز ۱ از ۳۰/ })).toBeVisible()
   await expect(page.getByText(/پیش‌نمایش · تغییرها ذخیره نمی‌شوند/)).toBeVisible()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('momentum.appState'))).toBeNull()
 })
@@ -29,7 +29,7 @@ test('mobile tab navigation returns to the top with the shared motion language',
   await page.goto('/en/app/today?preview=1')
   const workspace = page.locator('.app-workspace')
   await expect(page.locator('.today-page')).toBeVisible({ timeout: PREVIEW_READY_TIMEOUT_MS })
-  await expect(page.getByRole('heading', { name: /good morning, ava/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /day 1 of 30/i })).toBeVisible()
   await workspace.evaluate((node) => { node.scrollTop = node.scrollHeight })
   await expect.poll(() => workspace.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
 
@@ -43,7 +43,7 @@ test('mobile tab navigation returns to the top with the shared motion language',
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await workspace.evaluate((node) => { node.scrollTop = node.scrollHeight })
   await navigation.getByRole('link', { exact: true, name: 'Progress' }).click()
-  await expect(page.getByRole('heading', { name: /the trend you are building/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /this month’s progress/i })).toBeVisible()
   await expect.poll(() => workspace.evaluate((node) => node.scrollTop)).toBe(0)
 })
 

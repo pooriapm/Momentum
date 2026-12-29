@@ -16,8 +16,8 @@ function plan(): MomentumPlanView {
   return { ...structuredClone(demoPlan), localDate: '2026-10-21', timezone: 'Asia/Tehran', water: { goalMl: 2000, loggedMl: 1750 } }
 }
 
-function renderWater(value = plan()) {
-  render(<I18nProvider><WaterCard locale="en" locked={false} plan={value} preview={false} /></I18nProvider>)
+function renderWater(value = plan(), onSaved?: (ml: number) => void) {
+  return render(<I18nProvider><WaterCard locale="en" locked={false} onSaved={onSaved} plan={value} preview={false} /></I18nProvider>)
 }
 
 describe('water on Today', () => {
@@ -45,6 +45,16 @@ describe('water on Today', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1600) })
     expect(saveWater).toHaveBeenCalledTimes(1)
     expect(saveWater).toHaveBeenCalledWith(1250, '2026-10-21', 'Asia/Tehran')
+  })
+
+  it('saves the last tap when the page is left before the pause ends', () => {
+    const onSaved = vi.fn()
+    const { unmount } = renderWater(plan(), onSaved)
+    fireEvent.click(screen.getByRole('button', { name: 'One glass' }))
+    unmount()
+    expect(saveWater).toHaveBeenCalledTimes(1)
+    expect(saveWater).toHaveBeenCalledWith(2000, '2026-10-21', 'Asia/Tehran')
+    expect(onSaved).toHaveBeenCalledWith(2000)
   })
 
   it('returns to the saved total and says so when saving fails', async () => {

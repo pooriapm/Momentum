@@ -175,20 +175,20 @@ function PublicStateScreen({ locale, state }: { locale: SpecLocale; state: Publi
       safety: {
         icon: <ShieldCheck />,
         title: tx(locale, "ایمنی و محدوده سرویس", "Safety & service boundary"),
-        body: tx(locale, "Momentum برای سلامت عمومی است؛ تشخیص، درمان یا مراقبت پزشکی ارائه نمی‌کند.", "Momentum supports general wellness; it does not diagnose, treat, or provide medical care."),
-        rows: [tx(locale, "با علائم شدید یا ناگهانی تمرین را متوقف کن", "Stop with severe or sudden symptoms"), tx(locale, "در خطر فوری با خدمات اضطراری محلی تماس بگیر", "Contact local emergency services for immediate danger"), tx(locale, "محدودیت‌های سلامتی می‌توانند ساخت خودکار برنامه را متوقف کنند", "Health limitations can block automatic planning")],
+        body: tx(locale, "Momentum برای سلامت عمومی است؛ تشخیص، درمان یا مراقبت پزشکی ارایه نمی‌کند.", "Momentum supports general wellness; it does not diagnose, treat, or provide medical care."),
+        rows: [tx(locale, "با علایم شدید یا ناگهانی تمرین را متوقف کن", "Stop with severe or sudden symptoms"), tx(locale, "در خطر فوری با خدمات اضطراری محلی تماس بگیر", "Contact local emergency services for immediate danger"), tx(locale, "محدودیت‌های سلامتی می‌توانند ساخت خودکار برنامه را متوقف کنند", "Health limitations can block automatic planning")],
       },
       privacy: {
         icon: <LockKeyhole />,
         title: tx(locale, "حریم خصوصی", "Privacy"),
         body: tx(locale, "فقط داده لازم برای حساب، برنامه و ایمنی پردازش می‌شود.", "Only data required for your account, plan, and safety is processed."),
-        rows: [tx(locale, "اطلاعات لازم برای ساخت برنامه ترکیبی", "Information required for combined plan generation"), tx(locale, "مرز پردازش ارائه‌دهنده خارجی", "External provider processing boundary"), tx(locale, "نگه‌داری، دریافت و حذف داده‌ها", "Retention, export, and deletion")],
+        rows: [tx(locale, "اطلاعات لازم برای ساخت برنامه ترکیبی", "Information required for combined plan generation"), tx(locale, "مرز پردازش ارایه‌دهنده خارجی", "External provider processing boundary"), tx(locale, "نگه‌داری، دریافت و حذف داده‌ها", "Retention, export, and deletion")],
       },
       terms: {
         icon: <FileCheck2 />,
         title: tx(locale, "شرایط استفاده", "Terms of use"),
         body: tx(locale, "نسخه ۱٫۰ · لازم‌الاجرا از ۲۳ مرداد ۱۴۰۵", "Version 1.0 · effective August 14, 2026"),
-        rows: [tx(locale, "یک اشتراک و یک درخواست در هر دوره", "One membership and one request per period"), tx(locale, "هدیه برنامه اول مشروط به بودجه است", "The first-plan gift depends on budget availability"), tx(locale, "مسئولیت تصمیم‌های درمانی بر عهده سرویس نیست", "The service does not make treatment decisions")],
+        rows: [tx(locale, "یک اشتراک و یک درخواست در هر دوره", "One membership and one request per period"), tx(locale, "هدیه برنامه اول مشروط به بودجه است", "The first-plan gift depends on budget availability"), tx(locale, "مسوولیت تصمیم‌های درمانی بر عهده سرویس نیست", "The service does not make treatment decisions")],
       },
     }[state];
     return (
@@ -284,7 +284,7 @@ function StepActions({ locale, final = false }: { locale: SpecLocale; final?: bo
         <ChevronLeft className="mo-spec__directional" />
         {tx(locale, "قبلی", "Back")}
       </SpecButton>
-      <SpecButton>{tx(locale, final ? "تأیید و ادامه" : "ذخیره و ادامه", final ? "Confirm and continue" : "Save and continue")}</SpecButton>
+      <SpecButton>{tx(locale, final ? "تایید و ادامه" : "ذخیره و ادامه", final ? "Confirm and continue" : "Save and continue")}</SpecButton>
       <span className="mo-spec__save">
         <Save />
         {tx(locale, "پیشرفت خودکار ذخیره می‌شود", "Progress is saved automatically")}
@@ -369,10 +369,10 @@ function OnboardingBody({ locale, state }: { locale: SpecLocale; state: Exclude<
     return (
       <SpecCard>
         <SpecCallout icon={<LockKeyhole />} title={tx(locale, "هر رضایت مستقل و نسخه‌دار است", "Each consent is independent and versioned")} tone="info">
-          {tx(locale, "انتخاب سیاست حریم خصوصی حفظ شده است؛ شرایط استفاده و پردازش داده سلامت باید جداگانه تأیید شوند.", "Your Privacy selection is preserved; Terms and health-data processing must each be confirmed separately.")}
+          {tx(locale, "انتخاب سیاست حریم خصوصی حفظ شده است؛ شرایط استفاده و پردازش داده سلامت باید جداگانه تایید شوند.", "Your Privacy selection is preserved; Terms and health-data processing must each be confirmed separately.")}
         </SpecCallout>
         <div className="mo-spec__consent-stack">
-          <SpecConsentOption checked={false} description={tx(locale, "متن کامل پیش از انتخاب باز می‌شود.", "Open the full document before choosing.")} error={tx(locale, "برای ادامه شرایط استفاده را تأیید کن.", "Accept the Terms to continue.")} label={tx(locale, "شرایط استفاده", "Terms of Use")} version="v1.0 · 2026-08-14" />
+          <SpecConsentOption checked={false} description={tx(locale, "متن کامل پیش از انتخاب باز می‌شود.", "Open the full document before choosing.")} error={tx(locale, "برای ادامه شرایط استفاده را تایید کن.", "Accept the Terms to continue.")} label={tx(locale, "شرایط استفاده", "Terms of Use")} version="v1.0 · 2026-08-14" />
           <SpecConsentOption checked description={tx(locale, "این انتخاب قبلی حفظ شده است.", "Your previous choice is preserved.")} label={tx(locale, "سیاست حریم خصوصی", "Privacy Policy")} version="v1.0 · 2026-08-14" />
           <SpecConsentOption checked={false} description={tx(locale, "برای ساخت برنامه لازم است و هر زمان از حساب قابل پس‌گرفتن است.", "Required for plan creation and withdrawable from your account.")} error={tx(locale, "رضایت پردازش داده سلامت لازم است.", "Health-data consent is required.")} label={tx(locale, "پردازش داده‌های سلامت", "Health-data processing")} version="v1.0 · 2026-08-14" />
         </div>
@@ -470,11 +470,11 @@ function OnboardingBody({ locale, state }: { locale: SpecLocale; state: Exclude<
   if (state === "body-upload-review")
     return (
       <SpecCard>
-        <SpecCallout icon={<FileCheck2 />} title={tx(locale, "گزارش خوانده شد؛ مقادیر را تأیید کن", "Report read; confirm every value")} tone="warning">
-          {tx(locale, "هیچ مقداری بدون تأیید تو وارد پروفایل نمی‌شود.", "No value is added to your profile without your confirmation.")}
+        <SpecCallout icon={<FileCheck2 />} title={tx(locale, "گزارش خوانده شد؛ مقادیر را تایید کن", "Report read; confirm every value")} tone="warning">
+          {tx(locale, "هیچ مقداری بدون تایید تو وارد پروفایل نمی‌شود.", "No value is added to your profile without your confirmation.")}
         </SpecCallout>
         <SpecTable
-          columns={locale === "fa" ? ["مورد", "مقدار گزارش", "مقدار تأییدی"] : ["Measure", "Report value", "Confirmed value"]}
+          columns={locale === "fa" ? ["مورد", "مقدار گزارش", "مقدار تاییدی"] : ["Measure", "Report value", "Confirmed value"]}
           rows={
             locale === "fa"
               ? [
@@ -539,7 +539,7 @@ function OnboardingBody({ locale, state }: { locale: SpecLocale; state: Exclude<
                 tone: "success",
                 label: tx(locale, "رضایت‌ها", "Consents"),
                 detail: tx(locale, "شرایط، حریم خصوصی و داده سلامت · نسخه ۱٫۰", "Terms, Privacy, and health data · version 1.0"),
-                value: tx(locale, "تأیید شده", "Confirmed"),
+                value: tx(locale, "تایید شده", "Confirmed"),
               },
             ]}
           />
@@ -547,13 +547,13 @@ function OnboardingBody({ locale, state }: { locale: SpecLocale; state: Exclude<
         <SpecCard tone={gift ? "energy" : "brand"}>
           <span className={`mo-spec__state-icon mo-spec__state-icon--${gift ? "energy" : "brand"}`}>{gift ? <Gift /> : <WalletCards />}</span>
           <h2>{gift ? tx(locale, "هدیه برنامه اول فعال است", "First-plan gift is active") : tx(locale, "عضویت فعال لازم است", "Active membership required")}</h2>
-          <p>{gift ? tx(locale, "برنامه اول بدون کارت هدیه است. با تأیید، یک درخواست ترکیبی برای برنامه کامل ارسال می‌شود.", "The first plan is a no-card gift. Confirming sends one combined request for the complete plan.") : tx(locale, "اطلاعاتت ذخیره شده؛ پس از فعال‌شدن عضویت می‌توانی درخواست برنامه را تأیید کنی.", "Your information is saved; confirm generation after membership activation.")}</p>
+          <p>{gift ? tx(locale, "برنامه اول بدون کارت هدیه است. با تایید، یک درخواست ترکیبی برای برنامه کامل ارسال می‌شود.", "The first plan is a no-card gift. Confirming sends one combined request for the complete plan.") : tx(locale, "اطلاعاتت ذخیره شده؛ پس از فعال‌شدن عضویت می‌توانی درخواست برنامه را تایید کنی.", "Your information is saved; confirm generation after membership activation.")}</p>
           {gift ? (
             <SpecCallout icon={<Gift />} title={tx(locale, "بدون کارت و بدون شارژ", "No card and no charge")} tone="info">
               {tx(locale, "عضویت فقط از چرخه دوم لازم است.", "Membership is required only from cycle two.")}
             </SpecCallout>
           ) : null}
-          <SpecButton>{gift ? tx(locale, "تأیید و استفاده از هدیه", "Confirm and use gift") : tx(locale, "دیدن عضویت", "View membership")}</SpecButton>
+          <SpecButton>{gift ? tx(locale, "تایید و استفاده از هدیه", "Confirm and use gift") : tx(locale, "دیدن عضویت", "View membership")}</SpecButton>
         </SpecCard>
       </div>
     );
@@ -562,7 +562,7 @@ function OnboardingBody({ locale, state }: { locale: SpecLocale; state: Exclude<
     return (
       <SpecCard>
         <SpecCallout icon={<WifiOff />} title={tx(locale, "بازبینی نهایی روی این دستگاه محفوظ است", "Final review is preserved on this device")} tone="neutral">
-          {tx(locale, "هدف، سلامت، غذا، تمرین و رضایت‌های تأییدشده از بین نمی‌روند. پس از برگشت اتصال، تعارض نسخه حل و بازبینی همگام می‌شود.", "Goal, health, food, training, and confirmed consents are not lost. When connection returns, the version conflict is resolved and the review is synced.")}
+          {tx(locale, "هدف، سلامت، غذا، تمرین و رضایت‌های تاییدشده از بین نمی‌روند. پس از برگشت اتصال، تعارض نسخه حل و بازبینی همگام می‌شود.", "Goal, health, food, training, and confirmed consents are not lost. When connection returns, the version conflict is resolved and the review is synced.")}
         </SpecCallout>
         <SpecList
           rows={[
@@ -580,7 +580,7 @@ function OnboardingBody({ locale, state }: { locale: SpecLocale; state: Exclude<
           ]}
         />
         <div className="mo-spec__actions">
-          <SpecButton disabled>{tx(locale, "در انتظار اتصال برای تأیید نهایی", "Waiting to finish review")}</SpecButton>
+          <SpecButton disabled>{tx(locale, "در انتظار اتصال برای تایید نهایی", "Waiting to finish review")}</SpecButton>
           <SpecButton kind="secondary">{tx(locale, "خروج امن", "Leave safely")}</SpecButton>
         </div>
       </SpecCard>
@@ -639,7 +639,7 @@ function AdditionalOnboardingScreen({ locale, state }: { locale: SpecLocale; sta
           <div className="mo-spec__form-grid" style={{ marginBlockStart: "1rem" }}>
             <SpecField label={tx(locale, "نام", "Name")} value={tx(locale, "سارا", "Sara")} />
             <SpecField label={tx(locale, "تاریخ تولد", "Date of birth")} value={locale === "fa" ? "۲۸ اردیبهشت ۱۳۷۱" : "May 18, 1992"} />
-            <SpecSelect label={tx(locale, "تأیید شرط سنی", "Adult eligibility")} value={tx(locale, "۱۸ ساله یا بالاتر · تأیید شد", "Age 18 or older · confirmed")} />
+            <SpecSelect label={tx(locale, "تایید شرط سنی", "Adult eligibility")} value={tx(locale, "۱۸ ساله یا بالاتر · تایید شد", "Age 18 or older · confirmed")} />
             <SpecSelect label={tx(locale, "جنس ثبت‌شده برای محاسبات مرتبط", "Recorded sex for relevant calculations")} value={tx(locale, "زن", "Female")} />
             <SpecField label={tx(locale, "قد", "Height")} value={tx(locale, "۱۶۸ سانتی‌متر", "168 cm")} />
             <SpecField label={tx(locale, "وزن فعلی", "Current weight")} value={tx(locale, "۷۲٫۴ کیلوگرم", "72.4 kg")} />
@@ -748,7 +748,7 @@ function AdditionalOnboardingScreen({ locale, state }: { locale: SpecLocale; sta
         ) : null}
         {state === "health-eligible" ? (
           <SpecCallout icon={<BadgeCheck />} title={tx(locale, "پاسخ‌ها مانع ساخت خودکار برنامه نیستند", "Your answers do not block automatic planning")} tone="success">
-            {tx(locale, "این نتیجه تشخیص یا تأیید پزشکی نیست.", "This result is not medical clearance or diagnosis.")}
+            {tx(locale, "این نتیجه تشخیص یا تایید پزشکی نیست.", "This result is not medical clearance or diagnosis.")}
           </SpecCallout>
         ) : null}
         {state === "food" ? (
@@ -813,7 +813,7 @@ function GenerationHandoff({ locale }: { locale: SpecLocale }) {
             rows={[
               {
                 title: tx(locale, "راه‌اندازی کامل شد", "Setup complete"),
-                body: tx(locale, "اطلاعات و رضایت‌ها تأیید شدند", "Information and consent confirmed"),
+                body: tx(locale, "اطلاعات و رضایت‌ها تایید شدند", "Information and consent confirmed"),
                 status: "done",
               },
               {

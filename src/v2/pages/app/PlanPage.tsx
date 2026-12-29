@@ -1,12 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  CalendarDays,
-  Check,
-  Dumbbell,
-  Salad,
-  ShoppingBasket,
-  WifiOff,
-} from 'lucide-react'
+import { WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppLocale } from '../../../platform/i18n/catalog'
@@ -16,7 +9,7 @@ import { MealDetailSheet, PlanSubstitutionSheet, WorkoutDetailSheet, LazyOverlay
 import { WorkoutLogger } from '../../components/WorkoutLogger'
 import { completeMeal, currentLocalDate, logMealSelection } from '../../data/repository'
 import { localize, type MealChoice, type MealSlot, type MomentumPlanView, type WorkoutBlock } from '../../data/types'
-import { Button, StatusPill } from '../../ui/primitives'
+import { Button } from '../../ui/primitives'
 import { EmptyPlanState } from './EmptyPlanState'
 import { MemberFeatureLock } from './MemberFeatureLock'
 import { ShoppingLedger } from './ShoppingLedger'
@@ -51,11 +44,11 @@ import { SegmentedControl } from '../../ui/SegmentedControl'
 import { Notice } from '../../ui/feedback'
 import '../../../styles/plan.css'
 
-const segmentMeta: Array<{ key: PlanSegment; icon: typeof Salad; fa: string; en: string }> = [
-  { key: 'week', icon: CalendarDays, fa: 'هفته', en: 'Week' },
-  { key: 'nutrition', icon: Salad, fa: 'تغذیه', en: 'Nutrition' },
-  { key: 'training', icon: Dumbbell, fa: 'تمرین', en: 'Training' },
-  { key: 'grocery', icon: ShoppingBasket, fa: 'خرید', en: 'Grocery' },
+const segmentMeta: Array<{ key: PlanSegment; fa: string; en: string }> = [
+  { key: 'week', fa: 'هفته', en: 'Week' },
+  { key: 'nutrition', fa: 'تغذیه', en: 'Nutrition' },
+  { key: 'training', fa: 'تمرین', en: 'Training' },
+  { key: 'grocery', fa: 'خرید', en: 'Grocery' },
 ]
 
 export function PlanPage({
@@ -217,10 +210,8 @@ export function PlanPage({
   return (
     <Page name="plan" data-inventory={inventoryId}>
       <PageHeader
-        eyebrow={<>{fa ? 'برنامه شخصی' : 'Personal plan'} · {showingNextCycle ? (fa ? 'دوره بعد' : 'Next period') : localize(selectedDay.dateLabel, locale)}</>}
         title={t('app.planTitle')}
         description={localize(activePlan.monthlyPlanBrief, locale)}
-        actions={<><StatusPill tone="success"><Check size={13} />{fa ? 'برنامه فعال' : 'Active plan'}</StatusPill></>}
       />
 
       {view === 'offline' ? (
@@ -246,7 +237,7 @@ export function PlanPage({
       <SegmentedControl
         className="plan-view-switch"
         idPrefix="plan"
-        items={segmentMeta.map(({ key, icon: Icon, fa: faLabel, en }) => ({ value: key, label: fa ? faLabel : en, icon: <Icon size={18} /> }))}
+        items={segmentMeta.map(({ key, fa: faLabel, en }) => ({ value: key, label: fa ? faLabel : en }))}
         label={fa ? 'بخش برنامه' : 'Plan section'}
         onChange={setSegment}
         value={segment}

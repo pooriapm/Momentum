@@ -103,7 +103,7 @@ export function WeeklyCheckInSheet({
         <p className="weekly-trend-summary__coverage">{fa
           ? `${formatNumber(trend.current_daily_count, locale)} ثبت روزانه این هفته با ${formatNumber(trend.previous_daily_count, locale)} ثبت هفته قبل مقایسه شد.`
           : `${trend.current_daily_count} daily logs this week were compared with ${trend.previous_daily_count} from the prior week.`}</p>
-        {referral ? <div className="check-in-safety-result check-in-safety-result--caution" role="status"><TriangleAlert size={25} /><div><strong>{fa ? 'پیش از ادامه با یک متخصص صحبت کن.' : 'Talk with a qualified professional before continuing.'}</strong><p>{fa ? 'این تشخیص یا وضعیت فوری نیست. برنامه ماه بازتولید نمی‌شود.' : 'This is not a diagnosis or emergency. The monthly plan is not regenerated.'}</p></div></div> : urgent || caution ? <div className={`check-in-safety-result check-in-safety-result--${result.safety.level}`} role="alert"><TriangleAlert size={25} /><div><strong>{urgent ? (fa ? 'فعلاً فعالیت را متوقف کن.' : 'Stop activity for now.') : (fa ? 'این هفته با احتیاط پیش برو.' : 'Take extra care this week.')}</strong><p>{urgent ? (fa ? 'اگر علائم شدید، ناگهانی یا ادامه‌دار هستند همین حالا با اورژانس محلی یا متخصص واجد شرایط تماس بگیر. Momentum سرویس اورژانسی نیست.' : 'If symptoms are severe, sudden, or ongoing, contact local emergency services or a qualified clinician now. Momentum is not an emergency service.') : (fa ? 'با بدترشدن درد یا شرایط، تمرین را متوقف کن و با متخصص واجد شرایط گفتگو کن.' : 'If pain or symptoms worsen, stop training and speak with a qualified clinician.')}</p></div></div> : null}
+        {referral ? <div className="check-in-safety-result check-in-safety-result--caution" role="status"><TriangleAlert size={25} /><div><strong>{fa ? 'پیش از ادامه با یک متخصص صحبت کن.' : 'Talk with a qualified professional before continuing.'}</strong><p>{fa ? 'این تشخیص یا وضعیت فوری نیست. برنامه ماه بازتولید نمی‌شود.' : 'This is not a diagnosis or emergency. The monthly plan is not regenerated.'}</p></div></div> : urgent || caution ? <div className={`check-in-safety-result check-in-safety-result--${result.safety.level}`} role="alert"><TriangleAlert size={25} /><div><strong>{urgent ? (fa ? 'فعلاً فعالیت را متوقف کن.' : 'Stop activity for now.') : (fa ? 'این هفته با احتیاط پیش برو.' : 'Take extra care this week.')}</strong><p>{urgent ? (fa ? 'اگر علایم شدید، ناگهانی یا ادامه‌دار هستند همین حالا با اورژانس محلی یا متخصص واجد شرایط تماس بگیر. Momentum سرویس اورژانسی نیست.' : 'If symptoms are severe, sudden, or ongoing, contact local emergency services or a qualified clinician now. Momentum is not an emergency service.') : (fa ? 'با بدترشدن درد یا شرایط، تمرین را متوقف کن و با متخصص واجد شرایط گفتگو کن.' : 'If pain or symptoms worsen, stop training and speak with a qualified clinician.')}</p></div></div> : null}
         <Button block onClick={onClose} type="button"><Check size={18} />{fa ? 'تمام' : 'Done'}</Button>
       </ModalShell>
     )
@@ -128,7 +128,7 @@ export function WeeklyCheckInSheet({
           <Textarea label={fa ? 'چه چیزی تغییر کرده؟' : 'What changed?'} maxLength={2000} onChange={(event) => setChangeNotes(event.target.value)} required rows={3} value={changeNotes} />
         </FieldReveal>
         <fieldset className="check-in-red-flags">
-          <legend>{fa ? 'آیا همین حالا یکی از این علائم را داری؟' : 'Are you experiencing any of these symptoms now?'}</legend>
+          <legend>{fa ? 'آیا همین حالا یکی از این علایم را داری؟' : 'Are you experiencing any of these symptoms now?'}</legend>
           <p>{fa ? 'اگر بله، تمرین را شروع نکن یا ادامه نده.' : 'If yes, do not start or continue training.'}</p>
           <div>{redFlagOptions.map((option) => <Checkbox checked={redFlags.includes(option.key)} key={option.key} label={fa ? option.fa : option.en} onChange={() => toggleRedFlag(option.key)} />)}</div>
         </fieldset>
@@ -141,7 +141,7 @@ export function WeeklyCheckInSheet({
 }
 
 function ScoreField({ label, locale, onChange, value }: { label: string; locale: AppLocale; onChange: (value: number) => void; value: number }) {
-  return <fieldset className="score-field"><legend>{label}<RequiredMark /></legend><div>{scoreOptions.map((score) => <button aria-pressed={value === score} className={value === score ? 'is-selected' : ''} key={score} onClick={() => onChange(score)} type="button"><span>{score}</span><small>{score === 1 ? (locale === 'fa' ? 'سخت' : 'Hard') : score === 5 ? (locale === 'fa' ? 'عالی' : 'Great') : ''}</small></button>)}</div></fieldset>
+  return <fieldset className="score-field"><legend>{label}<RequiredMark /></legend><div>{scoreOptions.map((score) => <button aria-pressed={value === score} className={value === score ? 'is-selected' : ''} key={score} onClick={() => onChange(score)} type="button"><span>{formatNumber(score, locale)}</span><small>{score === 1 ? (locale === 'fa' ? 'سخت' : 'Hard') : score === 5 ? (locale === 'fa' ? 'عالی' : 'Great') : ''}</small></button>)}</div></fieldset>
 }
 
 function TrendValue({ label, locale, value, delta, suffix = '' }: { label: string; locale: AppLocale; value: number | null; delta: number | null; suffix?: string }) {

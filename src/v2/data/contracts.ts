@@ -157,6 +157,7 @@ const checkinSchema = z.object({
   water_ml: z.number().int().nonnegative().nullable(),
   steps: z.number().int().nonnegative().nullable(),
   adherence_percent: z.number().min(0).max(100).nullable(),
+  safety_level: z.enum(['normal', 'caution', 'urgent']).optional(),
 })
 
 const progressSeriesPointSchema = z.object({

@@ -10,7 +10,7 @@ import { Notice } from '../ui/feedback'
 function nutritionConfidencePill(choice: MealChoice, locale: AppLocale) {
   const labels = {
     estimated: { fa: 'برآورد', en: 'Estimated' },
-    verified: { fa: 'تأییدشده', en: 'Verified' },
+    verified: { fa: 'تاییدشده', en: 'Verified' },
     usda: { fa: 'پایگاه داده', en: 'Database' },
     manufacturer: { fa: 'برچسب غذا', en: 'Food label' },
   } as const
@@ -22,7 +22,7 @@ function nutritionConfidenceDetail(choice: MealChoice, locale: AppLocale) {
   if (level === 'low') return locale === 'fa' ? 'سطح اطمینان: پایین' : 'Confidence level: low'
   if (level === 'medium') return locale === 'fa' ? 'سطح اطمینان: متوسط' : 'Confidence level: medium'
   if (level === 'high') return locale === 'fa' ? 'سطح اطمینان: بالا' : 'Confidence level: high'
-  if (choice.confidence === 'usda') return locale === 'fa' ? 'منبع: پایگاه داده تأییدشده' : 'Source: verified database'
+  if (choice.confidence === 'usda') return locale === 'fa' ? 'منبع: پایگاه داده تاییدشده' : 'Source: verified database'
   if (choice.confidence === 'manufacturer') return locale === 'fa' ? 'منبع: برچسب غذا' : 'Source: food label'
   return locale === 'fa' ? 'مقدارها برآورد هستند' : 'Values are estimates'
 }
@@ -57,7 +57,7 @@ export function MealDetailSheet({
         <p className="meal-detail-sheet__description">{choice.description[locale]}</p>
         <div className="meal-detail-sheet__metrics">
           <span><Flame size={17} /><strong>{formatNumber(choice.nutrition.calories, locale)}</strong><small>kcal</small></span>
-          <span><strong>{formatNumber(choice.nutrition.protein, locale)}g</strong><small>{fa ? 'پروتئین' : 'protein'}</small></span>
+          <span><strong>{formatNumber(choice.nutrition.protein, locale)}g</strong><small>{fa ? 'پروتیین' : 'protein'}</small></span>
           <span><Clock3 size={17} /><strong>{formatNumber(choice.cookingMinutes, locale)}</strong><small>{fa ? 'دقیقه' : 'min'}</small></span>
         </div>
         <div className="meal-detail-sheet__confidence">
@@ -70,7 +70,7 @@ export function MealDetailSheet({
         </div>
         <Notice role="note">
           {fa
-            ? `منبع و قیود: برنامه فعال · ${choice.nutritionSource === 'catalog_reference' ? 'کاتالوگ' : choice.nutritionSource === 'verified_database' ? 'پایگاه داده تأییدشده' : choice.nutritionSource === 'food_label' ? 'برچسب غذا' : 'برآورد مدل'}. محدودیت‌های ثبت‌شده حفظ می‌شوند.`
+            ? `منبع و قیود: برنامه فعال · ${choice.nutritionSource === 'catalog_reference' ? 'کاتالوگ' : choice.nutritionSource === 'verified_database' ? 'پایگاه داده تاییدشده' : choice.nutritionSource === 'food_label' ? 'برچسب غذا' : 'برآورد مدل'}. محدودیت‌های ثبت‌شده حفظ می‌شوند.`
             : `Provenance: active plan · ${choice.nutritionSource === 'catalog_reference' ? 'catalog' : choice.nutritionSource === 'verified_database' ? 'verified database' : choice.nutritionSource === 'food_label' ? 'food label' : 'model estimate'}. Confirmed constraints stay in force.`}
         </Notice>
         {choice.ingredients?.length ? (

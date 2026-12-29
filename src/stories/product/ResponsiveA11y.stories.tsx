@@ -123,7 +123,7 @@ function Grocery({ locale }: { locale: SpecLocale }) {
   const groups = locale === 'fa'
     ? [
         { title: 'سبزی و میوه', rows: ['اسفناج', 'گوجه‌فرنگی خوشه‌ای', 'خیار'] },
-        { title: 'پروتئین', rows: ['سینه مرغ', 'ماست یونانی'] },
+        { title: 'پروتیین', rows: ['سینه مرغ', 'ماست یونانی'] },
       ]
     : [
         { title: 'Produce', rows: ['Spinach', 'Vine tomatoes', 'Cucumber'] },

@@ -30,7 +30,7 @@ export function InstallExperienceCard({ locale }: { locale: AppLocale }) {
   const hint = isIos
     ? (fa ? 'Safari، دکمه اشتراک‌گذاری، سپس Add to Home Screen' : 'Safari → Share → Add to Home Screen')
     : installPrompt
-      ? (fa ? 'به صفحهٔ اصلی گوشی اضافه می‌شود' : 'Add it to your home screen')
+      ? (fa ? 'به صفحه‌ی اصلی گوشی اضافه می‌شود' : 'Add it to your home screen')
       : (fa ? 'از منوی مرورگر Install app را بزن' : 'Choose Install app in the browser menu')
 
   if (installPrompt) {

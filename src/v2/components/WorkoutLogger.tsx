@@ -17,7 +17,6 @@ import { Input, Textarea } from '../ui/FormControls'
 import { Button, ContentCard, StatusPill } from '../ui/primitives'
 import { ModalShell } from './ModalShell'
 import { Notice } from '../ui/feedback'
-import './WorkoutLogger.css'
 
 type ReasonIntent =
   | { kind: 'skip'; exerciseKey: string; exerciseId: string }
@@ -178,7 +177,7 @@ export function WorkoutLogger({
         <StatusPill tone={session.status === 'completed' ? 'success' : session.status === 'stopped' || paused ? 'neutral' : 'energy'}>
           {session.status === 'completed' ? (locale === 'fa' ? 'تمرین تمام شد' : 'Workout completed') : session.status === 'stopped' ? (locale === 'fa' ? 'تمرین متوقف شد' : 'Workout stopped') : paused ? (locale === 'fa' ? 'متوقف موقت' : 'Paused') : (locale === 'fa' ? 'در حال تمرین' : 'In progress')}
         </StatusPill>
-        <span>{finishedExercises}/{session.exercises.length} {locale === 'fa' ? 'حرکت' : 'exercises'}</span>
+        <span>{formatNumber(finishedExercises, locale)} / {formatNumber(session.exercises.length, locale)} {locale === 'fa' ? 'حرکت' : 'exercises'}</span>
       </div>
       {paused && !finished ? (
         <Notice>
@@ -205,7 +204,7 @@ export function WorkoutLogger({
               {exercise.sets.map((set) => {
                 const draft = draftFor(exercise.exercise_key, set.set_number, exercise.planned_rest_seconds)
                 const field = (name: keyof SetDraft, label: string, min: number, max: number, step = 1) => <label><span>{label}</span><input disabled={closed || exercise.status === 'skipped'} inputMode="decimal" max={max} min={min} onChange={(event) => setDraft(exercise.exercise_key, set.set_number, name, event.target.value, exercise.planned_rest_seconds)} step={step} type="number" value={draft[name]} /></label>
-                return <div className={set.status === 'completed' ? 'workout-set-row is-complete' : 'workout-set-row'} key={set.id}><strong>{locale === 'fa' ? `ست ${formatNumber(set.set_number, locale)}` : `Set ${set.set_number}`}</strong>{field('weight', locale === 'fa' ? 'کیلو' : 'kg', 0, 1000, .25)}{field('reps', locale === 'fa' ? 'تکرار' : 'reps', 0, 1000)}{field('rpe', 'RPE', 1, 10, .5)}{field('rest', locale === 'fa' ? 'استراحت (ث)' : 'rest (s)', 0, 3600)}<Button disabled={closed || exercise.status === 'skipped'} loading={busy === set.id} onClick={() => void mutate(set.id, { action: 'update_set', exerciseKey: exercise.exercise_key, setNumber: set.set_number, values: { completed: set.status !== 'completed', weight_kg: numberOrNull(draft.weight), reps: numberOrNull(draft.reps), rpe: numberOrNull(draft.rpe), rest_seconds: numberOrNull(draft.rest) } })} variant={set.status === 'completed' ? 'secondary' : 'primary'}><Check size={15} />{set.status === 'completed' ? (locale === 'fa' ? 'بازکردن' : 'Undo') : (locale === 'fa' ? 'ثبت ست' : 'Log set')}</Button></div>
+                return <div className={set.status === 'completed' ? 'workout-set-row is-complete' : 'workout-set-row'} key={set.id}><strong>{locale === 'fa' ? `ست ${formatNumber(set.set_number, locale)}` : `Set ${set.set_number}`}</strong>{field('weight', locale === 'fa' ? 'کیلو' : 'kg', 0, 1000, .25)}{field('reps', locale === 'fa' ? 'تکرار' : 'reps', 0, 1000)}{field('rpe', 'RPE', 1, 10, .5)}{field('rest', locale === 'fa' ? 'استراحت (ث)' : 'rest (s)', 0, 3600)}<Button disabled={closed || exercise.status === 'skipped'} loading={busy === set.id} onClick={() => void mutate(set.id, { action: 'update_set', exerciseKey: exercise.exercise_key, setNumber: set.set_number, values: { completed: set.status !== 'completed', weight_kg: numberOrNull(draft.weight), reps: numberOrNull(draft.reps), rpe: numberOrNull(draft.rpe), rest_seconds: numberOrNull(draft.rest) } })} variant={set.status === 'completed' ? 'ghost' : 'secondary'}><Check size={15} />{set.status === 'completed' ? (locale === 'fa' ? 'بازکردن' : 'Undo') : (locale === 'fa' ? 'ثبت ست' : 'Log set')}</Button></div>
               })}
             </div>
             {!closed && exercise.status !== 'skipped' ? <div className="workout-exercise-log__actions"><Button disabled={!exercise.sets.some((set) => set.status === 'completed')} onClick={() => void mutate(`complete-${exercise.id}`, { action: 'complete_exercise', exerciseKey: exercise.exercise_key })} variant="secondary"><Check size={16} />{locale === 'fa' ? 'پایان حرکت' : 'Complete exercise'}</Button><Button onClick={() => setSubstitutingKey(exercise.exercise_key)} variant="ghost">{locale === 'fa' ? 'جایگزین' : 'Substitute'}</Button><Button onClick={() => { setReasonText(''); setReasonIntent({ kind: 'skip', exerciseKey: exercise.exercise_key, exerciseId: exercise.id }) }} variant="ghost"><SkipForward size={15} />{locale === 'fa' ? 'رد کردن' : 'Skip'}</Button></div> : null}

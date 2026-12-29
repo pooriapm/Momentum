@@ -3,7 +3,6 @@ import { Link } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import type { MemberFeature } from '../../entitlement'
 import { localizedPath } from '../../router/route-utils'
-import { ContentCard, StatusPill } from '../../ui/primitives'
 import '../../entitlement/entitlement.css'
 
 const copy: Record<MemberFeature, { icon: typeof Repeat; fa: [string, string]; en: [string, string] }> = {
@@ -47,12 +46,10 @@ export function MemberFeatureLock({ feature, locale, compact = false }: { featur
   }
 
   return (
-    <ContentCard className="member-lock">
-      <span aria-hidden="true" className="entitlement-gate__icon"><Icon size={24} /></span>
-      <StatusPill tone="brand">{locale === 'fa' ? 'عضویت Momentum' : 'Momentum membership'}</StatusPill>
+    <section className="member-lock">
       <h2>{title}</h2>
       <p>{body}</p>
       {cta}
-    </ContentCard>
+    </section>
   )
 }

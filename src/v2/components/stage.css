@@ -1,0 +1,52 @@
+.stage {
+  --lg-fill: var(--color-on-stage);
+  --lg-foreground: var(--color-on-stage);
+  --lg-glass-dispersion: 0;
+  --lg-glass: color-mix(in srgb, white 34%, transparent);
+  background: var(--color-stage);
+  border-radius: var(--radius-panel);
+  color: var(--color-on-stage);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  justify-content: flex-end;
+  min-height: 33rem;
+  overflow: hidden;
+  padding: var(--space-3);
+  position: relative;
+}
+
+/* The studio's own wall and floor carry on past the square video. */
+.stage__scene {
+  background: linear-gradient(180deg, #bfb5a9 0%, #c4bbb0 45%, #d3cac0 100%);
+  inset: 0;
+  overflow: hidden;
+  position: absolute;
+  z-index: -1;
+}
+
+.stage__video {
+  aspect-ratio: 1;
+  display: block;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  mask-image: linear-gradient(90deg, transparent, #000 34% 70%, transparent), linear-gradient(180deg, #000 86%, transparent);
+  mask-composite: intersect;
+  max-width: none;
+  object-fit: cover;
+  position: absolute;
+  transform: translateX(-50%);
+  width: min(100%, 24rem);
+}
+
+[dir="rtl"] .stage__video { transform: translateX(50%); }
+
+.stage__glass { border-radius: var(--radius-card); color: var(--color-on-stage); display: grid; gap: var(--space-4); padding: var(--space-5); }
+.stage .orbit-glass-button.orbit-glass-button--primary { color: #fff; }
+
+@media (min-width: 52.5rem) {
+  .stage { justify-content: center; min-height: 27rem; padding: var(--space-5); }
+  .stage__glass { max-width: 22rem; padding: var(--space-6); }
+  .stage__video { inset-inline-start: auto; inset-inline-end: 4%; transform: none; width: 27rem; }
+  [dir="rtl"] .stage__video { transform: none; }
+}

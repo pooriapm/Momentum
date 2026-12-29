@@ -240,12 +240,12 @@ test.describe('authenticated R3 month-one/month-two lifecycle', () => {
     await page.reload()
     const dashboardHttp = await dashboardResponse
     expect(dashboardHttp.status(), await dashboardHttp.text()).toBe(200)
-    await expect(page.getByRole('heading', { name: /good morning, r3 lifecycle/i }))
+    await expect(page.getByRole('heading', { name: /day \d+ of \d+/i }))
       .toBeVisible({ timeout: 20_000 })
     await page.locator('a[href="/en/app/plan"]:visible').first().click()
     await expect(page).toHaveURL(/\/en\/app\/plan/)
     // The stub names sessions from the plan brief ("Workout A", "Easy walk", or a recovery day),
     // and whether today trains depends on the fixture's weekdays: assert the day card renders.
-    await expect(page.locator('.plan-overview-card h2').first()).toHaveText(/\S/)
+    await expect(page.locator('.plan-overview-grid h2').first()).toHaveText(/\S/)
   })
 })

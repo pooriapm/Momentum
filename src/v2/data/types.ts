@@ -135,6 +135,8 @@ export interface MomentumPlanView {
   shoppingGroups: ShoppingGroup[]
   /** Today's water: the plan's goal and what the server has logged for the profile-local day. */
   water?: { goalMl: number; loggedMl: number }
+  /** Today's saved check-in; absent when nothing was saved today. */
+  checkInToday?: { safetyLevel: 'normal' | 'caution' | 'urgent' }
   restaurantGuide?: RestaurantTip[]
   days?: MomentumPlanDayView[]
   version?: PlanVersionMeta

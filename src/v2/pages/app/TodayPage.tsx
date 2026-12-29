@@ -1,16 +1,4 @@
-import {
-  AlertOctagon,
-  Check,
-  ChevronRight,
-  CircleMinus,
-  Clock3,
-  Dumbbell,
-  Eye,
-  Flame,
-  Salad,
-  TriangleAlert,
-  WifiOff,
-} from 'lucide-react'
+import { AlertOctagon, Check, TriangleAlert, WifiOff } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,15 +11,15 @@ import { CheckInSheet, MealDetailSheet, LazyOverlay } from '../../components/Laz
 import { WorkoutLogger } from '../../components/WorkoutLogger'
 import { completeMeal, currentLocalDate, logMealSelection, skipMeal, undoMeal } from '../../data/repository'
 import { localize, type MealChoice, type MealSlot, type MomentumPlanView } from '../../data/types'
-import { formatClock, formatNumber, formatPercent } from '../../lib/format'
+import { formatClock, formatEnergy, formatGrams, formatNumber, formatPercent } from '../../lib/format'
 import { useOnlineStatus } from '../../../platform/pwa/network'
 import { localizedPath } from '../../router/route-utils'
-import { Button, ContentCard, StatusPill } from '../../ui/primitives'
+import { Button } from '../../ui/primitives'
 import { EmptyPlanState } from './EmptyPlanState'
 import { RecoveryValue } from './RecoveryValue'
 import { EatingOutCard, WaterCard } from './DailyExtras'
 import { mealsRing, waterRing, workoutRing } from './orbit-rings'
-import { TodayOrbit } from './TodayOrbit'
+import { TodaySum } from './TodaySum'
 import { MemberFeatureLock } from './MemberFeatureLock'
 import { deriveMembershipStatus } from './me-state'
 import { hasMemberFeatures } from '../../entitlement'
@@ -50,10 +38,15 @@ import {
   type TodaySurface,
   type WorkoutRunStatus,
 } from './today-state'
-import { Page, SectionHeader } from '../../ui/layout'
+import { Page } from '../../ui/layout'
+import { formatWeekdayDate } from '../../ui/localized-date'
 import { Notice } from '../../ui/feedback'
-import { MonthDial } from '../../ui/MonthDial'
+import { MonthLine } from '../../ui/Strokes'
+import { Stage } from '../../components/Stage'
 import '../../../styles/today.css'
+
+/** What the stage shows on a rest day: the walk the plan suggests. */
+const REST_WALK = { exerciseId: 'brisk-walk', name: { fa: 'پیاده‌روی تند', en: 'Brisk walk' } }
 
 function currentTimeInZone(timezone?: string) {
   try {
@@ -66,16 +59,6 @@ function currentTimeInZone(timezone?: string) {
   } catch {
     return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())
   }
-}
-
-function confidenceLabel(value: string, locale: AppLocale) {
-  const labels: Record<string, { fa: string; en: string }> = {
-    estimated: { fa: 'برآوردی', en: 'Estimated' },
-    verified: { fa: 'تأییدشده', en: 'Verified' },
-    usda: { fa: 'USDA', en: 'USDA' },
-    manufacturer: { fa: 'برچسب محصول', en: 'Manufacturer' },
-  }
-  return labels[value]?.[locale] ?? value
 }
 
 function intensityLabel(value: string, locale: AppLocale) {
@@ -137,7 +120,8 @@ export function TodayPage({
   const [swapLocked, setSwapLocked] = useState(false)
   const canSwapMeals = hasMemberFeatures(deriveMembershipStatus(plan), preview)
   const [checkInOpen, setCheckInOpen] = useState(false)
-  const [checkInSaved, setCheckInSaved] = useState(false)
+  const [checkInJustSaved, setCheckInJustSaved] = useState(false)
+  const checkInSaved = checkInJustSaved || Boolean(plan?.checkInToday)
   const [safety, setSafety] = useState<CheckInSafety | null>(null)
   const [workoutStatus, setWorkoutStatus] = useState<WorkoutRunStatus>('idle')
   const [workoutKnown, setWorkoutKnown] = useState(false)
@@ -163,7 +147,7 @@ export function TodayPage({
     plan,
     online: preview ? (surface === 'offline' ? false : online) : online,
     today,
-    safetyLevel: safety?.level ?? (surface === 'safety' ? 'urgent' : null),
+    safetyLevel: safety?.level ?? (surface === 'safety' ? 'urgent' : plan?.checkInToday?.safetyLevel ?? null),
     mealOverrides,
     workoutStatus,
     loadError: loadError || surface === 'load-error',
@@ -171,7 +155,9 @@ export function TodayPage({
   })
   const view = surface ?? derived
   const syncedAt = lastSyncedAt ?? readStoredLastSync()
-  const mutationsLocked = view === 'offline' || view === 'stale' || view === 'safety' || view === 'load-error' || (!preview && !online)
+  const mutationsLocked = view === 'offline' || view === 'stale' || view === 'load-error' || (!preview && !online)
+  // A safety answer pauses training for the day; eating, drinking and checking in again stay open.
+  const workoutLocked = mutationsLocked || view === 'safety'
 
   if (!preview && wait.session) {
     return (
@@ -192,20 +178,11 @@ export function TodayPage({
   if (view === 'load-error' && !plan) {
     return (
       <Page name="today">
-        <ContentCard className="today-status-card">
-          <span className="today-status-card__icon is-warning"><TriangleAlert size={28} /></span>
-          <p className="orbit-eyebrow">{fa ? 'خطای قابل بازیابی' : 'Recoverable error'}</p>
+        <section className="today-load-error" role="alert">
           <h1>{fa ? 'برنامه امروز دریافت نشد' : 'Today’s plan could not be loaded'}</h1>
-          <p>{plan
-            ? (fa ? 'نسخه فعال روی دستگاه حذف یا جایگزین نشده است. می‌توانی برنامه ذخیره‌شده را بخوانی و بعداً برای تازه‌سازی دوباره تلاش کنی.' : 'The active on-device plan was not deleted or replaced. You can read the saved plan and retry the refresh later.')
-            : (fa ? 'حسابت حذف نشده است. اتصال را بررسی کن و دوباره تلاش کن.' : 'Your account is safe. Check the connection and try again.')}</p>
-          <Notice>{plan
-            ? (fa ? `نسخه ذخیره‌شده امن است · همگام‌سازی ${formatLastSync(syncedAt, locale)}` : `Saved plan is safe · synced ${formatLastSync(syncedAt, locale)}`)
-            : (fa ? 'اطلاعات حساب محفوظ است' : 'Account data was not replaced')}</Notice>
-          <div className="today-status-actions">
-            <Button onClick={() => (onRetry ? onRetry() : window.location.reload())}>{fa ? 'تلاش دوباره' : 'Try again'}</Button>
-          </div>
-        </ContentCard>
+          <p>{fa ? 'حسابت حذف نشده است. اتصال را بررسی کن و دوباره تلاش کن.' : 'Your account is safe. Check the connection and try again.'}</p>
+          <Button onClick={() => (onRetry ? onRetry() : window.location.reload())}>{fa ? 'تلاش دوباره' : 'Try again'}</Button>
+        </section>
       </Page>
     )
   }
@@ -222,6 +199,12 @@ export function TodayPage({
   const nextChoice = nextMeal ? selectedOption(nextMeal, selectedMeals) : null
   const listedMeals = orderedMeals.filter((meal) => meal.id !== nextMeal?.id)
   const restDay = !plan.workout
+
+  // The dashboard is cached for a while; without this a return to Today would show the old total.
+  function rememberWater(loggedMl: number) {
+    queryClient.setQueriesData<{ plan: MomentumPlanView | null }>({ queryKey: ['active-plan'] }, (current) =>
+      current?.plan?.water ? { ...current, plan: { ...current.plan, water: { ...current.plan.water, loggedMl } } } : current)
+  }
 
   async function selectMeal(slotId: string, optionId: string) {
     if (mutationsLocked || savingSlot) return
@@ -335,28 +318,32 @@ export function TodayPage({
   })
 
   const period = periodPosition(plan, today)
+  const todayName = formatWeekdayDate(plan.localDate ?? today, locale)
 
   return (
     <Page name="today">
-      <section className="page-heading today-heading">
-        <div>
-          <p className="orbit-eyebrow">{localize(plan.dateLabel, locale)}</p>
-          <h1>{t('app.greeting', { name: localize(plan.userName, locale) })}</h1>
+      <header className="day-head">
+        {period ? (
+          <h1 className="day-head__title">
+            <span>{fa ? 'روز' : 'Day'}</span>{' '}
+            <span className="day-head__number">{formatNumber(period.day, locale)}</span>{' '}
+            <span className="day-head__of">{fa ? `از ${formatNumber(period.days, locale)}` : `of ${period.days}`}</span>
+          </h1>
+        ) : <h1 className="day-head__date">{todayName}</h1>}
+        <div className="day-head__aside">
+          {period ? <p className="day-head__when">{todayName}</p> : null}
           <p>{localize(plan.adjustmentReason, locale)}</p>
         </div>
         {period ? (
-          <MonthDial
-            className="today-heading__dial"
+          <MonthLine
+            className="day-head__month"
             day={period.day}
             days={period.days}
             label={fa ? `روز ${formatNumber(period.day, locale)} از ${formatNumber(period.days, locale)} دوره` : `Day ${period.day} of ${period.days} in this period`}
             trainingDays={period.trainingDays}
-          >
-            <strong>{formatNumber(period.day, locale)}</strong>
-            <small>{fa ? `از ${formatNumber(period.days, locale)}` : `of ${period.days}`}</small>
-          </MonthDial>
+          />
         ) : null}
-      </section>
+      </header>
 
       {view === 'load-error' ? (
         <Notice tone="warning" className="today-banner">
@@ -383,51 +370,33 @@ export function TodayPage({
           <span>{fa ? 'تمرین امروز متوقف شده است. هیچ فشاری برای حفظ تداوم نیست. اگر علامت شدید یا ناگهانی است کمک فوری بگیر.' : 'Today’s workout is paused. There is no pressure to keep a streak. Seek urgent help if symptoms are severe or sudden.'}</span>
         </Notice>
       ) : null}
-      {checkInSaved ? (
+      {checkInJustSaved ? (
         <Notice tone="success" className="today-banner">
-          {fa ? 'چک‌این ذخیره شد. هوش مصنوعی صدا زده نشد و برنامه ماه جاری عوض نشد.' : 'Check-in saved. No AI was called, and this month’s plan is unchanged.'}
+          {fa ? 'چک‌این ذخیره شد' : 'Check-in saved'}
         </Notice>
       ) : null}
 
-      <ContentCard className="today-board">
-        <div className="today-board__lead">
-          <StatusPill tone={view === 'completed' ? 'success' : view === 'rest' ? 'energy' : 'brand'}>
-            {view === 'completed' ? (fa ? 'روز کامل' : 'Day complete') : view === 'rest' ? (fa ? 'بدون فشار' : 'No pressure') : fa ? 'قدم بعدی' : 'Next action'}
-          </StatusPill>
+      <Stage className="today-stage" exercises={plan.workout ? plan.workout.exerciseDetails : [REST_WALK]} locale={locale}>
+        <div className="today-now">
+          <p className="today-now__label">{view === 'completed' ? (fa ? 'روز کامل' : 'Day complete') : view === 'rest' ? (fa ? 'بدون فشار' : 'No pressure') : fa ? 'قدم بعدی' : 'Next action'}</p>
           <h2>{nextAction.title}</h2>
-          <div className="today-board__actions">
-            {view === 'safety' ? (
-              <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/safety')}>{nextAction.action}</Link>
-            ) : (
-              <Button disabled={view === 'stale'} onClick={() => document.getElementById(nextAction.targetId)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })}>
-                {nextAction.action}
-              </Button>
-            )}
-            <Button className="today-checkin-quiet" disabled={mutationsLocked} onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setCheckInOpen(true) }} variant="ghost">
-              {checkInSaved ? (fa ? 'چک‌این ثبت شد' : 'Check-in saved') : (fa ? 'چک‌این روزانه' : 'Daily check-in')}
-            </Button>
-          </div>
+          {nextAction.body ? <p>{nextAction.body}</p> : null}
         </div>
-        <div className="today-board__facts">
-          {plan.progress.recoveryScore == null ? (
-            <button className="today-fact today-fact--recovery today-fact--action" disabled={mutationsLocked} id="today-recovery" onClick={() => setCheckInOpen(true)} type="button">
-              <span className="today-fact__label">{t('app.recovery')}</span>
-              <RecoveryValue locale={locale} score={null} />
-            </button>
+        <div className="today-now__actions">
+          {view === 'safety' ? (
+            <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/safety')}>{nextAction.action}</Link>
           ) : (
-            <div className="today-fact today-fact--recovery" id="today-recovery">
-              <span className="today-fact__label">{t('app.recovery')}</span>
-              <RecoveryValue locale={locale} score={plan.progress.recoveryScore} />
-            </div>
+            <Button disabled={view === 'stale'} onClick={() => document.getElementById(nextAction.targetId)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })}>
+              {nextAction.action}
+            </Button>
           )}
-          <div className="today-fact">
-            <span className="today-fact__label">{t('app.readiness')}</span>
-            <strong><bdi dir="ltr">{formatPercent(plan.progress.readiness, locale)}</bdi></strong>
-          </div>
+          <Button className="today-checkin-quiet" disabled={mutationsLocked} onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setCheckInOpen(true) }} variant="ghost">
+            {checkInSaved ? (fa ? 'چک‌این ثبت شد' : 'Check-in saved') : (fa ? 'چک‌این روزانه' : 'Daily check-in')}
+          </Button>
         </div>
-      </ContentCard>
+      </Stage>
 
-      <TodayOrbit
+      <TodaySum
         calories={{ logged: plan.progress.loggedCalories, target: plan.targets.calories }}
         locale={locale}
         meals={mealsRing(completedMealCount(plan.meals, mealOverrides), plan.meals.length)}
@@ -435,105 +404,89 @@ export function TodayPage({
         workout={workoutRing(Boolean(plan.workout), workoutStatus, preview || workoutKnown)}
       />
 
-      <section className="today-main-grid">
-        <div className="today-timeline" id="today-meal">
-          <SectionHeader
-            meta={<span><Clock3 size={16} />{nextMeal ? <bdi dir="ltr">{formatClock(nextMeal.time, locale)}</bdi> : (allMealsCompleted ? (fa ? 'کامل' : 'Done') : '—')}</span>}
-            title={allMealsCompleted ? (fa ? 'همه وعده‌ها ثبت شدند' : 'All meals logged') : t('app.nextMeal')}
-          />
+      <div className="today-columns">
+        <section aria-labelledby="today-meals-title" className="today-timeline" id="today-meal">
+          <h2 id="today-meals-title">{allMealsCompleted ? (fa ? 'همه وعده‌ها ثبت شدند' : 'All meals logged') : (fa ? 'وعده‌های امروز' : 'Today’s meals')}</h2>
 
           {nextMeal && nextChoice ? (
-            <ContentCard className="next-meal-card">
-              <div className="next-meal-card__top">
-                <span className="meal-visual"><Salad size={30} /></span>
-                <div>
-                  <small>{localize(nextMeal.label, locale)}</small>
-                  <h3>{localize(nextChoice.name, locale)}</h3>
-                  <p>{localize(nextChoice.description, locale)}</p>
+            <article className="next-meal">
+              <p className="next-meal__when">
+                <span>{t('app.nextMeal')}</span>
+                <span>{localize(nextMeal.label, locale)}</span>
+                <bdi dir="ltr">{formatClock(nextMeal.time, locale)}</bdi>
+              </p>
+              <h3>{localize(nextChoice.name, locale)}</h3>
+              <p className="next-meal__facts">
+                <span>{formatEnergy(nextChoice.nutrition.calories, locale)}</span>
+                <span>{formatGrams(nextChoice.nutrition.protein, locale)} {t('app.protein')}</span>
+                <span>{formatNumber(nextChoice.cookingMinutes, locale)} {fa ? 'دقیقه' : 'min'}</span>
+              </p>
+              {nextMeal.options.length > 1 ? (
+                <div className="meal-option-strip">
+                  {nextMeal.options.map((option) => (
+                    <button
+                      aria-pressed={option.id === nextChoice.id}
+                      className={option.id === nextChoice.id ? 'is-selected' : ''}
+                      disabled={mutationsLocked || Boolean(savingSlot)}
+                      key={option.id}
+                      onClick={() => void selectMeal(nextMeal.id, option.id)}
+                      type="button"
+                    >
+                      <strong>{localize(option.name, locale)}</strong>
+                      <small>{formatEnergy(option.nutrition.calories, locale)}</small>
+                    </button>
+                  ))}
                 </div>
-                <StatusPill tone={nextChoice.confidence === 'estimated' ? 'neutral' : 'success'}>{confidenceLabel(nextChoice.confidence, locale)}</StatusPill>
-              </div>
-              <div className="meal-option-strip">
-                {nextMeal.options.map((option, index) => (
-                  <button
-                    aria-pressed={option.id === nextChoice.id}
-                    className={option.id === nextChoice.id ? 'is-selected' : ''}
-                    disabled={mutationsLocked || Boolean(savingSlot)}
-                    key={option.id}
-                    onClick={() => void selectMeal(nextMeal.id, option.id)}
-                    type="button"
-                  >
-                    <span>{formatNumber(index + 1, locale)}</span>
-                    <strong>{localize(option.name, locale)}</strong>
-                    <small><bdi dir={fa ? 'rtl' : 'ltr'}>{formatNumber(option.nutrition.calories, locale)} kcal</bdi></small>
-                  </button>
-                ))}
-              </div>
+              ) : null}
               {swapLocked ? <MemberFeatureLock compact feature="meal-swaps" locale={locale} /> : null}
               {substituteNotice ? <Notice tone="success">{substituteNotice}</Notice> : null}
               {mealError ? <Notice tone="error">{mealError}</Notice> : null}
-              <div className="next-meal-card__footer">
-                <span><Flame size={16} /><bdi dir={fa ? 'rtl' : 'ltr'}>{formatNumber(nextChoice.nutrition.calories, locale)} kcal</bdi></span>
-                <span><bdi dir={fa ? 'rtl' : 'ltr'}><span>{formatNumber(nextChoice.nutrition.protein, locale)}</span><span>g</span></bdi> {t('app.protein')}</span>
-                <span><Clock3 size={16} /><bdi dir="ltr">{formatNumber(nextChoice.cookingMinutes, locale)}</bdi> {fa ? 'دقیقه' : 'min'}</span>
-                <Button onClick={() => setMealDetail({ choice: nextChoice, label: localize(nextMeal.label, locale) })} variant="secondary"><Eye size={16} />{fa ? 'جزئیات' : 'Details'}</Button>
-                <Button disabled={mutationsLocked || Boolean(savingSlot)} onClick={() => void markSkipped(nextMeal.id, nextChoice.id)} variant="secondary">
-                  <CircleMinus size={16} />{fa ? 'رد کردن وعده' : 'Skip meal'}
-                </Button>
+              <div className="next-meal__actions">
                 <Button disabled={mutationsLocked} loading={savingSlot === nextMeal.id} onClick={() => void markComplete(nextMeal.id, nextChoice.id)}>
-                  <Check size={17} />{t('app.complete')}
+                  <Check size={18} />{t('app.complete')}
                 </Button>
+                <Button onClick={() => setMealDetail({ choice: nextChoice, label: localize(nextMeal.label, locale) })} variant="secondary">{fa ? 'جزییات' : 'Details'}</Button>
+                <button className="text-button" disabled={mutationsLocked || Boolean(savingSlot)} onClick={() => void markSkipped(nextMeal.id, nextChoice.id)} type="button">{fa ? 'رد کردن وعده' : 'Skip meal'}</button>
               </div>
-            </ContentCard>
+            </article>
           ) : null}
           {listedMeals.length > 0 ? (
-            <div className="today-timeline-list">
+            <ul className="today-timeline-list">
               {listedMeals.map((meal) => {
                 const status = mealStatus(meal, mealOverrides)
                 const choice = selectedOption(meal, selectedMeals)
+                const label = localize(meal.label, locale)
                 return (
-                  <ContentCard className={`today-meal-row${status === 'completed' ? ' is-complete' : status === 'skipped' ? ' is-skipped' : ''}`} key={meal.id}>
-                    <strong className="today-meal-row__time"><bdi dir="ltr">{formatClock(meal.time, locale)}</bdi></strong>
+                  <li className={`today-meal-row${status === 'completed' ? ' is-complete' : status === 'skipped' ? ' is-skipped' : ''}`} key={meal.id}>
+                    <span className="today-meal-row__time"><bdi dir="ltr">{formatClock(meal.time, locale)}</bdi></span>
                     <div>
-                      <p>{localize(meal.label, locale)}</p>
-                      <h3>{choice ? localize(choice.name, locale) : localize(meal.label, locale)}</h3>
+                      <h3>{choice ? localize(choice.name, locale) : label}</h3>
+                      <p>{label}{status === 'completed' ? ` · ${fa ? 'ثبت شد' : 'Logged'}` : status === 'skipped' ? ` · ${fa ? 'رد شد' : 'Skipped'}` : choice ? ` · ${formatEnergy(choice.nutrition.calories, locale)}` : ''}</p>
                     </div>
-                    <StatusPill tone={status === 'completed' ? 'success' : 'neutral'}>
-                      {status === 'completed' ? (fa ? 'ثبت شد' : 'Logged') : status === 'skipped' ? (fa ? 'رد شد' : 'Skipped') : (fa ? 'برنامه' : 'Planned')}
-                    </StatusPill>
                     {status === 'planned' ? (
                       <div className="today-meal-row__actions">
-                        <Button aria-label={fa ? `ثبت ${localize(meal.label, locale)}` : `Log ${localize(meal.label, locale)}`} disabled={mutationsLocked || Boolean(savingSlot) || !choice} loading={savingSlot === meal.id} onClick={() => choice && void markComplete(meal.id, choice.id)}><Check size={16} />{fa ? 'خوردم' : 'Ate it'}</Button>
-                        <Button aria-label={fa ? `رد کردن ${localize(meal.label, locale)}` : `Skip ${localize(meal.label, locale)}`} disabled={mutationsLocked || Boolean(savingSlot) || !choice} onClick={() => choice && void markSkipped(meal.id, choice.id)} variant="secondary"><CircleMinus size={16} />{fa ? 'رد کردن' : 'Skip'}</Button>
+                        <button aria-label={fa ? `رد کردن ${label}` : `Skip ${label}`} className="text-button" disabled={mutationsLocked || Boolean(savingSlot) || !choice} onClick={() => choice && void markSkipped(meal.id, choice.id)} type="button">{fa ? 'رد' : 'Skip'}</button>
+                        <Button aria-label={fa ? `ثبت ${label}` : `Log ${label}`} disabled={mutationsLocked || Boolean(savingSlot) || !choice} icon={<Check />} loading={savingSlot === meal.id} onClick={() => choice && void markComplete(meal.id, choice.id)} variant="secondary" />
                       </div>
                     ) : (
-                      <Button disabled={mutationsLocked || savingSlot === meal.id} onClick={() => void revertMeal(meal.id)} variant="secondary">{fa ? 'برگرداندن ثبت' : 'Undo log'}</Button>
+                      <button className="text-button" disabled={mutationsLocked || savingSlot === meal.id} onClick={() => void revertMeal(meal.id)} type="button">{fa ? 'برگرداندن ثبت' : 'Undo log'}</button>
                     )}
-                  </ContentCard>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           ) : null}
-        </div>
+        </section>
 
-        <aside className="today-side-stack">
-          <WaterCard locale={locale} locked={mutationsLocked} onLoggedChange={setWaterMl} plan={plan} preview={preview} />
-          <EatingOutCard locale={locale} plan={plan} />
+        <aside className="today-side">
+          <WaterCard locale={locale} locked={mutationsLocked} onLoggedChange={setWaterMl} onSaved={rememberWater} plan={plan} preview={preview} />
           {plan.workout ? (
-            <ContentCard className="workout-card" id="today-workout">
-              <div className="section-title-row"><span className="workout-card__icon"><Dumbbell size={22} /></span><StatusPill tone="energy">{intensityLabel(plan.workout.intensity, locale)}</StatusPill></div>
-              <small>{t('app.training')}</small>
-              <h3>{localize(plan.workout.name, locale)}</h3>
-              <p>{localize(plan.workout.focus, locale)}</p>
-              <div>
-                <span><Clock3 size={16} />{formatNumber(plan.workout.durationMinutes, locale)} {fa ? 'دقیقه' : 'min'}</span>
-                <span>{formatNumber(plan.workout.exercises, locale)} {fa ? 'حرکت' : 'exercises'}</span>
-              </div>
-              <Link className="orbit-button orbit-button--secondary orbit-button--block" href={`${localizedPath(locale, '/app/plan')}${preview ? '?preview=1' : ''}`}>
-                {fa ? 'مشاهده در برنامه' : 'View in Plan'}<ChevronRight className="directional-icon" size={17} />
-              </Link>
+            <section className="today-workout" id="today-workout">
+              <h2>{t('app.training')}</h2>
+              <p className="today-workout__name">{localize(plan.workout.name, locale)}</p>
+              <p>{formatNumber(plan.workout.exercises, locale)} {fa ? 'حرکت' : 'exercises'} · {formatNumber(plan.workout.durationMinutes, locale)} {fa ? 'دقیقه' : 'min'} · {intensityLabel(plan.workout.intensity, locale)}</p>
               <WorkoutLogger
-                enabled={!mutationsLocked}
+                enabled={!workoutLocked}
                 locale={locale}
                 localDate={plan.localDate ?? today}
                 onStatusChange={(status, known) => {
@@ -547,15 +500,31 @@ export function TodayPage({
                 preview={preview}
                 workout={plan.workout}
               />
-            </ContentCard>
+              <Link className="text-button" href={`${localizedPath(locale, '/app/plan')}${preview ? '?preview=1' : ''}`}>{fa ? 'مشاهده در برنامه' : 'View in Plan'}</Link>
+            </section>
           ) : (
-            <ContentCard className="today-rest-card" id="today-rest">
-              <h3>{fa ? 'پیاده‌روی آرام پیشنهاد شده' : 'A gentle walk is suggested'}</h3>
+            <section className="today-rest" id="today-rest">
+              <h2>{fa ? 'پیاده‌روی آرام پیشنهاد شده' : 'A gentle walk is suggested'}</h2>
               <p>{fa ? 'انجام‌ندادنش شکست نیست.' : 'Skipping it is not a failure.'}</p>
-            </ContentCard>
+            </section>
           )}
+          <section className="today-body">
+            <h2>{fa ? 'حال بدن' : 'How you are'}</h2>
+            <dl>
+              <div id="today-recovery">
+                <dt>{t('app.recovery')}</dt>
+                <dd>{plan.progress.recoveryScore == null ? (
+                  <button className="text-button" disabled={mutationsLocked} onClick={() => setCheckInOpen(true)} type="button">
+                    <span className="sr-only">{t('app.recovery')} </span><RecoveryValue locale={locale} score={null} />
+                  </button>
+                ) : <RecoveryValue locale={locale} score={plan.progress.recoveryScore} />}</dd>
+              </div>
+              <div><dt>{t('app.readiness')}</dt><dd><bdi dir="ltr">{formatPercent(plan.progress.readiness, locale)}</bdi></dd></div>
+            </dl>
+          </section>
+          <EatingOutCard locale={locale} plan={plan} />
         </aside>
-      </section>
+      </div>
 
       {mealDetail ? <LazyOverlay><MealDetailSheet choice={mealDetail.choice} locale={locale} mealLabel={mealDetail.label} onClose={() => setMealDetail(null)} /></LazyOverlay> : null}
       {checkInOpen ? (
@@ -577,17 +546,17 @@ export function TodayPage({
               )
               dailyCheckInAttempt.current = null
               await queryClient.invalidateQueries({ queryKey: ['active-plan'] })
-              setCheckInSaved(true)
+              setCheckInJustSaved(true)
               trackProductEvent({ ...eventContext(locale, plan.progress.productRegion), event_name: 'daily_checkin_completed', surface: 'today', action_kind: 'daily_checkin', outcome: 'completed' })
-              if (result.safety.level !== 'normal') setSafety(result.safety)
+              setSafety(result.safety)
               return result
             }
             const nextSafety: CheckInSafety = {
               level: input.redFlags?.length ? 'urgent' : input.painScore >= 4 || input.recoveryScore <= 2 ? 'caution' : 'normal',
               reasons: [],
             }
-            setCheckInSaved(true)
-            if (nextSafety.level !== 'normal') setSafety(nextSafety)
+            setCheckInJustSaved(true)
+            setSafety(nextSafety)
             return { safety: nextSafety }
           }}
         />
@@ -659,7 +628,7 @@ function nextActionCopy({
   }
   return {
     title: workoutName || (fa ? 'امروز یک تمرین داری' : 'A session is next'),
-    body: workoutSummary || (fa ? 'وقتی آماده‌ای، جزئیات تمرین را ببین.' : 'Review your session when you’re ready.'),
+    body: workoutSummary || (fa ? 'وقتی آماده‌ای، جزییات تمرین را ببین.' : 'Review your session when you’re ready.'),
     action: fa ? 'شروع تمرین' : 'Start workout',
     targetId: 'today-workout',
   }

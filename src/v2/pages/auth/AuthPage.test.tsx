@@ -94,7 +94,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
 
   it('AUTH-01 renders sign-in with recovery and create-account paths', () => {
     renderAuth('sign-in')
-    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in to your account' })).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'New here? Create an account' })).toHaveAttribute('href', '/en/auth/sign-up')
@@ -205,7 +205,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
 
   it('AUTH-07 renders sign-up with versioned terms and privacy consent', () => {
     renderAuth('sign-up')
-    expect(screen.getByRole('heading', { name: 'Build your Momentum' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
     expect(screen.getByText('I have read and accept the Terms of Use.')).toBeInTheDocument()
     expect(screen.getByText('I accept the Privacy Policy and data-retention practices.')).toBeInTheDocument()
     expect(screen.getAllByText(/2026-08-01-alpha/).length).toBeGreaterThan(0)

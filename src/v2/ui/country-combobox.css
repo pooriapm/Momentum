@@ -1,9 +1,0 @@
-.country-combobox__option.is-active::before {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.country-combobox__option.is-active {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-inset-offset);
-}

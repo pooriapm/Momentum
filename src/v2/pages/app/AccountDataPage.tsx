@@ -1,5 +1,5 @@
 import { useModalDismiss } from '../../components/use-modal-dismiss'
-import { ChevronLeft, Download, LockKeyhole, ShieldAlert, Trash2, X } from 'lucide-react'
+import { ChevronLeft, Download, ShieldAlert, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
@@ -168,7 +168,7 @@ export function AccountDataPage({
       <Page name="account-data">
         <ContentCard className="account-state-card">
           <StatusPill tone="success">{fa ? 'حذف کامل شد' : 'Deletion complete'}</StatusPill>
-          <h1>{fa ? 'حساب دیگر قابل ورود یا بازیابی نیست.' : 'The account can no longer be accessed or recovered.'}</h1>
+          <h1>{fa ? 'حساب دیگر قابل ورود یا بازیابی نیست' : 'The account can no longer be accessed or recovered'}</h1>
           <Link className="orbit-button orbit-button--primary" href={localizedPath(locale)}>{fa ? 'بازگشت به صفحه اصلی' : 'Back to home'}</Link>
         </ContentCard>
       </Page>
@@ -178,14 +178,12 @@ export function AccountDataPage({
   return (
     <Page name="account-data">
       <PageHeader
-        eyebrow={<><LockKeyhole size={15} />{fa ? 'کنترل داده' : 'Data controls'}</>}
         title={fa ? 'حریم خصوصی و حساب' : 'Privacy & account'}
         description={fa ? 'خروجی قابل‌حمل بگیر یا حساب و داده‌های وابسته را برای همیشه حذف کن.' : 'Download a portable export or permanently remove your account and associated data.'}
         actions={<><Link className="orbit-button orbit-button--secondary" href={`${localizedPath(locale, '/app/me')}${preview ? '?preview=1' : ''}`}><ChevronLeft className="directional-icon" size={17} />{fa ? 'حساب من' : 'Back to Me'}</Link></>}
       />
       <div className="account-data-grid">
-        <ContentCard>
-          <span className="account-data-card__icon"><Download size={23} /></span>
+        <section>
           <div>
             <h2>{fa ? 'دانلود داده‌های حساب' : 'Download account data'}</h2>
             <p>{fa ? 'پروفایل، رضایت‌ها، برنامه‌ها و ثبت‌ها در قالب JSON آماده می‌شوند. لینک دانلود تا ۲۴ ساعت معتبر است.' : 'Profile, consents, plans, and logs are prepared as JSON. The download link stays valid for 24 hours.'}</p>
@@ -193,15 +191,14 @@ export function AccountDataPage({
           <Button disabled={!online || exportStatus === 'pending'} loading={exportStatus === 'pending'} onClick={() => void requestExport()}>
             <Download size={17} />{exportStatus === 'pending' ? (fa ? 'در حال آماده‌سازی' : 'Preparing export') : fa ? 'درخواست فایل' : 'Request archive'}
           </Button>
-        </ContentCard>
-        <ContentCard className="account-data-danger">
-          <span className="account-data-card__icon"><Trash2 size={23} /></span>
+        </section>
+        <section>
           <div>
-            <h2>{fa ? 'حذف دائمی حساب' : 'Permanently delete account'}</h2>
-            <p>{fa ? 'عضویت لغو می‌شود و داده‌ها طبق سیاست نگه‌داری برای حذف دائمی صف می‌شوند. این کار قابل بازگشت نیست.' : 'Membership is cancelled and data is queued for permanent deletion under the retention policy. This cannot be undone.'}</p>
+            <h2>{fa ? 'حذف دایمی حساب' : 'Permanently delete account'}</h2>
+            <p>{fa ? 'عضویت لغو می‌شود و داده‌ها طبق سیاست نگه‌داری برای حذف دایمی صف می‌شوند. این کار قابل بازگشت نیست.' : 'Membership is cancelled and data is queued for permanent deletion under the retention policy. This cannot be undone.'}</p>
           </div>
           <Button disabled={!online} onClick={() => { setDeleteOpen(true); setDeleteStatus('review') }} variant="danger"><Trash2 size={17} />{fa ? 'حذف حساب' : 'Delete account'}</Button>
-        </ContentCard>
+        </section>
       </div>
       <div className="account-export-states">
         {exportStatus === 'pending' ? <ContentCard className="account-state-card"><StatusPill>{fa ? 'در انتظار آماده‌سازی' : 'Pending'}</StatusPill><p>{fa ? 'اعلان پس از آماده‌شدن نمایش داده می‌شود. درخواست تکراری ساخته نمی‌شود.' : 'You will see a notice when it is ready. A duplicate request is not created.'}</p></ContentCard> : null}
@@ -211,12 +208,12 @@ export function AccountDataPage({
       </div>
       {deleteStatus === 'pending' ? <Notice>{fa ? 'درخواست حذف ثبت شد و ورود جدید مسدود می‌شود.' : 'Deletion is pending and new sign-in will be blocked.'}</Notice> : null}
       {deleteStatus === 'failed' ? <Notice tone="error">{error}</Notice> : null}
-      {preview ? <Notice live={false} tone="warning">{fa ? 'در Preview خروجی و حذف شبیه‌سازی می‌شوند و به سرور نمی‌روند.' : 'Export and deletion are simulated in preview and do not reach the server.'}</Notice> : null}
+      {preview ? <Notice live={false} tone="warning">{fa ? 'در پیش‌نمایش، خروجی و حذف فقط شبیه‌سازی می‌شوند و به سرور نمی‌روند.' : 'Export and deletion are simulated in preview and do not reach the server.'}</Notice> : null}
       {deleteOpen ? <ModalShell className="delete-account-dialog" labelId="delete-account-title" material="content" onClose={dismissDelete} ref={modalRef}>
         <header><div><ShieldAlert size={22} /><h2 id="delete-account-title">{fa ? 'حذف حساب برگشت‌پذیر نیست' : 'Account deletion cannot be undone'}</h2></div><button aria-label={fa ? 'بستن' : 'Close'} onClick={closeDelete} type="button"><X size={20} /></button></header>
-        <p>{fa ? 'عضویت لغو می‌شود. برای تأیید، عبارت انگلیسی DELETE را وارد کن. می‌توانی اول خروجی بگیری.' : 'Membership is cancelled. Type DELETE to confirm. You can export a copy first.'}</p>
+        <p>{fa ? 'عضویت لغو می‌شود. برای تایید، عبارت انگلیسی DELETE را وارد کن. می‌توانی اول خروجی بگیری.' : 'Membership is cancelled. Type DELETE to confirm. You can export a copy first.'}</p>
         <Input autoComplete="off" label="DELETE" onChange={(event) => setConfirmation(event.target.value)} value={confirmation} />
-        <div className="delete-account-dialog__actions"><Button onClick={closeDelete} variant="secondary">{fa ? 'انصراف' : 'Cancel'}</Button><Button disabled={confirmation !== 'DELETE'} loading={deleteStatus === 'pending'} onClick={() => void removeAccount()} variant="danger"><Trash2 size={17} />{fa ? 'حذف دائمی' : 'Delete permanently'}</Button></div>
+        <div className="delete-account-dialog__actions"><Button onClick={closeDelete} variant="secondary">{fa ? 'انصراف' : 'Cancel'}</Button><Button disabled={confirmation !== 'DELETE'} loading={deleteStatus === 'pending'} onClick={() => void removeAccount()} variant="danger"><Trash2 size={17} />{fa ? 'حذف دایمی' : 'Delete permanently'}</Button></div>
       </ModalShell> : null}
     </Page>
   )

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, Save, ShieldCheck } from 'lucide-react'
+import { Save, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Redirect } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
@@ -54,7 +54,7 @@ export function OnboardingResumePage({ locale }: { locale: AppLocale }) {
     return (
       <main className="guard-page screen-enter">
         <ContentCard>
-          <h1>{fa ? 'ادامه آنبوردینگ در دسترس نیست' : 'Onboarding is temporarily unavailable'}</h1>
+          <h1>{fa ? 'پاسخ‌هایت الان در دسترس نیست' : 'Your answers are temporarily unavailable'}</h1>
           <p>{fa ? 'اطلاعات ذخیره‌شده خوانده نشد. دوباره تلاش کن؛ فرم خالی جایگزین داده‌ها نمی‌شود.' : 'Saved answers could not be loaded. Retry; an empty form will not replace them.'}</p>
           <Button onClick={() => void draft.refetch()}>{fa ? 'تلاش دوباره' : 'Retry'}</Button>
           <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale)}>{fa ? 'بازگشت' : 'Back'}</Link>
@@ -68,11 +68,10 @@ export function OnboardingResumePage({ locale }: { locale: AppLocale }) {
 
   return (
     <main className="onboarding-page screen-enter">
-      <header className="onboarding-header glass-chrome">
+      <header className="onboarding-header">
         <Link href={localizedPath(locale)}><BrandLockup compact /></Link>
       </header>
-      <ContentCard className="onboarding-card onboarding-resume">
-        <p className="orbit-eyebrow"><RefreshCw size={15} />{t('onboarding.setupEyebrow')}</p>
+      <div className="onboarding-card onboarding-resume">
         <h1>{t('onboarding.resumeTitle')}</h1>
         <p>{t('onboarding.resumeCopy')}</p>
         <ul className="onboarding-resume__trust">
@@ -84,7 +83,7 @@ export function OnboardingResumePage({ locale }: { locale: AppLocale }) {
           <Button loading={restarting} onClick={() => void restart()} variant="ghost">{t('onboarding.restart')}</Button>
           <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, `/onboarding/${resumeStep}`)}>{t('onboarding.continueSetup')}</Link>
         </div>
-      </ContentCard>
+      </div>
     </main>
   )
 }

@@ -63,7 +63,7 @@ describe('Momentum public product', () => {
     window.history.replaceState({}, '', '/fa/app/today?preview=1')
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'صبح بخیر، آوا' }, { timeout: 5_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /روز ۱ از ۳۰/ }, { timeout: 5_000 })).toBeInTheDocument()
     expect(await screen.findByText(/پیش‌نمایش · تغییرها ذخیره نمی‌شوند/)).toBeInTheDocument()
     expect(localStorage.getItem('momentum.appState')).toBeNull()
   })
@@ -80,7 +80,7 @@ describe('Momentum public product', () => {
     window.history.replaceState({}, '', '/fa/pricing')
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'فعلا همه‌چیز رایگان است.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'فعلا همه‌چیز رایگان است' })).toBeInTheDocument()
     expect(screen.getByText('به زودی')).toBeInTheDocument()
   })
 

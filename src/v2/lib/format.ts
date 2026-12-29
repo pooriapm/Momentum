@@ -31,3 +31,13 @@ export function directionFor(locale: AppLocale) {
 export function formatPercent(value: number, locale: AppLocale, options?: Intl.NumberFormatOptions) {
   return new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US', { style: 'percent', maximumFractionDigits: 0, ...options }).format(value / 100)
 }
+
+/** Energy with its unit in the reader's language: ۶۲۰ کالری, 620 kcal. */
+export function formatEnergy(kcal: number, locale: AppLocale) {
+  return `${formatNumber(Math.round(kcal), locale)} ${locale === 'fa' ? 'کالری' : 'kcal'}`
+}
+
+/** A weight in grams: ۴۸ گرم, 48 g. */
+export function formatGrams(grams: number, locale: AppLocale) {
+  return `${formatNumber(Math.round(grams), locale)} ${locale === 'fa' ? 'گرم' : 'g'}`
+}

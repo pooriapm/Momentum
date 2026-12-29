@@ -341,7 +341,7 @@ test('Persian 320px review completes the same journey before any provider call',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
   await page.screenshot({ path: '/tmp/momentum-final-fa-review.png', fullPage: true })
-  await page.getByRole('button', { name: 'تأیید و ادامه' }).click()
+  await page.getByRole('button', { name: 'تایید و ادامه' }).click()
   await expect(page).toHaveURL(/\/fa\/app\/today/)
   expect(state.actions).toContain('complete-onboarding')
   expectNoProviderTraffic(state)

@@ -46,7 +46,7 @@ function GlassInteractionLab({ locale }: { locale: SpecLocale }) {
 }
 
 function GlassSheetDemo({ locale }: { locale: SpecLocale }) {
-  return <SpecOverlay kind="sheet" locale={locale} title={tx(locale, 'نمونه پنل شیشه‌ای', 'Glass sheet specimen')}><ProductFrame locale={locale} nav={false} title={tx(locale, 'پنل موقت', 'Temporary panel')}><SpecCard><SpecBadge tone="brand">{tx(locale, 'محتوا مات است', 'Content remains opaque')}</SpecBadge><h2>{tx(locale, 'لایه شیشه‌ای قاب و کنترل را حمل می‌کند', 'Glass carries the frame and controls')}</h2><p>{tx(locale, 'درخشش لبه، شکست رنگ ملایم، سایه چندلایه و محوشدگی پس‌زمینه عمق را بدون کاهش خوانایی ایجاد می‌کنند.', 'Specular edge light, restrained tint, layered shadow, and backdrop blur create depth without reducing readability.')}</p><SpecButton>{tx(locale, 'تأیید', 'Confirm')}</SpecButton></SpecCard></ProductFrame></SpecOverlay>
+  return <SpecOverlay kind="sheet" locale={locale} title={tx(locale, 'نمونه پنل شیشه‌ای', 'Glass sheet specimen')}><ProductFrame locale={locale} nav={false} title={tx(locale, 'پنل موقت', 'Temporary panel')}><SpecCard><SpecBadge tone="brand">{tx(locale, 'محتوا مات است', 'Content remains opaque')}</SpecBadge><h2>{tx(locale, 'لایه شیشه‌ای قاب و کنترل را حمل می‌کند', 'Glass carries the frame and controls')}</h2><p>{tx(locale, 'درخشش لبه، شکست رنگ ملایم، سایه چندلایه و محوشدگی پس‌زمینه عمق را بدون کاهش خوانایی ایجاد می‌کنند.', 'Specular edge light, restrained tint, layered shadow, and backdrop blur create depth without reducing readability.')}</p><SpecButton>{tx(locale, 'تایید', 'Confirm')}</SpecButton></SpecCard></ProductFrame></SpecOverlay>
 }
 
 function GlassAnatomyDemo({ locale }: { locale: SpecLocale }) {
@@ -78,11 +78,11 @@ function GlassAnatomyDemo({ locale }: { locale: SpecLocale }) {
 function QuietBusyDemo({ locale }: { locale: SpecLocale }) {
   const scenes = [
     { busy: false, fa: 'پس‌زمینه آرام', en: 'Quiet background' },
-    { busy: true, fa: 'پس‌زمینه پرجزئیات', en: 'Busy background' },
+    { busy: true, fa: 'پس‌زمینه پرجزییات', en: 'Busy background' },
   ]
   return (
     <ProductFrame locale={locale} nav={false} title={tx(locale, 'آزمون پس‌زمینه', 'Backdrop stress test')}>
-      <SpecHeader eyebrow={tx(locale, 'خوانایی پایدار', 'Stable legibility')} title={tx(locale, 'بازتاب محیط، بدون گم‌شدن کنترل', 'Reflect the scene without losing the control')} body={tx(locale, 'یک ماتریال واحد روی پس‌زمینه آرام و پرجزئیات باید مرز، عمق و کنتراست خود را حفظ کند.', 'The same material must preserve edge, depth, and contrast on both quiet and visually busy scenes.')} />
+      <SpecHeader eyebrow={tx(locale, 'خوانایی پایدار', 'Stable legibility')} title={tx(locale, 'بازتاب محیط، بدون گم‌شدن کنترل', 'Reflect the scene without losing the control')} body={tx(locale, 'یک ماتریال واحد روی پس‌زمینه آرام و پرجزییات باید مرز، عمق و کنتراست خود را حفظ کند.', 'The same material must preserve edge, depth, and contrast on both quiet and visually busy scenes.')} />
       <div className="mo-spec__scene-grid">
         {scenes.map((scene) => <article className={`mo-spec__glass-scene ${scene.busy ? 'is-busy' : 'is-quiet'}`} key={scene.en}>
           <span className="mo-spec__scene-label">{tx(locale, scene.fa, scene.en)}</span>
@@ -120,7 +120,7 @@ function PopoverSheetDemo({ locale }: { locale: SpecLocale }) {
         <SpecCard className="is-wide"><SpecBadge tone="brand">{tx(locale, 'برنامه فعال', 'Active plan')}</SpecBadge><h2>{tx(locale, 'قدرت و تعادل', 'Strength & balance')}</h2><p>{tx(locale, 'این محتوا مات و خوانا باقی می‌ماند.', 'This content remains opaque and readable.')}</p></SpecCard>
         <div className="mo-spec__source-anchor"><button aria-expanded={surface === 'source'} className="mo-spec__source-control" onClick={() => setSurface(surface === 'source' ? 'none' : 'source')} type="button"><Info />{tx(locale, 'منبع برنامه', 'Plan source')}<ChevronDown /></button>{surface === 'source' ? <div className="mo-spec__source-popover" role="status"><strong>{tx(locale, 'چرخه ۲ · نسخه ۲', 'Cycle 2 · Version 2')}</strong><p>{tx(locale, 'آماده در ۲۳ مرداد، ۰۸:۴۲', 'Ready Aug 14 at 08:42')}</p></div> : null}</div>
         <button className="mo-spec__sheet-trigger" onClick={() => setSurface('sheet')} type="button"><Sparkles />{tx(locale, 'بازکردن پنل داخلی', 'Open inset sheet')}</button>
-        {surface === 'sheet' ? <section aria-label={tx(locale, 'جزئیات موقت', 'Temporary details')} className="mo-spec__inset-sheet"><span className="mo-spec__sheet-handle" /><button aria-label={tx(locale, 'بستن', 'Close')} className="mo-spec__overlay-close" onClick={() => setSurface('none')} type="button"><X /></button><div className="mo-spec__inset-sheet-content"><SpecBadge tone="energy">{tx(locale, 'اقدام موقت', 'Temporary action')}</SpecBadge><h2>{tx(locale, 'تنظیم یادآور', 'Set a reminder')}</h2><p>{tx(locale, 'خود پنل شیشه‌ای است، اما بلوک محتوایی داخل آن مات است.', 'The sheet shell is glass, while its inner content block is opaque.')}</p><SpecButton>{tx(locale, 'ذخیره', 'Save')}</SpecButton></div></section> : null}
+        {surface === 'sheet' ? <section aria-label={tx(locale, 'جزییات موقت', 'Temporary details')} className="mo-spec__inset-sheet"><span className="mo-spec__sheet-handle" /><button aria-label={tx(locale, 'بستن', 'Close')} className="mo-spec__overlay-close" onClick={() => setSurface('none')} type="button"><X /></button><div className="mo-spec__inset-sheet-content"><SpecBadge tone="energy">{tx(locale, 'اقدام موقت', 'Temporary action')}</SpecBadge><h2>{tx(locale, 'تنظیم یادآور', 'Set a reminder')}</h2><p>{tx(locale, 'خود پنل شیشه‌ای است، اما بلوک محتوایی داخل آن مات است.', 'The sheet shell is glass, while its inner content block is opaque.')}</p><SpecButton>{tx(locale, 'ذخیره', 'Save')}</SpecButton></div></section> : null}
       </div>
     </ProductFrame>
   )
@@ -144,7 +144,7 @@ function ToolbarGroupingDemo({ locale }: { locale: SpecLocale }) {
   const [expanded, setExpanded] = useState(false)
   return (
     <ProductFrame locale={locale} nav={false} title={tx(locale, 'گروه‌بندی و morph ظرف شیشه', 'Toolbar grouping and glass morph')}>
-      <SpecHeader eyebrow={tx(locale, 'قرارداد اپل', 'Apple contract')} title={tx(locale, 'اقدام‌های مرتبط یک کپسول می‌سازند', 'Related actions share one capsule')} body={tx(locale, 'آیتم‌های هم‌معنا داخل یک GlassEffectContainer گروه‌بندی می‌شوند. آیتم‌های نامرتبط جدا می‌مانند. فاصلهٔ کمتر باعث morph شکل‌ها می‌شود.', 'Related items share one GlassEffectContainer. Unrelated items stay separate. Closer spacing morphs the shapes together.')} />
+      <SpecHeader eyebrow={tx(locale, 'قرارداد اپل', 'Apple contract')} title={tx(locale, 'اقدام‌های مرتبط یک کپسول می‌سازند', 'Related actions share one capsule')} body={tx(locale, 'آیتم‌های هم‌معنا داخل یک GlassEffectContainer گروه‌بندی می‌شوند. آیتم‌های نامرتبط جدا می‌مانند. فاصله‌ی کمتر باعث morph شکل‌ها می‌شود.', 'Related items share one GlassEffectContainer. Unrelated items stay separate. Closer spacing morphs the shapes together.')} />
       <div className="mo-spec__apple-lab">
         <section className="mo-spec__motion-stage">
           <span className="mo-spec__scene-label">{tx(locale, 'گروه‌بندی نوار ابزار', 'Toolbar grouping')}</span>
@@ -179,7 +179,7 @@ function InsetSheetExpandDemo({ locale }: { locale: SpecLocale }) {
     <ProductFrame locale={locale} nav={false} title={tx(locale, 'شیت تو رفته و مات‌شدن', 'Inset sheet and opacity')}>
       <SpecHeader eyebrow={tx(locale, 'مودال اپل', 'Apple sheets')} title={tx(locale, 'نیم‌شیت از لبه فاصله دارد', 'Half sheets stay inset')} body={tx(locale, 'محتوا از اطراف شیت دیده می‌شود. وقتی شیت به ارتفاع کامل می‌رسد، مات‌تر می‌شود تا تمرکز روی کار بماند.', 'Content peeks around the sheet. Expanding to full height makes the material more opaque so the task stays in focus.')} />
       <div className="mo-spec__inset-stage">
-        <SpecCard className="is-wide"><SpecBadge tone="brand">{tx(locale, 'محتوای زیرین', 'Underlying content')}</SpecBadge><h2>{tx(locale, 'برنامه امروز', 'Today’s plan')}</h2><p>{tx(locale, 'این کارت مات است و باید از حاشیهٔ شیت دیده شود.', 'This opaque card should remain visible around the inset sheet.')}</p></SpecCard>
+        <SpecCard className="is-wide"><SpecBadge tone="brand">{tx(locale, 'محتوای زیرین', 'Underlying content')}</SpecBadge><h2>{tx(locale, 'برنامه امروز', 'Today’s plan')}</h2><p>{tx(locale, 'این کارت مات است و باید از حاشیه‌ی شیت دیده شود.', 'This opaque card should remain visible around the inset sheet.')}</p></SpecCard>
         <section aria-label={tx(locale, 'شیت موقت', 'Temporary sheet')} className={`mo-spec__inset-sheet ${expanded ? 'is-expanded' : ''}`}>
           <span className="mo-spec__sheet-handle" />
           <div className="mo-spec__inset-sheet-content">
@@ -199,7 +199,7 @@ function TabBarMinimizeDemo({ locale }: { locale: SpecLocale }) {
   const rows = locale === 'fa' ? ['گرم‌کردن', 'اسکوات جام', 'پرس سینه', 'پارویی', 'ددلیفت', 'پلانک', 'سردکردن'] : ['Warm-up', 'Goblet squat', 'Chest press', 'Row', 'Deadlift', 'Plank', 'Cool-down']
   return (
     <ProductFrame locale={locale} nav={false} title={tx(locale, 'جمع‌شدن نوار تب', 'Tab bar minimize')}>
-      <SpecHeader eyebrow={tx(locale, 'ناوبری شناور', 'Floating navigation')} title={tx(locale, 'اسکرول محتوا را بالا می‌آورد', 'Scroll elevates the content')} body={tx(locale, 'نوار تب روی لایهٔ Function شناور است. با اسکرول به پایین جمع می‌شود و با اسکرول معکوس برمی‌گردد. این حرکت اپل است، نه تزئین دائم.', 'The tab bar floats on the Function layer. It recedes on scroll-down and returns on the opposite scroll. This is Apple’s causal motion, not idle decoration.')} />
+      <SpecHeader eyebrow={tx(locale, 'ناوبری شناور', 'Floating navigation')} title={tx(locale, 'اسکرول محتوا را بالا می‌آورد', 'Scroll elevates the content')} body={tx(locale, 'نوار تب روی لایه‌ی Function شناور است. با اسکرول به پایین جمع می‌شود و با اسکرول معکوس برمی‌گردد. این حرکت اپل است، نه تزیین دایم.', 'The tab bar floats on the Function layer. It recedes on scroll-down and returns on the opposite scroll. This is Apple’s causal motion, not idle decoration.')} />
       <div className="mo-spec__scroll-demo" onScroll={(event) => {
         const node = event.currentTarget
         setMinimized(node.scrollTop > 48)

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Sparkles, WifiOff } from 'lucide-react'
+import { WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -22,13 +22,16 @@ import { FALLBACK_LEGAL_DOCUMENT_VERSIONS, loadLegalDocumentVersions } from '../
 import type { AppLocale } from '../../platform/i18n/catalog'
 import { useAuth } from '../../platform/auth/auth-context'
 import { demoPlan } from '../data/demo'
-import { loadAccountDashboard } from '../data/repository'
-import { localize, type MomentumPlanView } from '../data/types'
+import { currentLocalDate, loadAccountDashboard } from '../data/repository'
+import type { MomentumPlanView } from '../data/types'
+import { formatNumber } from '../lib/format'
+import { periodPosition } from '../pages/app/today-state'
 import { localizedPath } from '../router/route-utils'
 import { BrandLockup } from '../ui/OrbitMark'
+import { Strokes } from '../ui/Strokes'
 import { conceptIcons } from '../ui/icons'
-import { Button, GlassChrome, PageSkeleton } from '../ui/primitives'
-import { appContentSurface, isMembershipRequiredTab, PAYMENTS_LIVE, type EntitlementSnapshot } from '../entitlement'
+import { Button, PageSkeleton } from '../ui/primitives'
+import { appContentSurface, isMembershipRequiredTab, type EntitlementSnapshot } from '../entitlement'
 import { EntitlementGate } from '../pages/app/EntitlementGate'
 import { PrePlanState } from '../pages/app/PrePlanState'
 import { useOfflineBanner } from './useOfflineBanner'
@@ -175,6 +178,7 @@ export function AppFrame({ locale, tab, ownContent = false, children }: AppFrame
   if (!preview && planQuery.isLoading && !operationalTab) return <PageSkeleton />
 
   const plan = preview ? demoPlan : (planQuery.data?.plan ?? null)
+  const month = plan ? periodPosition(plan, plan.localDate ?? currentLocalDate(plan.timezone)) : null
   const entitlement: EntitlementSnapshot = {
     aiPlanState: account?.aiPlanAccess.state,
     automationBlocked: account?.onboardingStatus === 'automation_blocked' || account?.aiPlanAccess.state === 'safety_blocked',
@@ -230,12 +234,12 @@ export function AppFrame({ locale, tab, ownContent = false, children }: AppFrame
           </nav>
         </SidebarContent>
         <SidebarFooter>
-          <div className="app-sidebar__upgrade">
-            <span><Sparkles size={17} /></span>
-            <strong>{PAYMENTS_LIVE && plan?.progress.entitlementLabel ? localize(plan.progress.entitlementLabel, locale) : 'Momentum'}</strong>
-            <small>{locale === 'fa' ? 'برنامه تمرین و تغذیه ماه جاری' : 'Current monthly workout and nutrition plan'}</small>
-            <div><i style={{ width: plan ? '100%' : '0%' }} /></div>
-          </div>
+          {month ? (
+            <div className="app-sidebar__month">
+              <p>{locale === 'fa' ? `روز ${formatNumber(month.day, locale)} از ${formatNumber(month.days, locale)}` : `Day ${month.day} of ${month.days}`}</p>
+              <Strokes items={Array.from({ length: month.days }, (_, index) => ({ state: index + 1 < month.day ? 'done' : index + 1 === month.day ? 'now' : 'next', tall: month.trainingDays.includes(index + 1) }))} size="sm" />
+            </div>
+          ) : null}
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="app-workspace">
@@ -249,7 +253,7 @@ export function AppFrame({ locale, tab, ownContent = false, children }: AppFrame
           <Notice tone="warning" className="app-consent-banner">
             <span>
               {locale === 'fa'
-                ? 'نسخهٔ جدید اسناد حقوقی فعال است. برای ادامهٔ شخصی‌سازی خودکار، رضایت‌ها را دوباره تأیید کن.'
+                ? 'نسخه‌ی جدید اسناد حقوقی فعال است. برای ادامه‌ی شخصی‌سازی خودکار، رضایت‌ها را دوباره ثبت کن.'
                 : 'Updated legal documents are active. Re-confirm consent to keep automated personalization.'}
             </span>
             <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/settings')}>
@@ -257,7 +261,7 @@ export function AppFrame({ locale, tab, ownContent = false, children }: AppFrame
             </Link>
           </Notice>
         ) : null}
-        {preview ? <GlassChrome className="preview-notice"><Sparkles size={16} /><span>{t('app.previewNotice')}</span></GlassChrome> : null}
+        {preview ? <p className="preview-notice">{t('app.previewNotice')}</p> : null}
         {planQuery.isError && planQuery.data ? <div className="app-error-banner">{locale === 'fa' ? 'به‌روزرسانی برنامه انجام نشد؛ آخرین اطلاعات موجود نمایش داده می‌شود.' : 'The plan could not refresh. Showing the latest available data.'}</div> : null}
         {!preview && plan?.contentLocale && plan.contentLocale !== locale ? <div className="app-content-language-note">{locale === 'fa' ? 'متن برنامه با زبان پروفایل هنگام ساخت تولید شده و با تغییر زبان رابط ترجمه نمی‌شود.' : 'Plan content is generated in the profile language and is not machine-translated when the interface language changes.'}</div> : null}
         <div className="app-content">{pageOwnsPlanQuery

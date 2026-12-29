@@ -21,9 +21,7 @@ body,
   min-height: 100%;
   padding: clamp(var(--space-4), 4vw, var(--space-12));
   color: var(--color-text);
-  background:
-    radial-gradient(circle at 78% -15%, var(--color-background-glow-accent), transparent 36rem),
-    var(--color-background);
+  background: var(--color-background);
 }
 
 .storybook-canvas:has(.mo-spec) {

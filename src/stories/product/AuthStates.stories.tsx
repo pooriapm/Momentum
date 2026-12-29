@@ -35,7 +35,7 @@ function AuthForm({ locale, state }: { locale: SpecLocale; state: AuthFormState 
     <AuthFrame locale={locale} step={tx(locale, mismatch ? 'رمز جدید' : 'ورود امن', mismatch ? 'New password' : 'Secure sign in')}>
       <SpecCard>
         <SpecBadge tone="brand">{tx(locale, 'حساب Momentum', 'Momentum account')}</SpecBadge>
-        <h1>{tx(locale, mismatch ? 'یک رمز امن انتخاب کن' : 'خوش آمدی', mismatch ? 'Choose a secure password' : 'Welcome back')}</h1>
+        <h1>{tx(locale, mismatch ? 'یک رمز امن انتخاب کن' : 'خوش آمدی', mismatch ? 'Choose a secure password' : 'Sign in to your account')}</h1>
         <p>{tx(locale, mismatch ? 'رمز باید حداقل ۸ نویسه داشته باشد و دو کادر یکسان باشند.' : 'برنامه و سابقه‌ات بعد از ورود در دسترس است.', mismatch ? 'Use at least 8 characters and make both entries match.' : 'Your plan and history are available after signing in.')}</p>
         {mismatch ? (
           <>
@@ -68,19 +68,19 @@ function renderState(state: 'confirmation' | 'verified' | 'expired' | 'recover-s
       confirmation: {
         icon: <MailCheck />, tone: 'info' as const,
         title: tx(locale, 'ایمیلت را بررسی کن', 'Check your email'),
-        body: tx(locale, 'لینک تأیید به ava@example.com فرستاده شد. این صفحه را می‌توانی ببندی و از همان دستگاه ادامه بدهی.', 'A verification link was sent to ava@example.com. You can close this screen and continue on the same device.'),
+        body: tx(locale, 'لینک تایید به ava@example.com فرستاده شد. این صفحه را می‌توانی ببندی و از همان دستگاه ادامه بدهی.', 'A verification link was sent to ava@example.com. You can close this screen and continue on the same device.'),
         actions: <><SpecButton>{tx(locale, 'بازکردن برنامه ایمیل', 'Open email app')}</SpecButton><SpecButton kind="secondary">{tx(locale, 'ایمیل اشتباه است؛ اصلاح کن', 'Wrong email? Correct it')}</SpecButton><SpecButton kind="secondary">{tx(locale, 'ارسال دوباره', 'Resend email')}</SpecButton></>,
       },
       verified: {
         icon: <BadgeCheck />, tone: 'success' as const,
-        title: tx(locale, 'ایمیل تأیید شد', 'Email verified'),
+        title: tx(locale, 'ایمیل تایید شد', 'Email verified'),
         body: tx(locale, 'حسابت آماده است. حالا اطلاعات لازم برای ساخت برنامه اول را تکمیل می‌کنیم.', 'Your account is ready. Next, we’ll collect the information needed for your first plan.'),
         actions: <SpecButton>{tx(locale, 'شروع راه‌اندازی', 'Start setup')}</SpecButton>,
       },
       expired: {
         icon: <Clock3 />, tone: 'warning' as const,
         title: tx(locale, 'این لینک منقضی شده', 'This link has expired'),
-        body: tx(locale, 'برای حفظ امنیت، لینک‌های تأیید زمان محدودی معتبرند. لینک تازه درخواست کن.', 'Verification links expire for security. Request a fresh link to continue.'),
+        body: tx(locale, 'برای حفظ امنیت، لینک‌های تایید زمان محدودی معتبرند. لینک تازه درخواست کن.', 'Verification links expire for security. Request a fresh link to continue.'),
         actions: <SpecButton><RefreshCw />{tx(locale, 'دریافت لینک تازه', 'Request new link')}</SpecButton>,
       },
       'recover-sent': {
@@ -125,9 +125,9 @@ function AdditionalAuth({ locale, state }: { locale: SpecLocale; state: Addition
   if (state === 'rejected' || state === 'unverified' || state === 'existing' || state === 'verify-waiting' || state === 'verify-cooldown' || state === 'update-invalid' || state === 'update-complete') {
     const data = {
       rejected: { icon: <XCircle />, tone: 'danger' as const, title: tx(locale, 'ایمیل یا رمز درست نیست', 'Email or password is incorrect'), body: tx(locale, 'برای محافظت از حریم خصوصی مشخص نمی‌کنیم کدام مورد اشتباه است.', 'For privacy, we do not reveal which value is incorrect.'), action: tx(locale, 'تلاش دوباره', 'Try again') },
-      unverified: { icon: <MailCheck />, tone: 'warning' as const, title: tx(locale, 'ابتدا ایمیلت را تأیید کن', 'Verify your email first'), body: tx(locale, 'حساب وجود دارد اما هنوز تأیید نشده است. می‌توانی لینک تازه بگیری.', 'The account exists but is not verified. You can request a fresh link.'), action: tx(locale, 'ارسال لینک تازه', 'Send new link') },
+      unverified: { icon: <MailCheck />, tone: 'warning' as const, title: tx(locale, 'ابتدا ایمیلت را تایید کن', 'Verify your email first'), body: tx(locale, 'حساب وجود دارد اما هنوز تایید نشده است. می‌توانی لینک تازه بگیری.', 'The account exists but is not verified. You can request a fresh link.'), action: tx(locale, 'ارسال لینک تازه', 'Send new link') },
       existing: { icon: <KeyRound />, tone: 'info' as const, title: tx(locale, 'اگر قبلاً حساب ساخته‌ای، مسیر امن در دسترس است', 'Safe account-access options are available'), body: tx(locale, 'برای امنیت، وجود یا وضعیت حساب را اعلام نمی‌کنیم. می‌توانی وارد شوی یا پاسخ یکسان بازیابی رمز را دریافت کنی.', 'For security, we do not disclose whether an account exists or its status. You can sign in or use the same privacy-safe recovery response.'), action: tx(locale, 'رفتن به ورود یا بازیابی رمز', 'Sign in or recover password') },
-      'verify-waiting': { icon: <Clock3 />, tone: 'info' as const, title: tx(locale, 'در انتظار تأیید ایمیل', 'Waiting for email verification'), body: tx(locale, 'بعد از بازکردن لینک می‌توانی به همین صفحه برگردی؛ پیشرفتت از دست نمی‌رود.', 'Return here after opening the link; your progress is preserved.'), action: tx(locale, 'بررسی وضعیت', 'Check status') },
+      'verify-waiting': { icon: <Clock3 />, tone: 'info' as const, title: tx(locale, 'در انتظار تایید ایمیل', 'Waiting for email verification'), body: tx(locale, 'بعد از بازکردن لینک می‌توانی به همین صفحه برگردی؛ پیشرفتت از دست نمی‌رود.', 'Return here after opening the link; your progress is preserved.'), action: tx(locale, 'بررسی وضعیت', 'Check status') },
       'verify-cooldown': { icon: <Clock3 />, tone: 'warning' as const, title: tx(locale, 'لینک تازه همین حالا ارسال شد', 'A fresh link was just sent'), body: tx(locale, 'برای ارسال دوباره ۵۴ ثانیه صبر کن. ایمیل یا تب را می‌توانی تغییر بدهی.', 'Wait 54 seconds before resending. You can change the email or leave this tab.'), action: tx(locale, 'ارسال دوباره در ۰۰:۵۴', 'Resend in 00:54') },
       'update-invalid': { icon: <ShieldX />, tone: 'warning' as const, title: tx(locale, 'لینک تغییر رمز معتبر نیست', 'This password link is invalid'), body: tx(locale, 'لینک ممکن است منقضی یا قبلاً استفاده شده باشد. رمز فعلی تغییر نکرده و می‌توانی از مسیر بازیابی لینک تازه بگیری.', 'The link may be expired or already used. Your existing password is unchanged; request a fresh link from recovery.'), action: tx(locale, 'دریافت لینک تازه', 'Request a new recovery link') },
       'update-complete': { icon: <BadgeCheck />, tone: 'success' as const, title: tx(locale, 'رمز با موفقیت تغییر کرد', 'Password updated'), body: tx(locale, 'برای امنیت، ورودهای قدیمی پایان یافته‌اند. با رمز جدید وارد شو.', 'Older sessions have ended for security. Sign in with your new password.'), action: tx(locale, 'ورود با رمز جدید', 'Sign in with new password') },
@@ -143,14 +143,14 @@ function AdditionalAuth({ locale, state }: { locale: SpecLocale; state: Addition
     <AuthFrame locale={locale} step={update ? tx(locale, 'رمز جدید', 'New password') : recover ? tx(locale, 'بازیابی', 'Recovery') : signUp ? tx(locale, 'ساخت حساب', 'Create account') : tx(locale, 'ورود امن', 'Secure sign in')}>
       <SpecCard>
         <SpecBadge tone="brand">{tx(locale, 'حساب Momentum', 'Momentum account')}</SpecBadge>
-        <h1>{update ? tx(locale, 'رمز تازه انتخاب کن', 'Choose a new password') : recover ? tx(locale, 'لینک بازیابی بگیر', 'Request a recovery link') : signUp ? tx(locale, 'حسابت را بساز', 'Create your account') : tx(locale, 'خوش آمدی', 'Welcome back')}</h1>
+        <h1>{update ? tx(locale, 'رمز تازه انتخاب کن', 'Choose a new password') : recover ? tx(locale, 'لینک بازیابی بگیر', 'Request a recovery link') : signUp ? tx(locale, 'حسابت را بساز', 'Create your account') : tx(locale, 'خوش آمدی', 'Sign in to your account')}</h1>
         <p>{recover ? tx(locale, 'برای حریم خصوصی، پاسخ همیشه یکسان است.', 'For privacy, the response is always the same.') : tx(locale, 'اطلاعات واردشده تا اصلاح خطا حفظ می‌شوند.', 'Entered values remain available while errors are corrected.')}</p>
         {signUp ? <>
           <SpecField error={state === 'sign-up-validation' ? tx(locale, 'ایمیل معتبر لازم است.', 'Enter a valid email.') : undefined} label={tx(locale, 'ایمیل', 'Email')} value={state === 'sign-up-validation' ? 'sara@' : 'sara@example.com'} />
           <SpecField error={state === 'sign-up-validation' ? tx(locale, 'حداقل ۸ نویسه لازم است.', 'Use at least 8 characters.') : undefined} label={tx(locale, 'رمز عبور', 'Password')} value={state === 'sign-up-validation' ? 'short' : '••••••••••'} />
           <SpecCallout title={tx(locale, 'دو انتخاب مستقل و نسخه‌دار', 'Two independent, versioned choices')} tone={state === 'sign-up-validation' ? 'warning' : 'info'}>{tx(locale, 'بازکردن یا انتخاب یک سند، انتخاب سند دیگر را تغییر نمی‌دهد.', 'Opening or selecting one document never changes the other.')}</SpecCallout>
           <div className="mo-spec__consent-stack">
-            <SpecConsentOption checked={state !== 'sign-up-validation'} description={tx(locale, 'متن کامل پیش از انتخاب قابل بازکردن است.', 'Open the full document before choosing.')} error={state === 'sign-up-validation' ? tx(locale, 'شرایط استفاده را جداگانه تأیید کن.', 'Accept the Terms separately.') : undefined} label={tx(locale, 'شرایط استفاده', 'Terms of Use')} version="v1.0 · 2026-08-14" />
+            <SpecConsentOption checked={state !== 'sign-up-validation'} description={tx(locale, 'متن کامل پیش از انتخاب قابل بازکردن است.', 'Open the full document before choosing.')} error={state === 'sign-up-validation' ? tx(locale, 'شرایط استفاده را جداگانه تایید کن.', 'Accept the Terms separately.') : undefined} label={tx(locale, 'شرایط استفاده', 'Terms of Use')} version="v1.0 · 2026-08-14" />
             <SpecConsentOption checked description={tx(locale, 'استفاده، نگه‌داری، دریافت و حذف داده.', 'Data use, retention, export, and deletion.')} label={tx(locale, 'سیاست حریم خصوصی', 'Privacy Policy')} version="v1.0 · 2026-08-14" />
           </div>
         </> : update ? <>

@@ -42,7 +42,7 @@ function failureCopy(locale: AppLocale, failure: GenerationWaitFailure, hasPrior
     return {
       title: fa ? 'نتیجه برای ورود ایمن نبود' : 'The result was not safe to import',
       body: fa
-        ? `خروجی وارد نشد. صف بعد از تأخیر دوباره تلاش می‌کند. می‌توانی درخواست را تکرار کنی. ${prior}`
+        ? `خروجی وارد نشد. صف بعد از کمی مکث دوباره تلاش می‌کند. می‌توانی درخواست را تکرار کنی. ${prior}`
         : `Nothing was imported. The queue retries after a delay. You can request again. ${prior}`,
     }
   }
@@ -140,7 +140,7 @@ export function GenerationWait({
 
   return (
     <Page name="today" className="today-wait" data-inventory={inventory} data-today="TODAY-04">
-      <ContentCard className={`today-wait-card glass-chrome${waiting ? ' plan-build' : ''}`}>
+      <ContentCard className={`today-wait-card${waiting ? ' plan-build' : ''}`}>
         {waiting ? null : (
           <span className={`today-wait-card__icon${activeFailure ? ' is-warning' : phase === 'ready' ? ' is-success' : ''}`} aria-hidden="true">
             <LoaderCircle size={28} />
@@ -167,7 +167,7 @@ export function GenerationWait({
           </>
         )}
         {error ? <Notice tone="error">{error}</Notice> : null}
-        {waiting ? <p>{fa ? 'می‌تونی این صفحه رو ببندی و بعداً برگردی. همون کار ادامه پیدا می‌کنه و برنامه دوم ساخته نمی‌شه.' : 'You can leave this page and come back. We’ll keep going, and a second plan is not started.'}</p> : null}
+        {waiting ? <p>{fa ? 'می‌توانی این صفحه را ببندی و بعد برگردی. همان کار ادامه پیدا می‌کند و برنامه‌ی دوم ساخته نمی‌شود.' : 'You can leave this page and come back. We’ll keep going, and a second plan is not started.'}</p> : null}
         {hasPriorPlan && phase !== 'ready' ? (
           <Notice>
             {fa ? 'برنامه قبلی تا ورود موفق فعال می‌ماند. فشار برای حفظ زنجیره وجود ندارد.' : 'The previous plan stays active until import succeeds. There is no pressure to keep a streak.'}

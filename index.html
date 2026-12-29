@@ -15,7 +15,7 @@
       name="description"
       content="Momentum — برنامه‌ریزی ماهانه دو‌زبانه برای برنامه شخصی غذا، تمرین و پیگیری پیشرفت"
     />
-    <meta name="theme-color" content="#0e0d0b" />
+    <meta name="theme-color" content="#121110" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Momentum" />
@@ -39,9 +39,7 @@
         overflow: hidden;
         direction: ltr;
         text-align: center;
-        background:
-          radial-gradient(circle at 50% 42%, rgba(240, 169, 59, 0.12), transparent 18rem),
-          #0e0d0b;
+        background: #121110;
       }
 
       #boot-splash .boot-splash__content {
@@ -53,24 +51,23 @@
 
       #boot-splash .boot-splash__logo {
         display: block;
-        width: 6.25rem;
-        height: 6.25rem;
-        border-radius: 1.95rem;
+        width: 4rem;
+        height: 4rem;
+        border-radius: 1.25rem;
       }
 
       #boot-splash .boot-splash__name {
-        margin: 1.35rem 0 0;
+        margin: 1rem 0 0;
         color: #f4f1ea;
-        font: 900 0.78rem/1.4 Arial, sans-serif;
-        letter-spacing: 0.3em;
+        font: 600 1.125rem/1.4 system-ui, sans-serif;
       }
 
       #boot-splash .boot-splash__tagline {
-        margin: 0.5rem 0 0;
+        margin: 0.25rem 0 0;
         direction: rtl;
         color: #b3ac9f;
-        font-size: 0.78rem;
-        font-weight: 700;
+        font-size: 0.8125rem;
+        font-weight: 400;
         line-height: 1.8;
         text-align: center;
       }
@@ -87,22 +84,18 @@
       #boot-splash .boot-splash__progress {
         display: block;
         width: 7rem;
-        height: 0.2rem;
-        margin-top: 1.6rem;
-        overflow: hidden;
-        border-radius: 999px;
-        background: rgba(240, 169, 59, 0.18);
+        height: 1.25rem;
+        margin-top: 1.5rem;
+        color: #f4f1ea;
       }
 
       @media (prefers-color-scheme: light) {
         #boot-splash {
-          background:
-            radial-gradient(circle at 50% 42%, rgba(224, 144, 31, 0.1), transparent 18rem),
-            #f6f4f0;
+          background: #f6f4f0;
         }
         #boot-splash .boot-splash__name { color: #1c1a17; }
         #boot-splash .boot-splash__tagline { color: #5e5951; }
-        #boot-splash .boot-splash__progress { background: rgba(163, 94, 0, 0.16); }
+        #boot-splash .boot-splash__progress { color: #1c1a17; }
       }
     </style>
     <title>Momentum — برنامه‌ریزی ماهانه حرکت‌های ماندگار</title>
@@ -121,7 +114,7 @@
           class="boot-splash__logo"
           src="/brand/momentum-orbit-splash.svg?v=0.4.0"
         />
-        <p class="boot-splash__name">MOMENTUM</p>
+        <p class="boot-splash__name">Momentum</p>
         <p class="boot-splash__tagline boot-splash__tagline--fa" lang="fa">برنامه‌های ماهانه برای حرکت‌های ماندگار</p>
         <p class="boot-splash__tagline boot-splash__tagline--en" lang="en">Monthly plans for lasting momentum</p>
         <span class="boot-splash__progress"></span>

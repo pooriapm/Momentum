@@ -69,13 +69,13 @@ export const demoPlan: MomentumPlanView = {
     {
       id: 'snack', label: { fa: 'میان‌وعده', en: 'Snack' }, time: '17:00', options: [
         { id: 'yogurt', name: { fa: 'ماست یونانی و میوه', en: 'Greek yogurt & fruit' }, description: { fa: 'ماست یونانی، توت، کمی عسل و تخم کدو', en: 'Greek yogurt, berries, honey, and pumpkin seeds' }, nutrition: { calories: 265, protein: 21, carbs: 31, fat: 7 }, confidence: 'manufacturer', cookingMinutes: 3 },
-        { id: 'smoothie', name: { fa: 'اسموتی پروتئین و موز', en: 'Banana protein smoothie' }, description: { fa: 'شیر، موز، پروتئین و دارچین', en: 'Milk, banana, protein, and cinnamon' }, nutrition: { calories: 290, protein: 27, carbs: 39, fat: 4 }, confidence: 'manufacturer', cookingMinutes: 4 },
+        { id: 'smoothie', name: { fa: 'اسموتی پروتیین و موز', en: 'Banana protein smoothie' }, description: { fa: 'شیر، موز، پروتیین و دارچین', en: 'Milk, banana, protein, and cinnamon' }, nutrition: { calories: 290, protein: 27, carbs: 39, fat: 4 }, confidence: 'manufacturer', cookingMinutes: 4 },
       ],
     },
     {
       id: 'dinner', label: { fa: 'شام', en: 'Dinner' }, time: '20:30', options: [
         { id: 'turkey-wrap', name: { fa: 'رپ بوقلمون و سبزیجات', en: 'Turkey vegetable wrap' }, description: { fa: 'بوقلمون، نان سبوس‌دار، سبزیجات و سس ماست', en: 'Turkey, wholegrain wrap, vegetables, and yogurt sauce' }, nutrition: { calories: 510, protein: 43, carbs: 54, fat: 15 }, confidence: 'estimated', cookingMinutes: 15 },
-        { id: 'herb-frittata', name: { fa: 'کوکوی سبزی پرپروتئین', en: 'High-protein herb frittata' }, description: { fa: 'سبزی، تخم‌مرغ، سفیده، گردو و ماست', en: 'Herbs, eggs, egg whites, walnuts, and yogurt' }, nutrition: { calories: 490, protein: 38, carbs: 31, fat: 24 }, confidence: 'estimated', cookingMinutes: 20 },
+        { id: 'herb-frittata', name: { fa: 'کوکوی سبزی پرپروتیین', en: 'High-protein herb frittata' }, description: { fa: 'سبزی، تخم‌مرغ، سفیده، گردو و ماست', en: 'Herbs, eggs, egg whites, walnuts, and yogurt' }, nutrition: { calories: 490, protein: 38, carbs: 31, fat: 24 }, confidence: 'estimated', cookingMinutes: 20 },
         { id: 'tofu-noodles', name: { fa: 'نودل سبزیجات و توفو', en: 'Tofu vegetable noodles' }, description: { fa: 'توفو، نودل برنج، سبزیجات و کنجد', en: 'Tofu, rice noodles, vegetables, and sesame' }, nutrition: { calories: 525, protein: 31, carbs: 68, fat: 16 }, confidence: 'usda', cookingMinutes: 18 },
       ],
     },
@@ -119,7 +119,7 @@ export const demoPlan: MomentumPlanView = {
     },
   ],
   shoppingGroups: [
-    { id: 'protein', name: { fa: 'پروتئین', en: 'Protein' }, items: [
+    { id: 'protein', name: { fa: 'پروتیین', en: 'Protein' }, items: [
       { fa: 'سینه مرغ · ۷۰۰ گرم', en: 'Chicken breast · 700 g' }, { fa: 'سالمون · ۳۲۰ گرم', en: 'Salmon · 320 g' }, { fa: 'تخم‌مرغ · ۱۲ عدد', en: 'Eggs · 12' }, { fa: 'ماست یونانی · ۹۰۰ گرم', en: 'Greek yogurt · 900 g' },
     ] },
     { id: 'produce', name: { fa: 'میوه و سبزی', en: 'Produce' }, items: [
@@ -172,7 +172,7 @@ demoPlan.days = demoDates.map((localDate, index) => {
     localDate,
     dateLabel: demoDayLabels[index % demoDayLabels.length],
     adjustmentReason: restDay
-      ? { fa: 'انرژی امروز برای ریکاوری تنظیم شده؛ پروتئین ثابت و کربوهیدرات کمی کمتر است.', en: 'Today is tuned for recovery: protein stays steady while carbohydrates are slightly lower.' }
+      ? { fa: 'انرژی امروز برای ریکاوری تنظیم شده؛ پروتیین ثابت و کربوهیدرات کمی کمتر است.', en: 'Today is tuned for recovery: protein stays steady while carbohydrates are slightly lower.' }
       : { fa: 'هدف‌های امروز با شدت تمرین و روند ریکاوری هماهنگ شده‌اند.', en: 'Today’s targets are aligned with training intensity and recovery.' },
     targets,
     targetStrategy: restDay ? { fa: 'روز ریکاوری', en: 'Recovery day' } : { fa: 'روز تمرین', en: 'Training day' },
@@ -188,7 +188,7 @@ demoPlan.version = {
   validFrom: demoDates[0],
   validTo: demoIsoDate(29),
   readyAt: `${demoDates[0]}T08:42:00.000Z`,
-  source: { fa: 'چرخه دوم تأییدشده', en: 'Confirmed second cycle' },
+  source: { fa: 'چرخه دوم تاییدشده', en: 'Confirmed second cycle' },
   active: true,
   changes: [
     { label: { fa: 'تمرین‌ها از ۲ به ۳ روز افزایش یافت', en: 'Training increased from 2 to 3 days' }, detail: { fa: 'بر اساس پایبندی و زمان اعلام‌شده دوره قبل', en: 'Based on prior adherence and confirmed availability' } },

@@ -29,6 +29,17 @@ describe('LandingPage', () => {
     expect(document.querySelectorAll('.land-feature')).toHaveLength(6)
   })
 
+  it('shows the chosen day when the line of the month is dragged', () => {
+    render(<I18nProvider><LandingPage locale="en" /></I18nProvider>)
+    const line = screen.getByRole('slider', { name: /drag along the month/i })
+    fireEvent.change(line, { target: { value: '12' } })
+    expect(screen.getByText('Day 12 of 30')).toBeInTheDocument()
+    expect(screen.getByText('Rest day')).toBeInTheDocument()
+    fireEvent.change(line, { target: { value: '13' } })
+    expect(screen.getByText('Back and arms')).toBeInTheDocument()
+    expect(line).toHaveAttribute('aria-valuetext', expect.stringContaining('Day 13 of 30'))
+  })
+
   it('answers common questions in native disclosures without promising a gift or live payments', () => {
     render(<I18nProvider><LandingPage locale="en" /></I18nProvider>)
     expect(document.querySelectorAll('.land-faq details')).toHaveLength(6)
@@ -45,6 +56,6 @@ describe('LandingPage', () => {
     render(<I18nProvider><LandingPage locale="fa" /></I18nProvider>)
     expect(screen.getByRole('heading', { level: 1, name: /یک ماه غذا و تمرین/ })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'برنامه‌ام را بساز' })[0]).toHaveAttribute('href', '/fa/auth/sign-up')
-    expect(screen.getByText('روز ۱۲ از ۳۰')).toBeInTheDocument()
+    expect(screen.getByText('روز ۱۱ از ۳۰')).toBeInTheDocument()
   })
 })

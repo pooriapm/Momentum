@@ -1,5 +1,6 @@
 @import "./tokens.css";
 @import "./orbit.css";
+@import "./skin.css";
 @import "./workout.css";
 @import "./glisse.css";
 
@@ -84,10 +85,7 @@ button {
   overflow: hidden;
   direction: ltr;
   text-align: center;
-  background:
-    radial-gradient(circle at 50% 35%, var(--color-splash-glow), transparent 18rem),
-    radial-gradient(circle at 55% 55%, color-mix(in srgb, var(--color-brand-soft) 30%, transparent), transparent 22rem),
-    var(--color-background);
+  background: var(--color-background);
 }
 
 .boot-splash__content {
@@ -95,21 +93,19 @@ button {
   justify-items: center;
   width: min(100%, 24rem);
   padding: var(--space-8);
-  animation: orbit-page-enter var(--motion-emphasis) var(--motion-ease-enter) both;
+  animation: orbit-glass-fade-in var(--motion-emphasis) var(--motion-ease-enter) both;
 }
 
 .boot-splash__logo {
-  width: 6.25rem;
-  height: 6.25rem;
-  border-radius: 1.95rem;
-  box-shadow: var(--shadow-panel);
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-panel);
 }
 
 .boot-splash__name {
   margin: var(--space-5) 0 0;
   color: var(--color-text);
-  font: var(--weight-black) var(--text-caption)/1.4 var(--font-latin);
-  letter-spacing: .28em;
+  font: var(--weight-semibold) var(--text-headline)/1.4 var(--font-latin);
 }
 
 .boot-splash__tagline {
@@ -117,39 +113,34 @@ button {
   direction: rtl;
   color: var(--color-text-secondary);
   font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
 }
 
+/* Ten strokes, inked one after the other while the app loads. */
 .boot-splash__progress {
-  width: 7rem;
-  height: .2rem;
-  margin-top: var(--space-6);
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--color-border);
-}
-
-.boot-splash__progress::after {
+  --strokes: repeating-linear-gradient(90deg, currentColor 0 .1875rem, transparent .1875rem .7575rem);
+  color: var(--color-text);
   display: block;
-  width: 45%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-brand);
-  content: "";
-  animation: splash-progress 1.05s ease-in-out infinite;
+  height: 1.25rem;
+  margin-top: var(--space-6);
+  position: relative;
+  width: 7rem;
 }
 
-.boot-splash--exit {
-  pointer-events: none;
-  animation: boot-splash-exit var(--motion-glass-morph) cubic-bezier(.4, 0, 1, 1) both;
-}
+.boot-splash__progress::before,
+.boot-splash__progress::after { background: var(--strokes); content: ""; inset: 0; position: absolute; }
+.boot-splash__progress::before { opacity: .2; }
+.boot-splash__progress::after { animation: splash-progress 1.4s steps(10, end) infinite; }
 
 @keyframes splash-progress {
-  from { transform: translateX(-130%); }
-  to { transform: translateX(250%); }
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 
 @keyframes boot-splash-exit {
   from { opacity: 1; }
   to { opacity: 0; visibility: hidden; }
 }
+
+/* Shared by Today and Progress. */
+.recovery-value { align-items: baseline; display: inline-flex; font-variant-numeric: tabular-nums; gap: var(--space-1); }
+.recovery-value small { color: var(--color-text-muted); font-size: var(--text-footnote); }

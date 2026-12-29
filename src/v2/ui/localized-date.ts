@@ -108,3 +108,15 @@ export function formatLocalizedDate(isoDate: string, locale: AppLocale) {
     year: 'numeric',
   }).format(new Date(Date.UTC(year, month - 1, day)))
 }
+
+/** The day as people say it, without the year: سه‌شنبه ۸ دی, Tuesday, December 29. */
+export function formatWeekdayDate(isoDate: string, locale: AppLocale) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return ''
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  if (locale === 'fa') {
+    const { month, day } = calendarParts(isoDate, locale)
+    const weekday = new Intl.DateTimeFormat('fa-IR', { timeZone: 'UTC', weekday: 'long' }).format(date)
+    return `${weekday} ${new Intl.NumberFormat('fa-IR').format(day)} ${PERSIAN_MONTHS[month - 1] ?? ''}`
+  }
+  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', timeZone: 'UTC', weekday: 'long' }).format(date)
+}

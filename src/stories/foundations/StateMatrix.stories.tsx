@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { TodayOrbit } from '../../v2/pages/app/TodayOrbit'
+import { TodaySum } from '../../v2/pages/app/TodaySum'
 import { EmptyState, Notice, Skeleton } from '../../v2/ui/feedback'
 import { Checkbox, Input, NumberStepper, Select, Switch } from '../../v2/ui/FormControls'
 import { conceptIcons } from '../../v2/ui/icons'
@@ -69,7 +69,7 @@ function Matrix({ locale }: { locale: Locale }) {
 
       <Row name="Checkbox">
         <Cell state="unchecked"><Checkbox description={tx(locale, 'مثل سفر یا شیفت کاری', 'Travel or shift work')} label={tx(locale, 'شرایطم تغییر کرده', 'My circumstances changed')} /></Cell>
-        <Cell state="checked"><Checkbox defaultChecked label={tx(locale, 'درد قفسهٔ سینه', 'Chest pain')} /></Cell>
+        <Cell state="checked"><Checkbox defaultChecked label={tx(locale, 'درد قفسه‌ی سینه', 'Chest pain')} /></Cell>
         <Cell state="required error"><Checkbox error={tx(locale, 'برای ادامه لازم است.', 'Required to continue.')} label={tx(locale, 'شرایط را می‌پذیرم', 'I accept the terms')} required /></Cell>
         <Cell state="plain"><Checkbox appearance="plain" label={tx(locale, 'سیاست حریم خصوصی را خواندم', 'I read the privacy policy')} /></Cell>
         <Cell state="disabled"><Checkbox disabled label={tx(locale, 'در دسترس نیست', 'Unavailable')} /></Cell>
@@ -101,7 +101,7 @@ function Matrix({ locale }: { locale: Locale }) {
         <Cell state="neutral"><Notice>{tx(locale, 'برنامه‌ها اول هر ماه تازه می‌شوند.', 'Plans refresh at the start of each month.')}</Notice></Cell>
         <Cell state="info"><Notice tone="info">{tx(locale, 'پیش‌نمایش · تغییرها ذخیره نمی‌شوند.', 'Preview · changes are not saved.')}</Notice></Cell>
         <Cell state="success"><Notice tone="success">{tx(locale, 'ثبت ویرایش شد.', 'Edit saved.')}</Notice></Cell>
-        <Cell state="warning (stale)"><Notice icon={<Warning size={18} />} tone="warning">{tx(locale, 'نسخهٔ ذخیره‌شده · آخرین همگام‌سازی ۱۰:۴۲', 'Saved copy · last synced 10:42')}</Notice></Cell>
+        <Cell state="warning (stale)"><Notice icon={<Warning size={18} />} tone="warning">{tx(locale, 'نسخه‌ی ذخیره‌شده · آخرین همگام‌سازی ۱۰:۴۲', 'Saved copy · last synced 10:42')}</Notice></Cell>
         <Cell state="error + action"><Notice action={<Button variant="secondary">{tx(locale, 'تلاش دوباره', 'Try again')}</Button>} title={tx(locale, 'اطلاعات دریافت نشد', 'Couldn’t load')} tone="error">{tx(locale, 'اتصال را بررسی کن.', 'Check your connection.')}</Notice></Cell>
       </Row>
 
@@ -116,10 +116,10 @@ function Matrix({ locale }: { locale: Locale }) {
         </Cell>
       </Row>
 
-      <Row name="TodayOrbit">
-        <Cell state="in progress"><TodayOrbit calories={{ logged: 1240, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 2, target: 4 }} water={{ kind: 'value', done: 1400, target: 2500 }} workout={{ kind: 'value', done: 0.5, target: 1 }} /></Cell>
-        <Cell state="zero (fresh day)"><TodayOrbit calories={{ logged: 0, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 0, target: 4 }} water={{ kind: 'value', done: 0, target: 2500 }} workout={{ kind: 'value', done: 0, target: 1 }} /></Cell>
-        <Cell state="rest + unknown"><TodayOrbit calories={{ logged: 2080, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 4, target: 4 }} water={{ kind: 'unknown' }} workout={{ kind: 'rest' }} /></Cell>
+      <Row name="TodaySum">
+        <Cell state="in progress"><TodaySum calories={{ logged: 1240, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 2, target: 4 }} water={{ kind: 'value', done: 1400, target: 2500 }} workout={{ kind: 'value', done: 0.5, target: 1 }} /></Cell>
+        <Cell state="zero (fresh day)"><TodaySum calories={{ logged: 0, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 0, target: 4 }} water={{ kind: 'value', done: 0, target: 2500 }} workout={{ kind: 'value', done: 0, target: 1 }} /></Cell>
+        <Cell state="rest + unknown"><TodaySum calories={{ logged: 2080, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 4, target: 4 }} water={{ kind: 'unknown' }} workout={{ kind: 'rest' }} /></Cell>
       </Row>
 
       <Row name="Empty, loading">
@@ -137,7 +137,7 @@ function Matrix({ locale }: { locale: Locale }) {
         <Cell state="header + section">
           <Page name="matrix">
             <PageHeader actions={<StatusPill tone="success">{tx(locale, 'هفته ۲ از ۴', 'Week 2 of 4')}</StatusPill>} description={tx(locale, 'وعده‌ها، تمرین و آب امروز.', 'Today’s meals, workout and water.')} eyebrow={tx(locale, 'سه‌شنبه', 'Tuesday')} title={tx(locale, 'امروز', 'Today')} />
-            <SectionHeader meta={<conceptIcons.time size={16} />} title={tx(locale, 'وعدهٔ بعدی', 'Next meal')} />
+            <SectionHeader meta={<conceptIcons.time size={16} />} title={tx(locale, 'وعده‌ی بعدی', 'Next meal')} />
           </Page>
         </Cell>
       </Row>

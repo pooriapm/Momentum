@@ -1,26 +1,15 @@
-import {
-  Check,
-  CheckCircle2,
-  Clock3,
-  Dumbbell,
-  Eye,
-  ListChecks,
-  RefreshCw,
-  TriangleAlert,
-  Utensils,
-} from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleCheck, Info, RefreshCw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
-import { localize, type MealChoice, type MealSlot, type MomentumPlanDayView, type MomentumPlanView, type PlanVersionMeta, type WorkoutBlock } from '../../data/types'
-import { formatClock, formatNumber, formatReps } from '../../lib/format'
+import { localize, type MealChoice, type MealSlot, type MomentumPlanDayView, type MomentumPlanView, type WorkoutBlock } from '../../data/types'
+import { formatClock, formatEnergy, formatNumber, formatReps } from '../../lib/format'
 import { calendarMonthTitle, calendarParts, formatLocalizedDate } from '../../ui/localized-date'
-import { Button, ContentCard, StatusPill } from '../../ui/primitives'
+import { Stage } from '../../components/Stage'
+import { Button, ContentCard } from '../../ui/primitives'
 import {
   adjacentVisibleDate,
   applyExerciseSubstitutes,
-  formatPlanInterval,
-  formatReadyAt,
   nextUnplannedDate,
   visibleDatesInWeek,
   weekdayLabels,
@@ -35,7 +24,6 @@ export function PlanLoadingSkeleton({ locale }: { locale: AppLocale }) {
   return (
     <Page name="plan" busyLabel={fa ? 'در حال بارگذاری برنامه' : 'Loading plan'} className="plan-page--loading" data-inventory="PLAN-08">
       <PageHeader
-        eyebrow={fa ? 'در حال بارگذاری' : 'Loading'}
         title={fa ? 'برنامه در حال آماده‌شدن برای نمایش است' : 'Loading your plan'}
       />
       <div className="plan-skeleton-tabs" />
@@ -64,13 +52,11 @@ export function PlanErrorState({
   return (
     <Page name="plan" data-inventory="PLAN-10">
       <ContentCard className="plan-status-card">
-        <span className="plan-status-card__icon is-warning"><TriangleAlert size={28} /></span>
-        <p className="orbit-eyebrow">{fa ? 'وضعیت برنامه' : 'Plan status'}</p>
         <h1>{fa ? 'نسخه تازه دریافت نشد' : 'The latest plan could not be loaded'}</h1>
         <p>{fa ? 'آخرین نسخه ذخیره‌شده سالم است. می‌توانی آن را ببینی یا دوباره برای به‌روزرسانی تلاش کنی.' : 'Your last saved version is safe. View it or retry the update.'}</p>
         {lastSyncedAt ? (
           <Notice>
-            <CheckCircle2 size={16} />
+            <CircleCheck size={16} />
             {fa ? `نسخه ذخیره‌شده همچنان در دسترس است · آخرین همگام‌سازی ${lastSyncedAt}` : `Your cached version remains available · last synced ${lastSyncedAt}`}
           </Notice>
         ) : null}
@@ -86,11 +72,10 @@ export function PlanErrorState({
 export function NextCycleNote({ locale }: { locale: AppLocale }) {
   const fa = locale === 'fa'
   return (
-    <ContentCard className="plan-overview-card">
-      <StatusPill tone="brand">{fa ? 'دوره بعد' : 'Next period'}</StatusPill>
-      <h2>{fa ? 'برنامه‌ی دوره‌ی بعد را با نتیجه‌ی همین ماه می‌سازی.' : 'You build the next period from how this month went.'}</h2>
+    <div className="plan-next-cycle">
+      <h2>{fa ? 'برنامه‌ی دوره‌ی بعد را با نتیجه‌ی همین ماه می‌سازی' : 'You build the next period from how this month went'}</h2>
       <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/build-plan')}>{fa ? 'ساخت برنامه‌ی تازه' : 'Build a new plan'}</Link>
-    </ContentCard>
+    </div>
   )
 }
 
@@ -127,11 +112,11 @@ function PlanDayStrip({
 
   return (
     <div className="plan-day-picker">
-      <p className="plan-day-picker__hint" id="plan-day-hint">{fa ? 'یک روز را انتخاب کن' : 'Choose a day'}</p>
+      <p className="sr-only" id="plan-day-hint">{fa ? 'یک روز را انتخاب کن' : 'Choose a day'}</p>
       <div className="plan-week-toolbar">
-        <Button aria-label={fa ? 'هفته قبل' : 'Previous week'} disabled={!previousDate} onClick={() => openWeek(previousDate, 'previous')} type="button" variant="ghost">{fa ? 'قبل' : 'Prev'}</Button>
         <p className="plan-day-picker__month">{calendarMonthTitle(parts.year, parts.month, locale)}</p>
-        <Button aria-label={fa ? 'هفته بعد' : 'Next week'} disabled={!nextDate} onClick={() => openWeek(nextDate, 'next')} type="button" variant="ghost">{fa ? 'بعد' : 'Next'}</Button>
+        <Button aria-label={fa ? 'هفته قبل' : 'Previous week'} disabled={!previousDate} icon={<ChevronLeft className="directional-icon" />} onClick={() => openWeek(previousDate, 'previous')} type="button" variant="ghost" />
+        <Button aria-label={fa ? 'هفته بعد' : 'Next week'} disabled={!nextDate} icon={<ChevronRight className="directional-icon" />} onClick={() => openWeek(nextDate, 'next')} type="button" variant="ghost" />
       </div>
       <div className="plan-week-viewport">
         <div className={`plan-week-stage${weekSlide ? ` is-${weekSlide}` : ''}`} key={weekDates[0]}>
@@ -156,8 +141,9 @@ function PlanDayStrip({
                   onClick={() => onSelectDate(iso)}
                   type="button"
                 >
-                  <strong>{labels[labelIndex]}</strong>
-                  <em className="plan-week__date">{dayNumber}</em>
+                  <span className="plan-week__name">{labels[labelIndex]}</span>
+                  <span className="plan-week__date">{dayNumber}</span>
+                  <i aria-hidden="true" />
                   <small>{isCycle ? (fa ? 'دوره بعد' : 'Next period') : iso === today ? (fa ? 'امروز' : 'Today') : day?.workout ? (fa ? 'تمرین' : 'Workout') : (fa ? 'بازیابی' : 'Recovery')}</small>
                 </button>
               )
@@ -195,8 +181,8 @@ export function PlanWeekView({
   const viewingToday = !nextCycle && selectedDay.localDate === today
   const weekDetail: ReactNode = nextCycle ? <NextCycleNote locale={locale} /> : (
     <div className="plan-overview-grid">
-      <ContentCard className="plan-overview-card">
-        <StatusPill tone="brand"><Dumbbell size={14} /> {viewingToday ? (fa ? 'تمرین امروز' : 'Today’s workout') : (fa ? 'تمرین این روز' : 'Workout for this day')}</StatusPill>
+      <section className="plan-day-training">
+        <p>{viewingToday ? (fa ? 'تمرین امروز' : 'Today’s workout') : (fa ? 'تمرین این روز' : 'Workout for this day')}</p>
         {todayWorkout ? (
           <>
             <h2>{localize(todayWorkout.name, locale)}</h2>
@@ -209,12 +195,22 @@ export function PlanWeekView({
             <p>{fa ? 'برای این روز تمرین برنامه‌ریزی نشده است.' : 'No workout is scheduled for this day.'}</p>
           </>
         )}
-      </ContentCard>
-      <ContentCard>
-        <StatusPill tone="energy"><Utensils size={14} /> {formatNumber(selectedDay.meals.length, locale)} {fa ? 'وعده' : 'meals'}</StatusPill>
-        <h2>{localize(selectedDay.dateLabel, locale)}</h2>
-        <p>{fa ? 'وعده‌های همین روز' : 'Meals on this day'}</p>
-      </ContentCard>
+      </section>
+      <section className="plan-day-meals">
+        <h2 className="sr-only">{fa ? 'وعده‌های همین روز' : 'Meals on this day'}</h2>
+        <ul>
+          {selectedDay.meals.map((meal) => {
+            const option = meal.options.find((item) => item.id === meal.selectedOptionId) ?? meal.options[0]
+            if (!option) return null
+            return (
+              <li key={meal.id}>
+                <bdi dir="ltr">{formatClock(meal.time, locale)}</bdi>
+                <span><strong>{localize(option.name, locale)}</strong><small>{localize(meal.label, locale)} · {formatEnergy(option.nutrition.calories, locale)}</small></span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
     </div>
   )
 
@@ -268,11 +264,11 @@ export function PlanNutritionView({
           // A skipped meal is settled for today: its option is locked, as on the server.
           const skipped = !completed && meal.completionStatus === 'skipped'
           return (
-            <ContentCard className="plan-meal-row" key={meal.id}>
+            <section className="plan-meal-row" key={meal.id}>
               <div className="plan-meal-row__time"><strong><bdi dir="ltr">{formatClock(meal.time, locale)}</bdi></strong><small>{localize(meal.label, locale)}</small></div>
               <div className="plan-meal-row__body">
                 <div className="plan-meal-row__options">
-                  {meal.options.map((option, index) => {
+                  {meal.options.map((option) => {
                     const isSelected = option.id === selectedOption.id
                     return (
                       <div className={isSelected ? 'plan-meal-option is-selected' : 'plan-meal-option'} key={option.id}>
@@ -283,22 +279,22 @@ export function PlanNutritionView({
                           onClick={() => onSelectMeal(meal.id, option.id)}
                           type="button"
                         >
-                          <span>{isSelected ? <Check size={14} /> : formatNumber(index + 1, locale)}</span>
-                          <span><strong>{localize(option.name, locale)}</strong><small className="metric-run"><bdi dir={fa ? 'rtl' : 'ltr'}>{formatNumber(option.nutrition.calories, locale)} kcal</bdi></small></span>
+                          <strong>{localize(option.name, locale)}</strong>
+                          <small>{formatEnergy(option.nutrition.calories, locale)}</small>
                         </button>
-                        {isSelected ? <button aria-label={fa ? `جزئیات ${localize(option.name, locale)}` : `${localize(option.name, locale)} details`} className="plan-meal-option__details" onClick={() => onOpenMeal(meal, option)} type="button"><Eye size={17} /></button> : null}
+                        {isSelected ? <button aria-label={fa ? `جزییات ${localize(option.name, locale)}` : `${localize(option.name, locale)} details`} className="plan-meal-option__details" onClick={() => onOpenMeal(meal, option)} type="button"><Info size={18} /></button> : null}
                       </div>
                     )
                   })}
                 </div>
                 {isToday ? (
                   <div className="plan-meal-row__actions">
-                    <span>{completed ? (fa ? 'ثبت شد' : 'Completed') : skipped ? (fa ? 'رد شد' : 'Skipped') : (fa ? 'یکی را انتخاب کن' : 'Pick one')}</span>
-                    <Button disabled={completed || mutationsLocked} loading={savingSlot === meal.id} onClick={() => onCompleteMeal(meal.id, selectedOption.id)}><Check size={16} />{completed ? (fa ? 'ثبت شد' : 'Completed') : (fa ? 'ثبت' : 'Complete')}</Button>
+                    {skipped ? <span>{fa ? 'رد شد' : 'Skipped'}</span> : null}
+                    <Button variant="secondary" disabled={completed || mutationsLocked} loading={savingSlot === meal.id} onClick={() => onCompleteMeal(meal.id, selectedOption.id)}><Check size={16} />{completed ? (fa ? 'ثبت شد' : 'Completed') : (fa ? 'ثبت' : 'Complete')}</Button>
                   </div>
                 ) : null}
               </div>
-            </ContentCard>
+            </section>
           )
         })}
       </div>
@@ -329,35 +325,35 @@ export function PlanTrainingView({
   return (
     <div className="plan-stack" data-inventory="PLAN-03">
       <PlanDayStrip days={days} locale={locale} onSelectDate={onSelectDate} selectedDay={selectedDay} today={today} />
-      <p className="plan-training-count">{fa ? `${formatNumber(workoutDays, locale)} روز تمرین در این دوره` : `${workoutDays} workout days this period`}</p>
       {workout ? (
-        <ContentCard className="workout-detail-card">
-          <div className="plan-training-title">
-            <StatusPill tone="energy">{intensityLabel(workout.intensity, locale)}</StatusPill>
-            <h2>{localize(workout.name, locale)}</h2>
-            <p>{localize(workout.focus, locale)}</p>
-          </div>
-          <div className="workout-detail-card__metrics">
-            <span><Clock3 size={18} /><strong>{formatNumber(workout.durationMinutes, locale)} {fa ? 'دقیقه' : 'min'}</strong></span>
-            <span><ListChecks size={18} /><strong>{formatNumber(workout.exercises, locale)} {fa ? 'حرکت' : 'exercises'}</strong></span>
-          </div>
-          {workout.equipment?.length ? <p>{fa ? 'تجهیزات: ' : 'Equipment: '}{workout.equipment.map((item) => localize(item, locale)).join(' · ')}</p> : null}
-          <ol>{workout.exerciseDetails.map((item) => (
+        <section className="workout-detail-card">
+          <Stage exercises={workout.exerciseDetails} locale={locale}>
+            <div className="plan-training-title">
+              <h2>{localize(workout.name, locale)}</h2>
+              <p>{localize(workout.focus, locale)}</p>
+              <p>{[
+                intensityLabel(workout.intensity, locale),
+                `${formatNumber(workout.durationMinutes, locale)} ${fa ? 'دقیقه' : 'min'}`,
+                `${formatNumber(workout.exercises, locale)} ${fa ? 'حرکت' : 'exercises'}`,
+              ].join(' · ')}</p>
+            </div>
+            <div><Button onClick={() => onOpenWorkout(workout)}>{fa ? 'جزییات حرکت‌ها' : 'Exercise details'}</Button></div>
+          </Stage>
+          <ol className="plan-exercises">{workout.exerciseDetails.map((item) => (
             <li key={item.key}>
-              <div className="plan-exercise">
-                <strong>{localize(item.name, locale)}</strong>
-                <ExerciseDose locale={locale} reps={item.reps} restSeconds={item.restSeconds} sets={item.sets} />
-              </div>
+              <strong>{localize(item.name, locale)}</strong>
+              <ExerciseDose locale={locale} reps={item.reps} restSeconds={item.restSeconds} sets={item.sets} />
             </li>
           ))}</ol>
-          <Button onClick={() => onOpenWorkout(workout)}>{fa ? 'جزئیات حرکت‌ها' : 'Exercise details'}</Button>
-        </ContentCard>
+          {workout.equipment?.length ? <p className="plan-training-note">{fa ? 'تجهیزات: ' : 'Equipment: '}{workout.equipment.map((item) => localize(item, locale)).join(' · ')}</p> : null}
+        </section>
       ) : (
-        <ContentCard>
+        <section className="plan-day-training">
           <h2>{fa ? 'روز استراحت و ریکاوری' : 'Rest and recovery day'}</h2>
           <p>{fa ? 'برای این روز تمرین برنامه‌ریزی نشده است.' : 'No workout is scheduled for this day.'}</p>
-        </ContentCard>
+        </section>
       )}
+      <p className="plan-training-note">{fa ? `${formatNumber(workoutDays, locale)} روز تمرین در این دوره` : `${workoutDays} workout days this period`}</p>
     </div>
   )
 }
@@ -378,7 +374,7 @@ export function PlanGroceryView({
   const fa = locale === 'fa'
   return (
     <div className="plan-grocery" data-inventory="PLAN-04">
-      <ContentCard className="plan-grocery__list">
+      <div className="plan-grocery__list">
         <div className="shopping-grid">
           {plan.shoppingGroups.map((group) => (
             <section key={group.id}>
@@ -400,74 +396,16 @@ export function PlanGroceryView({
             </section>
           ))}
         </div>
-      </ContentCard>
-      <ContentCard className="plan-grocery-share">
+      </div>
+      <section className="plan-grocery-share">
         <div>
           <h2>{fa ? 'اشتراک‌گذاری فهرست خرید' : 'Share the shopping list'}</h2>
           <p>{fa
             ? 'فهرست را برای کسی بفرست. مقدارها برای یک نفر است. تیک‌ها فقط روی همین دستگاه می‌مانند و به سرور فرستاده نمی‌شوند.'
             : 'Send this list to someone. Quantities cover one person. Checkmarks stay on this device and are not sent to the server.'}</p>
         </div>
-        <Button onClick={onShare}>{fa ? 'اشتراک‌گذاری فهرست' : 'Share list'}</Button>
-      </ContentCard>
-    </div>
-  )
-}
-
-export function PlanVersionView({ locale, version, onOpenHistory }: { locale: AppLocale; version: PlanVersionMeta; onOpenHistory: () => void }) {
-  const fa = locale === 'fa'
-  return (
-    <div className="plan-overview-grid" data-inventory="PLAN-06">
-      <ContentCard className="plan-overview-card">
-        <Notice>
-          <CheckCircle2 size={16} />
-          {fa ? 'این برنامه فعلی توست. ترجیحات جدید برای دوره بعد ذخیره می‌شوند.' : 'This is your current plan. New preferences are saved for your next cycle.'}
-        </Notice>
-        <ul className="plan-pattern-list">
-          {version.changes.map((change) => (
-            <li key={change.label.en}><Check size={16} /><div><strong>{localize(change.label, locale)}</strong><small>{localize(change.detail, locale)}</small></div></li>
-          ))}
-        </ul>
-      </ContentCard>
-      <ContentCard>
-        <StatusPill tone="brand">{version.label} · {fa ? 'فعال' : 'Active'}</StatusPill>
-        <h2>{fa ? 'ردیابی نسخه' : 'Version trace'}</h2>
-        <p>{fa
-          ? `${version.label} · چرخه ${formatNumber(version.cycle, locale)} · ${formatPlanInterval(version.validFrom, version.validTo, locale)} · آماده ${formatReadyAt(version.readyAt, locale)}`
-          : `${version.label} · cycle ${version.cycle} · ${formatPlanInterval(version.validFrom, version.validTo, locale)} · ready ${formatReadyAt(version.readyAt, locale)}`}</p>
-        <p>{localize(version.source, locale)}</p>
-        <Button onClick={onOpenHistory} variant="secondary">{fa ? 'مقایسه با نسخه قبلی' : 'Compare with previous version'}</Button>
-      </ContentCard>
-    </div>
-  )
-}
-
-export function PlanHistoryView({ locale, history }: { locale: AppLocale; history: PlanVersionMeta[] }) {
-  const fa = locale === 'fa'
-  const active = history.find((item) => item.active) ?? history[0]
-  const prior = history.find((item) => !item.active)
-  return (
-    <div className="plan-overview-grid" data-inventory="PLAN-14">
-      <ContentCard className="plan-overview-card">
-        <p className="orbit-eyebrow">{fa ? 'نسخه‌های تغییرناپذیر' : 'Immutable versions'}</p>
-        <h2>{fa ? 'تفاوت دوره جاری با قبلی' : 'What changed from the prior period'}</h2>
-        <p>{fa ? 'هر نسخه به چرخه و بازه اثر خودش متصل است و پس از فعال‌شدن ویرایش نمی‌شود.' : 'Every version is tied to its source cycle and effective interval and is not edited after activation.'}</p>
-        {active?.changes.length ? (
-          <ul className="plan-pattern-list">
-            {active.changes.map((change) => (
-              <li key={change.label.en}><Check size={16} /><div><strong>{localize(change.label, locale)}</strong><small>{localize(change.detail, locale)}</small></div></li>
-            ))}
-          </ul>
-        ) : (
-          <p>{fa ? 'این اولین نسخه فعال است؛ تفاوت دوره‌ای برای نمایش نیست.' : 'This is the first active version; there is no prior cycle diff yet.'}</p>
-        )}
-      </ContentCard>
-      <ContentCard>
-        <StatusPill tone="brand">{active?.label} · {fa ? 'فعال' : 'Active'}</StatusPill>
-        <h2>{active ? formatPlanInterval(active.validFrom, active.validTo, locale) : '—'}</h2>
-        <p>{active ? localize(active.source, locale) : ''}</p>
-        {prior ? <p>{fa ? `نسخه قبلی ${prior.label} · چرخه ${formatNumber(prior.cycle, locale)}` : `Prior ${prior.label} · cycle ${prior.cycle}`}</p> : null}
-      </ContentCard>
+        <Button onClick={onShare} variant="secondary">{fa ? 'اشتراک‌گذاری فهرست' : 'Share list'}</Button>
+      </section>
     </div>
   )
 }
@@ -496,10 +434,9 @@ function ExerciseDose({
   return (
     <span className="metric-run">
       <bdi dir={fa ? 'rtl' : 'ltr'}>{formatNumber(sets, locale)} × {formatReps(reps, locale)}</bdi>
-      {' · '}
-      {fa
-        ? <bdi>{formatNumber(restSeconds, locale)} ثانیه</bdi>
-        : <bdi dir="ltr">{formatNumber(restSeconds, locale)}s</bdi>}
+      {restSeconds ? <>{' · '}{fa
+        ? <bdi>{formatNumber(restSeconds, locale)} ثانیه استراحت</bdi>
+        : <bdi dir="ltr">{formatNumber(restSeconds, locale)}s rest</bdi>}</> : null}
     </span>
   )
 }

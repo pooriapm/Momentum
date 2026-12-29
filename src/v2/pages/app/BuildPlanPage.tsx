@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, CheckCircle2, Clipboard, Download, ExternalLink, FileUp, Sparkles } from 'lucide-react'
+import { Check, Clipboard, Download, ExternalLink, FileUp } from 'lucide-react'
 import { type ChangeEvent, type ReactNode, useRef, useState } from 'react'
 import { Link } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
@@ -11,7 +11,8 @@ import { localizedPath } from '../../router/route-utils'
 import { Checkbox, Textarea } from '../../ui/FormControls'
 import { Notice } from '../../ui/feedback'
 import { Page, PageHeader } from '../../ui/layout'
-import { Button, ContentCard, PageSkeleton, StatusPill } from '../../ui/primitives'
+import { Button, PageSkeleton } from '../../ui/primitives'
+import { MonthLine } from '../../ui/Strokes'
 import './build-plan.css'
 
 const ASSISTANTS = [
@@ -71,14 +72,12 @@ function problemText(problem: ImportProblem, fa: boolean): string {
 
 function Step({ number, title, locale, children }: { number: number; title: string; locale: AppLocale; children: ReactNode }) {
   return (
-    <li>
-      <ContentCard className="build-plan-step">
-        <span aria-hidden="true" className="build-plan-step__number">{formatNumber(number, locale)}</span>
-        <div className="build-plan-step__body">
-          <h2>{title}</h2>
-          {children}
-        </div>
-      </ContentCard>
+    <li className="build-plan-step">
+      <span aria-hidden="true" className="build-plan-step__number">{formatNumber(number, locale)}</span>
+      <div className="build-plan-step__body">
+        <h2>{title}</h2>
+        {children}
+      </div>
     </li>
   )
 }
@@ -178,8 +177,8 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
   if (done) {
     return (
       <Page name="build-plan">
-        <ContentCard className="build-plan-done">
-          <CheckCircle2 aria-hidden="true" size={40} />
+        <div className="build-plan-done">
+          <MonthLine day={1} label={fa ? 'روز اول از سی روز' : 'Day one of thirty'} />
           <h1>{fa ? 'برنامه‌ی سی‌روزه‌ات آماده است' : 'Your thirty-day plan is ready'}</h1>
           <p role="status">{replacedPlan.current
             ? (fa ? 'وعده‌ها، تمرین‌ها و فهرست خرید از امروز چیده شدند. برنامه‌ی قبلی در تاریخچه می‌ماند.' : 'Meals, workouts and the shopping list start today. Your earlier plan stays in history.')
@@ -188,7 +187,7 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
             <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/app/today')}>{fa ? 'دیدن امروز' : 'See today'}</Link>
             <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/plan')}>{fa ? 'دیدن کل ماه' : 'See the month'}</Link>
           </div>
-        </ContentCard>
+        </div>
       </Page>
     )
   }
@@ -198,10 +197,9 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
   return (
     <Page name="build-plan">
       <PageHeader
-        actions={<StatusPill tone="success">{fa ? 'رایگان' : 'Free'}</StatusPill>}
         description={fa
-          ? 'Momentum هدف روزانه، غذاها و حرکت‌های مناسبت را حساب کرده است. هوش مصنوعی خودت آن‌ها را در یک ماه می‌چیند و ما از روی فایلش همه‌چیز را در حسابت می‌سازیم.'
-          : 'Momentum has worked out your daily targets and the foods and exercises that fit you. Your own AI arranges them into a month, and we build everything in your account from its file.'}
+          ? 'هدف روزانه، غذاها و حرکت‌هایت حساب شده‌اند. هوش مصنوعی خودت آن‌ها را در سی روز می‌چیند و فایلش این‌جا به برنامه تبدیل می‌شود.'
+          : 'Your daily targets, foods and exercises are worked out. Your own AI arranges them over thirty days, and its file becomes your plan here.'}
         title={fa ? 'ساخت برنامه با هوش مصنوعی خودت' : 'Build your plan with your own AI'}
       />
       {hasPlan ? <Notice live={false}>{fa ? 'برنامه‌ی فعلی‌ات تا وقتی فایل تازه تایید نشود عوض نمی‌شود.' : 'Your current plan stays as it is until a new file is accepted.'}</Notice> : null}
@@ -261,9 +259,9 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
 
           <Step locale={locale} number={3} title={fa ? 'فایل را این‌جا بگذار' : 'Bring the file back'}>
             <label className={`build-plan-file${sending ? ' is-busy' : ''}`}>
-              <FileUp aria-hidden="true" size={24} />
+              <FileUp aria-hidden="true" size={18} />
               <strong>{fa ? 'انتخاب فایل برنامه' : 'Choose the plan file'}</strong>
-              <span dir="auto">{fileName || data.file_name}</span>
+              <span><bdi>{fileName || data.file_name}</bdi></span>
               <input accept=".json,.txt,.md,application/json,text/plain" disabled={sending || !online} onChange={(event) => void readFile(event)} type="file" />
             </label>
             <Textarea
@@ -274,7 +272,7 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
               rows={4}
               value={fileName ? '' : answer}
             />
-            <Button disabled={!answer.trim() || !online} loading={sending} onClick={() => void send()}><Sparkles size={18} />{sending ? (fa ? 'در حال ساخت برنامه…' : 'Building your plan…') : (fa ? 'ساخت برنامه در حساب من' : 'Build it in my account')}</Button>
+            <Button disabled={!answer.trim() || !online} loading={sending} onClick={() => void send()}>{sending ? (fa ? 'در حال ساخت برنامه…' : 'Building your plan…') : (fa ? 'ساخت برنامه در حساب من' : 'Build it in my account')}</Button>
             {error ? <Notice tone="error">{error}</Notice> : null}
             {problem ? (
               <div className="build-plan-problem">

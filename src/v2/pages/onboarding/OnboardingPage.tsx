@@ -7,7 +7,6 @@ import {
   HeartPulse,
   LockKeyhole,
   ShieldCheck,
-  Sparkles,
   UploadCloud,
   WifiOff,
 } from 'lucide-react'
@@ -32,8 +31,10 @@ import { LocalizedDatePicker } from '../../ui/LocalizedDatePicker'
 import { formatLocalizedDate } from '../../ui/localized-date'
 import { LocalizedTimePicker } from '../../ui/LocalizedTimePicker'
 import { BrandLockup } from '../../ui/OrbitMark'
+import './onboarding.css'
 import { FieldReveal } from '../../ui/FieldReveal'
-import { Button, PageSkeleton, StatusPill } from '../../ui/primitives'
+import { Button, PageSkeleton } from '../../ui/primitives'
+import { Strokes } from '../../ui/Strokes'
 import {
   loadOnboardingDraft,
   completeOnboarding,
@@ -303,7 +304,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
           await discardBodyReport(user!.id, previousReport.id, previousReport.path)
         } catch {
           setPageError(locale === 'fa'
-            ? 'گزارش جدید ذخیره شد، اما پاک‌سازی فایل قبلی تأیید نشد. بعداً دوباره تلاش کن.'
+            ? 'گزارش جدید ذخیره شد، اما پاک‌سازی فایل قبلی تایید نشد. بعداً دوباره تلاش کن.'
             : 'The new report was saved, but cleanup of the previous file could not be confirmed. Try again later.')
         }
       }
@@ -336,7 +337,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
       } catch {
         await saveOnboardingDraft(user!.id, 'body', values).catch(() => undefined)
         setPageError(locale === 'fa'
-          ? 'حذف فایل تأیید نشد. مرجع آن برای تلاش دوباره حفظ شده است؛ ممکن است فایل از فضای ذخیره‌سازی پاک شده باشد. اتصال را بررسی و دوباره تلاش کن.'
+          ? 'حذف فایل تایید نشد. مرجع آن برای تلاش دوباره حفظ شده است؛ ممکن است فایل از فضای ذخیره‌سازی پاک شده باشد. اتصال را بررسی و دوباره تلاش کن.'
           : 'File removal could not be confirmed. Its reference was kept for retry; the stored file may already be gone. Check your connection and try again.')
         setSaving(false)
         return
@@ -388,7 +389,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
         await saveOnboardingBodyMeasurements(user!.id, onboardingFlowId, values)
       } catch {
         setPageError(locale === 'fa'
-          ? 'اندازه‌های بدن ذخیره نشدند. اتصال را بررسی کن و دوباره تأیید کن؛ تکمیل حساب انجام نشده است.'
+          ? 'اندازه‌های بدن ذخیره نشدند. اتصال را بررسی کن و دوباره تایید کن؛ تکمیل حساب انجام نشده است.'
           : 'Your body measurements could not be saved. Check your connection and confirm again; setup was not completed.')
         return
       }
@@ -424,16 +425,15 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
 
   return (
     <div className="onboarding-page screen-enter">
-      <header className="onboarding-header glass-chrome">
+      <header className="onboarding-header">
         <Link href={localizedPath(locale)}><BrandLockup compact /></Link>
-        <span><LockKeyhole size={15} />{locale === 'fa' ? 'ذخیره‌ی امن در حساب' : 'Secure account storage'}</span>
+        <span><LockKeyhole size={16} />{locale === 'fa' ? 'ذخیره‌ی امن در حساب' : 'Secure account storage'}</span>
       </header>
       <main className="onboarding-layout">
         <aside className="onboarding-sidebar">
-          <p className="orbit-eyebrow"><Sparkles size={15} />{t('onboarding.setupEyebrow')}</p>
           <h1>{t('onboarding.title')}</h1>
           <p>{t('onboarding.subtitle')}</p>
-          <OnboardingProgress locale={locale} percent={onboardingProgressPercent(step)} title={t(section.titleKey)} />
+          <OnboardingProgress current={currentIndex} locale={locale} percent={onboardingProgressPercent(step)} title={t(section.titleKey)} total={onboardingSections.length} />
           <ol aria-label={locale === 'fa' ? 'مسیر راه‌اندازی' : 'Setup path'} className="onboarding-path">
             {onboardingSections.map((item, index) => (
               <li
@@ -441,16 +441,14 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
                 className={index < currentIndex ? 'is-done' : index === currentIndex ? 'is-current' : undefined}
                 key={item.key}
               >
-                <span aria-hidden="true">{formatNumber(index + 1, locale)}</span>
+                <i aria-hidden="true" />
                 <bdi>{t(item.titleKey)}</bdi>
               </li>
             ))}
           </ol>
         </aside>
-        <div className="content-card onboarding-card" ref={cardRef}>
-          <div className="onboarding-card__heading">
-            <h2>{t(section.titleKey)}</h2>
-          </div>
+        <div className="onboarding-card" ref={cardRef}>
+          <h2 className="onboarding-card__title">{t(section.titleKey)}</h2>
           {!online && section.key !== 'review' ? <Notice tone="warning"><WifiOff size={18} />{locale === 'fa' ? 'آفلاین هستید. پاسخ‌هایتان در این صفحه باقی می‌ماند؛ برای ذخیره و ادامه دوباره وصل شوید.' : 'You’re offline. Your answers remain on this page; reconnect to save and continue.'}</Notice> : null}
           {section.key === 'basics' ? <Notice live={false}><ShieldCheck size={18} />{t('onboarding.adultGateCopy')}</Notice> : null}
           {section.key === 'consent' ? <Notice live={false} className="onboarding-lead-note"><LockKeyhole size={18} />{locale === 'fa' ? 'هر رضایت مستقل و نسخه‌دار است. بازکردن یک سند دو مورد دیگر را تغییر نمی‌دهد.' : 'Each consent is independent and versioned. Opening one document never changes the other two.'}</Notice> : null}
@@ -527,8 +525,6 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
           ) : null}
           {section.key === 'review' ? (
             <div className="onboarding-review" data-inventory={reviewIds.join(' ')}>
-              <span className="onboarding-review__mark"><Sparkles size={28} /></span>
-              <h3>{t('onboarding.review')}</h3>
               <p>{locale === 'fa' ? 'پاسخ‌هایت را بررسی کن. بعد از ذخیره، پرامپت مخصوص خودت را می‌گیری و برنامه را رایگان با هوش مصنوعی خودت می‌سازی.' : 'Check your answers. Once they are saved, you get a prompt made for you and build your plan with your own AI, for free.'}</p>
               <ReviewGrid locale={locale} values={prepareCompletionValues(values)} />
               {blockedReason ? <Notice live={false} tone="warning"><HeartPulse size={18} />{blockedReason}</Notice> : null}
@@ -591,14 +587,19 @@ function fieldPlaceholder(fieldKey: string, trainingLocation: string | undefined
   return undefined
 }
 
+/** Eight strokes, one per section: the same line the finished month is drawn with. */
 function OnboardingProgress({
+  current,
   locale,
   percent,
   title,
+  total,
 }: {
+  current: number
   locale: AppLocale
   percent: number
   title: string
+  total: number
 }) {
   const { t } = useTranslation()
   const display = formatNumber(percent / 100, locale, { style: 'percent', maximumFractionDigits: 0 })
@@ -613,13 +614,8 @@ function OnboardingProgress({
       className="onboarding-progress"
       role="progressbar"
     >
-      <div className="onboarding-progress__meta">
-        <strong>{title}</strong>
-        <span>{display}</span>
-      </div>
-      <div className="onboarding-progress__track">
-        <span className="onboarding-progress__fill" style={{ width: `${Math.max(percent, 0)}%` }} />
-      </div>
+      <Strokes items={Array.from({ length: total }, (_, index) => ({ state: index < current ? 'done' as const : index === current ? 'now' as const : 'next' as const }))} />
+      <span>{locale === 'fa' ? `${formatNumber(current + 1, locale)} از ${formatNumber(total, locale)}` : `${current + 1} of ${total}`}</span>
     </div>
   )
 }
@@ -632,7 +628,7 @@ function HealthOutcome({ outcome }: { outcome: ReturnType<typeof healthScreening
   if (outcome === 'blocked') {
     return (
       <div className="onboarding-stop" role="alert">
-        <AlertOctagon size={28} />
+        <AlertOctagon size={18} />
         <h3>{t('onboarding.healthBlocked')}</h3>
         <p>{t('onboarding.healthBlockedCopy')}</p>
         <p>{t('onboarding.noMedicalClaim')}</p>
@@ -642,7 +638,7 @@ function HealthOutcome({ outcome }: { outcome: ReturnType<typeof healthScreening
   if (outcome === 'urgent') {
     return (
       <div className="onboarding-stop onboarding-stop--urgent" role="alert">
-        <AlertOctagon size={28} />
+        <AlertOctagon size={18} />
         <h3>{t('onboarding.healthUrgent')}</h3>
         <p>{t('onboarding.healthUrgentCopy')}</p>
       </div>
@@ -704,15 +700,12 @@ function BodyStep({
   const bmi = bodyMassIndex(heightCm, weightKg)
   return (
     <div className="body-upload-step">
-      <span className="body-upload-step__icon"><UploadCloud size={31} /></span>
-      <StatusPill tone="neutral">{t('onboarding.bodyOptional')}</StatusPill>
-      <h3>{t('onboarding.upload')}</h3>
       <p>{t('onboarding.bodyManualCopy')}</p>
       {skipped ? <Notice live={false}>{t('onboarding.bodySkipConfirm')}</Notice> : null}
       <div className="body-path body-path--sub" role="group" aria-label={fa ? 'روش ثبت ترکیب بدن' : 'How to record body composition'}>
         <button aria-pressed={source === 'manual'} className={`body-path__choice${source === 'manual' ? ' is-selected' : ''}`} onClick={() => onSource('manual')} type="button">
           <strong>{t('onboarding.sourceManual')}</strong>
-          <small>{fa ? 'قد و وزن، یا جزئیات بیشتر' : 'Height and weight, or more detail'}</small>
+          <small>{fa ? 'قد و وزن، یا جزییات بیشتر' : 'Height and weight, or more detail'}</small>
         </button>
         <button aria-pressed={source === 'report'} className={`body-path__choice${source === 'report' ? ' is-selected' : ''}`} onClick={() => onSource('report')} type="button">
           <strong>{t('onboarding.sourceReport')}</strong>
@@ -720,13 +713,13 @@ function BodyStep({
         </button>
       </div>
       <FieldReveal className="onboarding-reveal" open={source === 'manual'}>
-        <div className="body-path body-path--sub" role="group" aria-label={fa ? 'میزان جزئیات' : 'Level of detail'}>
+        <div className="body-path body-path--sub" role="group" aria-label={fa ? 'میزان جزییات' : 'Level of detail'}>
           <button aria-pressed={detail === 'simple'} className={`body-path__choice${detail === 'simple' ? ' is-selected' : ''}`} onClick={() => onDetail('simple')} type="button">
             <strong>{fa ? 'فقط قد و وزن' : 'Height and weight only'}</strong>
             <small>{fa ? 'شاخص توده بدنی از همین دو عدد' : 'BMI from those two numbers'}</small>
           </button>
           <button aria-pressed={detail === 'detailed'} className={`body-path__choice${detail === 'detailed' ? ' is-selected' : ''}`} onClick={() => onDetail('detailed')} type="button">
-            <strong>{fa ? 'با جزئیات' : 'With details'}</strong>
+            <strong>{fa ? 'با جزییات' : 'With details'}</strong>
             <small>{fa ? 'دور کمر و درصد چربی' : 'Waist and body fat'}</small>
           </button>
         </div>
@@ -736,7 +729,7 @@ function BodyStep({
           <span>{fa ? 'شاخص توده بدنی' : 'Body mass index'}</span>
           <strong>{bmi == null ? '—' : formatNumber(bmi, locale, { maximumFractionDigits: 1 })}</strong>
           <p>{bmi == null
-            ? (fa ? 'قد و وزن مرحلهٔ قبل لازم است.' : 'Height and weight from the earlier step are needed.')
+            ? (fa ? 'قد و وزن مرحله‌ی قبل لازم است.' : 'Height and weight from the earlier step are needed.')
             : (fa
               ? `از قد ${formatNumber(Number(heightCm), locale, { maximumFractionDigits: 1 })} سانتی‌متر و وزن ${formatNumber(Number(weightKg), locale, { maximumFractionDigits: 1 })} کیلوگرم.`
               : `From ${formatNumber(Number(heightCm), locale, { maximumFractionDigits: 1 })} cm and ${formatNumber(Number(weightKg), locale, { maximumFractionDigits: 1 })} kg.`)}</p>
@@ -763,7 +756,7 @@ function BodyStep({
             </Notice>
           ) : null}
           <label className={`body-upload body-upload--bold${uploadState === 'success' ? ' body-upload--success' : ''}`}>
-            {uploadState === 'success' ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
+            {uploadState === 'success' ? <FileCheck2 size={18} /> : <UploadCloud size={18} />}
             <span>{uploadState === 'success' ? (fa ? 'گزارش امن آپلود شد' : 'Report uploaded securely') : reportName || t('onboarding.upload')}</span>
             <input accept=".pdf,image/jpeg,image/png,image/webp" disabled={saving || !online || uploadState === 'uploading'} onChange={onReportChange} type="file" />
           </label>
@@ -801,8 +794,8 @@ function OnboardingFields({ fields, healthStopped, visibleFields, training, loca
           {screeningFields.map(render)}
           <FieldReveal className="onboarding-reveal" key="health-details" open={showDetails}>
             <section className="onboarding-health-details">
-              <h3>{locale === 'fa' ? 'جزئیات اختیاری سلامت' : 'Optional health details'}</h3>
-              <p>{locale === 'fa' ? 'در صورت تمایل، زمینهٔ بیشتری برای شخصی‌سازی برنامه اضافه کن.' : 'Add more context for plan personalization if you want.'}</p>
+              <h3>{locale === 'fa' ? 'جزییات اختیاری سلامت' : 'Optional health details'}</h3>
+              <p>{locale === 'fa' ? 'در صورت تمایل، زمینه‌ی بیشتری برای شخصی‌سازی برنامه اضافه کن.' : 'Add more context for plan personalization if you want.'}</p>
               <div className="onboarding-fields">{detailFields.map(render)}</div>
             </section>
           </FieldReveal>
@@ -815,11 +808,11 @@ function OnboardingFields({ fields, healthStopped, visibleFields, training, loca
     <>
       <div className="onboarding-training-frequency">
         {renderField(fields.find((field) => field.key === 'trainingDays')!)}
-        <p>{locale === 'fa' ? 'ابتدا تعداد روزها را انتخاب کن، سپس جزئیات تمرین را تنظیم کن. صفر یعنی فعلاً تمرین برنامه‌ریزی‌شده نداری.' : 'Choose your weekly frequency, then tailor your sessions. Zero means no scheduled training for now.'}</p>
+        <p>{locale === 'fa' ? 'ابتدا تعداد روزها را انتخاب کن، سپس جزییات تمرین را تنظیم کن. صفر یعنی فعلاً تمرین برنامه‌ریزی‌شده نداری.' : 'Choose your weekly frequency, then tailor your sessions. Zero means no scheduled training for now.'}</p>
       </div>
       <FieldReveal className="onboarding-reveal" open={trainingDetails.some((field) => visibleFields.includes(field))}>
         <section className="onboarding-training-details">
-          <h3>{locale === 'fa' ? 'جزئیات برنامهٔ تمرین' : 'Your training routine'}</h3>
+          <h3>{locale === 'fa' ? 'جزییات برنامه‌ی تمرین' : 'Your training routine'}</h3>
           <div className="onboarding-fields">
             {trainingDetails.map((field) => field.key === 'trainingDuration' ? render(field) : renderField(field))}
           </div>
@@ -999,11 +992,11 @@ function ReviewGrid({
 
   const items = [
     { step: 'basics' as const, label: locale === 'fa' ? 'مشخصات و اندازه‌ها' : 'Identity and measurements', value: joinDetails(values.firstName, optionLabel('sex', values.sex), values.birthDate ? formatLocalizedDate(values.birthDate, locale) : '—', values.country ? countryName(values.country, locale) : '—', Number.isFinite(weight) && values.weightKg ? `${formatNumber(weight, locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'کیلوگرم' : 'kg'}` : '—', values.heightCm ? `${formatNumber(Number(values.heightCm), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'سانتی‌متر' : 'cm'}` : '—') },
-    { step: 'goal' as const, label: locale === 'fa' ? 'هدف' : 'Goal', value: joinDetails(optionLabel('goalType', values.goalType), values.targetWeightKg ? `${values.targetWeightKg} kg` : undefined) },
-    { step: 'health' as const, label: locale === 'fa' ? 'غربالگری سلامت' : 'Health screening', value: joinDetails(healthScreeningOutcome(values) === 'eligible' ? (locale === 'fa' ? 'مانع ایمنی ثبت نشده' : 'No safety block') : (locale === 'fa' ? 'نیاز به مسیر انسانی' : 'Human path required'), `${locale === 'fa' ? 'علائم فوری' : 'Urgent symptoms'}: ${yesNo(values.urgentSymptoms)}`, values.medications, values.medicalNotes) },
+    { step: 'goal' as const, label: locale === 'fa' ? 'هدف' : 'Goal', value: joinDetails(optionLabel('goalType', values.goalType), values.targetWeightKg ? `${formatNumber(Number(values.targetWeightKg), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'کیلوگرم' : 'kg'}` : undefined) },
+    { step: 'health' as const, label: locale === 'fa' ? 'غربالگری سلامت' : 'Health screening', value: joinDetails(healthScreeningOutcome(values) === 'eligible' ? (locale === 'fa' ? 'مانع ایمنی ثبت نشده' : 'No safety block') : (locale === 'fa' ? 'نیاز به مسیر انسانی' : 'Human path required'), `${locale === 'fa' ? 'علایم فوری' : 'Urgent symptoms'}: ${yesNo(values.urgentSymptoms)}`, values.medications, values.medicalNotes) },
     { step: 'food' as const, label: locale === 'fa' ? 'غذا و حساسیت‌ها' : 'Food and allergies', value: joinDetails(optionLabel('dietStyle', values.dietStyle), `${locale === 'fa' ? 'حساسیت' : 'Allergies'}: ${optionList('allergies', values.allergies)}`, values.otherAllergy, values.dislikedFoods ? `${locale === 'fa' ? 'پرهیز' : 'Avoid'}: ${values.dislikedFoods}` : undefined, values.favoriteFoods, mealPattern, `${mealCountLabel} / ${formatNumber(Number(values.preferredOptionCount || 3), locale)} ${locale === 'fa' ? 'گزینه' : 'options'}`, values.cookingConstraints) },
-    { step: 'training' as const, label: locale === 'fa' ? 'برنامه تمرین' : 'Training routine', value: joinDetails(`${values.trainingDays ? formatNumber(Number(values.trainingDays), locale) : formatNumber(0, locale)} ${locale === 'fa' ? 'روز' : 'days'}`, optionLabel('primaryActivity', values.primaryActivity), optionLabel('trainingExperience', values.trainingExperience), optionLabel('trainingLocation', values.trainingLocation), values.trainingDuration ? `${formatNumber(Number(values.trainingDuration), locale)} ${locale === 'fa' ? 'دقیقه' : 'min'}` : undefined, optionList('trainingWeekdays', values.trainingWeekdays), values.trainingStartTime, values.trainingAvailability, values.equipment, values.workSchedule) },
-    { step: 'body' as const, label: locale === 'fa' ? 'اطلاعات بدن' : 'Body details', value: values.bodySkipped === 'yes' ? t('onboarding.skip') : joinDetails(values.bodyReportPath ? (locale === 'fa' ? 'گزارش پیوست شده' : 'Report attached') : undefined, values.bodySource === 'manual' && values.bodyDetail !== 'detailed' && bodyMassIndex(values.heightCm ?? '', values.weightKg ?? '') != null ? `${locale === 'fa' ? 'شاخص' : 'BMI'} ${formatNumber(bodyMassIndex(values.heightCm ?? '', values.weightKg ?? '')!, locale, { maximumFractionDigits: 1 })}` : undefined, values.bodyFatPercent ? `${values.bodyFatPercent}%` : undefined, values.waistCm ? `${values.waistCm} cm` : undefined) },
+    { step: 'training' as const, label: locale === 'fa' ? 'برنامه تمرین' : 'Training routine', value: joinDetails(`${values.trainingDays ? formatNumber(Number(values.trainingDays), locale) : formatNumber(0, locale)} ${locale === 'fa' ? 'روز' : 'days'}`, optionLabel('primaryActivity', values.primaryActivity), optionLabel('trainingExperience', values.trainingExperience), optionLabel('trainingLocation', values.trainingLocation), values.trainingDuration ? `${formatNumber(Number(values.trainingDuration), locale)} ${locale === 'fa' ? 'دقیقه' : 'min'}` : undefined, optionList('trainingWeekdays', values.trainingWeekdays), values.trainingStartTime && locale === 'fa' ? values.trainingStartTime.replace(/\d/g, (digit) => formatNumber(Number(digit), locale)) : values.trainingStartTime, values.trainingAvailability, values.equipment, values.workSchedule) },
+    { step: 'body' as const, label: locale === 'fa' ? 'اطلاعات بدن' : 'Body details', value: values.bodySkipped === 'yes' ? t('onboarding.skip') : joinDetails(values.bodyReportPath ? (locale === 'fa' ? 'گزارش پیوست شده' : 'Report attached') : undefined, values.bodySource === 'manual' && values.bodyDetail !== 'detailed' && bodyMassIndex(values.heightCm ?? '', values.weightKg ?? '') != null ? `${locale === 'fa' ? 'شاخص' : 'BMI'} ${formatNumber(bodyMassIndex(values.heightCm ?? '', values.weightKg ?? '')!, locale, { maximumFractionDigits: 1 })}` : undefined, values.bodyFatPercent ? formatNumber(Number(values.bodyFatPercent) / 100, locale, { style: 'percent', maximumFractionDigits: 1 }) : undefined, values.waistCm ? `${formatNumber(Number(values.waistCm), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'سانتی‌متر' : 'cm'}` : undefined) },
     { step: 'consent' as const, label: locale === 'fa' ? 'رضایت‌ها' : 'Consents', value: values.termsAccepted === 'yes' && values.privacyAccepted === 'yes' && values.healthDataConsent === 'yes' ? (locale === 'fa' ? 'شرایط، حریم خصوصی و رضایت داده‌های سلامت پذیرفته شد' : 'Terms, privacy, and health-data consent accepted') : '—' },
   ]
   return (

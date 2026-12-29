@@ -1,649 +1,118 @@
-.plan-page {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.plan-page .shopping-grid,
-.plan-page .workout-detail-card,
-.plan-grocery {
-  font-family: var(--font-app);
-}
-
-.plan-heading-aside {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  justify-items: end;
-}
-
-.plan-stack,
-.plan-overview-grid,
-.plan-grocery {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.plan-overview-grid {
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-}
-
-.plan-grocery {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.plan-stack > .content-card:not(.workout-detail-card):not(.plan-meal-row),
-.plan-overview-grid > .content-card,
-.plan-grocery > .content-card,
-.plan-calendar-card {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-  padding: var(--space-5) var(--space-6);
-}
-
-.plan-stack > .plan-overview-grid > .content-card {
-  justify-items: center;
-  text-align: center;
-}
-
-.plan-overview-card .plan-pattern-list,
-.plan-overview-card .inline-notice {
-  justify-self: stretch;
-  text-align: start;
-}
-
-.plan-overview-card h2,
-.plan-grocery h2,
-.plan-calendar-card h2,
-.plan-stack > .content-card h2,
-.plan-overview-grid > .content-card h2 {
-  margin: 0;
-}
-
-.plan-stack > .content-card p,
-.plan-overview-grid > .content-card p,
-.plan-grocery > .content-card p,
-.plan-calendar-card p {
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.plan-stack > .content-card .orbit-button,
-.plan-overview-grid > .content-card .orbit-button,
-.plan-grocery > .content-card .orbit-button {
-  margin-top: var(--space-1_5);
-}
-
-.plan-overview-card .inline-notice,
-.plan-grocery__list .inline-notice {
-  margin: 0;
-  width: 100%;
-}
-
-.plan-week-toolbar,
-.plan-calendar-nav {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: space-between;
-}
-
-.plan-week-toolbar .orbit-button,
-.plan-calendar-nav .orbit-button {
-  min-height: 2.5rem;
-}
-
-.plan-week-viewport {
-  overflow: hidden;
-}
-
-.plan-week-stage.is-next,
-.plan-week-stage.is-previous {
-  animation: plan-week-forward var(--motion-emphasis) var(--motion-ease-enter);
-}
-
-.plan-week-stage.is-previous {
-  animation-name: plan-week-back;
-}
-
-[dir="rtl"] .plan-week-stage.is-next {
-  animation-name: plan-week-back;
-}
-
-[dir="rtl"] .plan-week-stage.is-previous {
-  animation-name: plan-week-forward;
-}
-
-@keyframes plan-week-forward {
-  from { opacity: .35; transform: translate3d(1.75rem, 0, 0); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes plan-week-back {
-  from { opacity: .35; transform: translate3d(-1.75rem, 0, 0); }
-  to { opacity: 1; transform: none; }
-}
-
-.plan-day-picker {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.plan-day-picker__hint,
-.plan-training-count {
-  color: var(--color-text-secondary);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  margin: 0;
-}
-
-.plan-day-picker__month {
-  color: var(--color-text);
-  font-size: var(--text-footnote);
-  font-weight: var(--weight-bold);
-  margin: 0;
-  text-align: center;
-}
-
-.plan-day-picker__chosen {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1_5) var(--space-2);
-  margin: 0;
-}
-
-.plan-day-picker__chosen span {
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-}
-
-.plan-day-picker__chosen strong {
-  font-size: var(--text-footnote);
-  font-weight: var(--weight-semibold);
-}
-
-.plan-week-toolbar {
-  align-items: center;
-}
-
-.plan-week {
-  display: grid;
-  gap: var(--space-1_5);
-  margin-bottom: 0;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.plan-week__day {
-  gap: .12rem;
-  min-height: 4.35rem;
-  min-width: 0;
-  padding: var(--space-2) var(--space-0_5);
-}
-
-.plan-week__day strong,
-.plan-week__day small,
-.plan-week__date {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.plan-week__day strong {
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  line-height: 1.15;
-}
-
-.plan-week__date {
-  color: var(--color-text-secondary);
-  font-family: var(--font-numeric);
-  font-size: var(--text-caption);
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.plan-week__day.is-active {
-  box-shadow: inset 0 0 0 1px var(--color-brand);
-}
-
-.plan-week__day.is-active .plan-week__date {
-  color: var(--color-text);
-}
-
-.plan-meal-option__select:only-child {
-  grid-column: 1 / -1;
-}
-
-.plan-training-title {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: start;
-  text-align: start;
-  width: 100%;
-}
-
-.plan-page .workout-detail-card {
-  justify-items: start;
-  padding: var(--space-4) var(--space-4);
-  text-align: start;
-}
-
-.plan-page .workout-detail-card h2 {
-  font-size: var(--text-headline);
-  margin: 0;
-}
-
-.plan-page .workout-detail-card__metrics {
-  justify-content: flex-start;
-  margin: var(--space-3) 0;
-  width: 100%;
-}
-
-.plan-page .workout-detail-card li {
-  align-items: center;
-  display: grid;
-  gap: var(--space-0_5) var(--space-3);
-  grid-template-columns: auto minmax(0, 1fr);
-  min-height: 0;
-  padding-block: var(--space-2);
-}
-
-.plan-page .workout-detail-card li::before {
-  margin-inline-end: 0;
-}
-
-.plan-exercise {
-  display: grid;
-  gap: .1rem;
-  min-width: 0;
-}
-
-.plan-exercise strong {
-  font-size: var(--text-footnote);
-  font-weight: var(--weight-semibold);
-  line-height: 1.35;
-}
-
-.plan-exercise .metric-run {
-  color: var(--color-text-muted);
-  font-family: var(--font-numeric);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-}
-
-.plan-grocery-share {
-  align-items: center;
-  display: flex;
-  gap: var(--space-3);
-  justify-content: space-between;
-  width: 100%;
-}
-
-.plan-grocery-share > div {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.plan-grocery .shopping-grid {
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-}
-
-.plan-grocery .shopping-grid button > span.plan-check {
-  background: transparent;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  color: transparent;
-  flex: none;
-  height: 1.15rem;
-  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) ease;
-  width: 1.15rem;
-}
-
-.plan-grocery .shopping-grid li.is-checked button > span.plan-check {
-  animation: plan-check-pop var(--motion-normal) cubic-bezier(.2, 1.35, .36, 1);
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-  color: var(--color-on-brand);
-}
-
-@keyframes plan-check-pop {
-  from { transform: scale(.72); }
-  to { transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plan-grocery .shopping-grid li.is-checked button > span.plan-check,
-  .plan-week-stage.is-next,
-  .plan-week-stage.is-previous {
-    animation: none;
-  }
-}
-
-.plan-page .workout-logger,
-.plan-page .workout-start-card {
-  margin-top: var(--space-5);
-}
-
-.plan-week__day {
-  align-items: center;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-inset);
-  color: inherit;
-  cursor: pointer;
-  display: grid;
-  gap: .12rem;
-  justify-items: center;
-  min-height: 4.35rem;
-  min-width: 0;
-  padding: var(--space-2) var(--space-0_5);
-  text-align: center;
-}
-
-.plan-week__day.is-active {
-  background: var(--color-brand-soft);
-  border-color: var(--color-brand);
-}
-
-.plan-week__day small {
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-}
-
-.plan-week__day.is-active small {
-  color: var(--color-text);
-}
-
-.plan-pattern-list {
-  display: grid;
-  gap: var(--space-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-
-.plan-pattern-list li {
-  align-items: flex-start;
-  display: flex;
-  gap: var(--space-3);
-}
-
-.plan-pattern-list strong,
-.plan-pattern-list small {
-  display: block;
-}
-
-.plan-pattern-list small {
-  color: var(--color-text-secondary);
-  font-size: var(--text-caption);
-  margin-top: var(--space-0_5);
-}
-
-.plan-pattern-list svg {
-  color: var(--color-brand);
-  flex: none;
-  margin-top: var(--space-0_5);
-}
-
-.plan-grocery__list .shopping-grid {
-  margin-top: 0;
-  width: 100%;
-}
-
-.plan-calendar-card__heading {
-  align-items: flex-start;
-  display: flex;
-  gap: var(--space-4);
-  justify-content: space-between;
-  margin: 0;
-  width: 100%;
-}
-
-.plan-calendar {
-  display: grid;
-  gap: var(--space-1_5);
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.plan-calendar strong {
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-  text-align: center;
-}
-
-.plan-calendar__cell {
-  align-items: center;
-  aspect-ratio: 1;
-  background: var(--color-surface-muted);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  color: inherit;
-  cursor: pointer;
-  display: flex;
-  justify-content: center;
-  text-align: center;
-}
-
-.plan-calendar__cell.is-period {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-}
-
-.plan-calendar__cell.is-workout {
-  background: var(--color-brand-soft);
-  border-color: var(--color-brand);
-}
-
-.plan-calendar__cell.is-selected {
-  box-shadow: 0 0 0 2px var(--color-brand);
-}
-
-.plan-calendar__cell.is-outside {
-  opacity: .35;
-}
-
-.plan-calendar__cell.is-past {
-  visibility: hidden;
-}
-
-.plan-status-card,
-.plan-page--loading {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.plan-status-card {
-  justify-items: start;
-  max-width: 36rem;
-  padding: var(--space-6);
-}
-
-.plan-status-card h1,
-.plan-status-card p {
-  margin: 0;
-}
-
-.plan-status-card p {
-  color: var(--color-text-secondary);
-}
-
-.plan-status-card__icon {
-  align-items: center;
-  background: var(--color-energy-soft);
-  border-radius: var(--radius-inset);
-  display: flex;
-  height: 3.2rem;
-  justify-content: center;
-  width: 3.2rem;
-}
-
-.plan-status-card__icon.is-warning {
-  background: color-mix(in srgb, var(--color-danger) 16%, var(--color-surface));
-  color: var(--color-danger);
-}
-
-.plan-status-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.plan-skeleton-tabs,
-.plan-skeleton-day,
-.plan-skeleton-card {
-  background: var(--color-surface-muted);
-  border-radius: var(--radius-inset);
-  position: relative;
-  overflow: hidden;
-}
-
-.plan-skeleton-tabs,
-.plan-skeleton-day,
-.plan-skeleton-card::after {
-  animation: plan-shimmer 1.5s ease-in-out infinite;
-}
-
-.plan-skeleton-tabs {
-  height: 3.15rem;
-}
-
-.plan-skeleton-grid {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-}
-
-.plan-skeleton-card {
-  min-height: 8.5rem;
-}
-
-.plan-skeleton-card--wide {
-  min-height: 10rem;
-}
-
-.plan-skeleton-note {
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-}
-
-@keyframes plan-shimmer {
-  0% { filter: brightness(1); }
-  50% { filter: brightness(1.08); }
-  100% { filter: brightness(1); }
-}
+/* Plan: a week of strokes to choose from, then that day as ruled lists. */
+.plan-page { --gap-section: var(--space-8); }
+.plan-page > .inline-notice { margin-bottom: var(--space-5); }
+.plan-view-switch { margin-bottom: var(--space-8); max-width: 100%; }
+.plan-stack { display: grid; gap: var(--space-10); min-width: 0; }
+.plan-page .motion-panel > .inline-notice { margin-top: var(--space-4); }
+
+.plan-day-picker { display: grid; gap: var(--space-4); }
+.plan-week-toolbar { align-items: center; display: flex; gap: var(--space-2); }
+.plan-day-picker__month { flex: 1; font-size: var(--text-headline); margin: 0; }
+.plan-day-picker__chosen { color: var(--color-text-secondary); display: flex; font-size: var(--text-footnote); gap: var(--space-2); margin: 0; }
+.plan-day-picker__chosen strong { color: var(--color-text); font-weight: var(--weight-regular); }
+.plan-week-viewport { overflow: hidden; }
+.plan-week-stage.is-next { animation: plan-week-forward var(--motion-emphasis) var(--motion-ease-out); }
+.plan-week-stage.is-previous { animation: plan-week-back var(--motion-emphasis) var(--motion-ease-out); }
+[dir="rtl"] .plan-week-stage.is-next { animation-name: plan-week-back; }
+[dir="rtl"] .plan-week-stage.is-previous { animation-name: plan-week-forward; }
+@keyframes plan-week-forward { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes plan-week-back { from { opacity: 0; transform: translateX(-1.5rem); } }
+
+.plan-week { border-block: 1px solid var(--color-border); display: grid; }
+.plan-week__day { align-content: start; background: transparent; border: 0; border-radius: var(--radius-control); color: var(--color-text-secondary); cursor: pointer; display: grid; gap: var(--space-1); grid-template-rows: auto auto 2.75rem auto; justify-items: center; min-height: 9rem; min-width: 0; padding: var(--space-4) 0 var(--space-3); text-align: center; transition: background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out); }
+.plan-week__day:hover { color: var(--color-text); }
+.plan-week__name { font-size: var(--text-caption); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.plan-week__date { font-size: var(--text-title2); font-weight: var(--weight-light); line-height: 1.3; }
+.plan-week__day > i { align-self: end; background: currentColor; border-radius: var(--radius-pill); height: 1.25rem; opacity: .35; width: .1875rem; }
+.plan-week__day.is-workout > i { height: 2.25rem; }
+.plan-week__day > small { font-size: var(--text-caption); line-height: 1.5; }
+.plan-week__day.is-active { color: var(--color-text); }
+.plan-week__day.is-active .plan-week__date { font-weight: var(--weight-medium); }
+.plan-week__day.is-active > i { background: var(--color-brand); opacity: 1; }
+
+.plan-overview-grid { display: grid; gap: var(--space-10) var(--space-16); grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+.plan-day-training, .plan-next-cycle { align-content: start; display: grid; gap: var(--space-2); justify-items: start; }
+.plan-day-training h2, .plan-next-cycle h2 { font-size: var(--text-heading); font-weight: var(--weight-medium); margin: 0; }
+.plan-day-training p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
+.plan-day-training > button, .plan-next-cycle > a { margin-top: var(--space-4); }
+.plan-day-meals ul { list-style: none; margin: 0; padding: 0; }
+.plan-day-meals li { align-items: baseline; border-bottom: 1px solid var(--color-border); display: grid; gap: var(--space-4); grid-template-columns: 3rem minmax(0, 1fr); padding-block: var(--space-4); }
+.plan-day-meals li:first-child { border-top: 1px solid var(--color-border); }
+.plan-day-meals bdi, .plan-day-meals small { color: var(--color-text-secondary); font-size: var(--text-footnote); }
+.plan-day-meals span { display: grid; gap: var(--space-0_5); min-width: 0; }
+.plan-day-meals strong { font-weight: var(--weight-regular); line-height: 1.6; }
+
+.plan-meal-list { display: grid; }
+.plan-meal-row { border-top: 1px solid var(--color-border); display: grid; gap: var(--space-3) var(--space-8); grid-template-columns: 7rem minmax(0, 1fr); padding-block: var(--space-5); }
+.plan-meal-row__time { display: grid; gap: var(--space-1); align-content: start; padding-top: var(--space-2); }
+.plan-meal-row__time strong { font-size: var(--text-title3); font-weight: var(--weight-light); line-height: 1.3; }
+.plan-meal-row__time small { color: var(--color-text-secondary); font-size: var(--text-footnote); }
+.plan-meal-row__body, .plan-meal-row__options { display: grid; min-width: 0; }
+.plan-meal-option { align-items: center; display: flex; gap: var(--space-2); }
+.plan-meal-option__select { align-items: center; background: transparent; border: 0; border-radius: var(--radius-control); color: var(--color-text-secondary); cursor: pointer; display: grid; flex: 1; gap: 0 var(--space-3); grid-template-columns: .1875rem minmax(0, 1fr) auto; min-height: 3rem; min-width: 0; padding: var(--space-2) 0; text-align: start; transition: color var(--motion-fast) var(--motion-ease-out); }
+.plan-meal-option__select::before { background: currentColor; border-radius: var(--radius-pill); content: ""; height: 1rem; opacity: .3; }
+.plan-meal-option__select:hover:not(:disabled) { color: var(--color-text); }
+.plan-meal-option__select:disabled { cursor: default; }
+.plan-meal-option__select strong { font-weight: var(--weight-regular); line-height: 1.6; }
+.plan-meal-option__select small { color: var(--color-text-secondary); font-size: var(--text-footnote); }
+.plan-meal-option.is-selected .plan-meal-option__select { color: var(--color-text); }
+.plan-meal-option.is-selected .plan-meal-option__select::before { background: var(--color-brand); height: 1.5rem; opacity: 1; }
+.plan-meal-option__details { align-items: center; background: transparent; border: 0; border-radius: var(--radius-pill); color: var(--color-text-secondary); cursor: pointer; display: inline-flex; flex: none; height: 2.75rem; justify-content: center; padding: 0; width: 2.75rem; }
+.plan-meal-option__details:hover { color: var(--color-text); }
+.plan-meal-row__actions { align-items: center; color: var(--color-text-secondary); display: flex; font-size: var(--text-footnote); gap: var(--space-3); margin-top: var(--space-3); }
+
+.workout-detail-card { display: grid; gap: var(--space-6); }
+.plan-training-title { display: grid; gap: var(--space-1); }
+.plan-training-title h2 { font-size: var(--text-title2); margin: 0; }
+.plan-training-title p { line-height: 1.7; margin: 0; }
+.plan-exercises { counter-reset: exercise; list-style: none; margin: 0; padding: 0; }
+.plan-exercises li { align-items: baseline; border-bottom: 1px solid var(--color-border); counter-increment: exercise; display: grid; gap: var(--space-1) var(--space-5); grid-template-columns: 1.25rem minmax(0, 1fr) auto; padding-block: var(--space-4); }
+.plan-exercises li::before { color: var(--color-text-muted); content: counter(exercise); font-size: var(--text-footnote); font-variant-numeric: tabular-nums; }
+[lang="fa"] .plan-exercises li::before { content: counter(exercise, persian); }
+.plan-exercises strong { font-weight: var(--weight-regular); line-height: 1.6; }
+.metric-run { color: var(--color-text-secondary); font-size: var(--text-footnote); font-variant-numeric: tabular-nums; }
+.plan-training-note { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; }
+.plan-page .workout-logger, .plan-page .workout-start-card { margin-top: var(--space-10); }
+
+/* Shopping: a list to walk through a shop with. Bought is crossed out. */
+.plan-grocery { align-items: start; display: grid; gap: var(--space-10) var(--space-16); grid-template-columns: minmax(0, 1fr) 17rem; }
+.plan-grocery__list { min-width: 0; }
+.plan-grocery-share { display: grid; gap: var(--space-4); justify-items: start; }
+.plan-grocery-share h2 { font-size: var(--text-headline); margin: 0 0 var(--space-2); }
+.plan-grocery-share p { color: var(--color-text-secondary); font-size: var(--text-footnote); line-height: 1.8; margin: 0; }
+.shopping-ledger__head { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); justify-content: space-between; margin-bottom: var(--space-4); }
+.shopping-ledger__head p { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; }
+.shopping-ledger__list, .shopping-grid ul { list-style: none; margin: 0; padding: 0; }
+.shopping-grid { display: grid; gap: var(--space-8); }
+.shopping-grid h3 { font-size: var(--text-headline); margin: 0 0 var(--space-2); }
+.plan-grocery__list li button { align-items: center; background: transparent; border: 0; border-bottom: 1px solid var(--color-border); color: var(--color-text); cursor: pointer; display: grid; gap: var(--space-4); grid-template-columns: 1.25rem minmax(0, 1fr) auto; min-height: 3.5rem; padding: var(--space-2) 0; text-align: start; width: 100%; }
+.plan-grocery__list li button:disabled { cursor: default; }
+.plan-grocery__list li strong { font-weight: var(--weight-regular); line-height: 1.6; }
+.plan-grocery__list li small { color: var(--color-text-secondary); font-size: var(--text-footnote); font-variant-numeric: tabular-nums; }
+.plan-check { align-items: center; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); display: inline-flex; height: 1.25rem; justify-content: center; transition: background-color var(--motion-fast) var(--motion-ease-out); width: 1.25rem; }
+.plan-grocery__list .is-checked .plan-check { background: var(--color-text); border-color: transparent; color: var(--color-background); }
+.plan-grocery__list .is-checked strong { color: var(--color-text-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.plan-status-card { background: transparent; display: grid; gap: var(--space-4); justify-items: start; margin: 12dvh auto 0; max-width: 32rem; padding: 0; }
+.plan-status-card h1 { font-size: var(--text-title); font-weight: var(--weight-medium); margin: 0; }
+.plan-status-card p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
+.plan-status-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.plan-skeleton-tabs, .plan-skeleton-card { background: var(--color-surface-raised); border-radius: var(--radius-card); }
+.plan-skeleton-tabs { border-radius: var(--radius-pill); height: 2.75rem; margin-bottom: var(--space-8); max-width: 24rem; }
+.plan-page--loading .plan-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.plan-skeleton-day { cursor: default; }
+.plan-skeleton-day::after { background: var(--color-surface-raised); border-radius: var(--radius-sm); content: ""; grid-row: 1 / 4; height: 5rem; width: 1.5rem; }
+.plan-skeleton-grid { display: grid; gap: var(--space-10); grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); margin-top: var(--space-10); }
+.plan-skeleton-card { height: 12rem; }
+.plan-skeleton-note { color: var(--color-text-secondary); font-size: var(--text-footnote); }
 
 @media (max-width: 52.49rem) {
-  .plan-overview-grid,
-  .plan-grocery,
-  .plan-skeleton-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .plan-week {
-    gap: var(--space-1_5);
-    padding-bottom: var(--space-0_5);
-  }
-
-  .plan-week__day {
-    min-width: 0;
-    padding: var(--space-2) var(--space-1);
-  }
-
-  .plan-week__day strong,
-  .plan-week__day small {
-    font-size: var(--text-caption);
-    line-height: 1.15;
-  }
-
-  .plan-heading-aside {
-    justify-items: start;
-  }
+  .plan-overview-grid, .plan-grocery, .plan-skeleton-grid { grid-template-columns: minmax(0, 1fr); }
+  .plan-meal-row { grid-template-columns: minmax(0, 1fr); }
+  .plan-meal-row__time { align-items: baseline; display: flex; gap: var(--space-3); padding-top: 0; }
 }
-
-/* One tab row preserves the relationship between the view and its content. */
-.plan-page > .page-heading { margin-bottom: 0; }
-
-.plan-page .plan-view-switch { margin-bottom: 0; max-width: 100%; }
-
 @media (max-width: 37.49rem) {
-  .plan-grocery-share {
-    align-items: stretch;
-    flex-direction: column;
-  }
-}
-.plan-week__day:disabled, .plan-calendar__cell:disabled { cursor: default; opacity: .45; }
-@media (max-width: 22.49rem) {
-  .plan-calendar { gap: var(--space-0_5); }
-  .plan-calendar__cell { min-width: 0; min-height: 2.75rem; padding-inline: 0; }
-}
-
-.shopping-ledger__head {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  justify-content: space-between;
-  width: 100%;
-}
-
-.shopping-ledger__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-
-.shopping-ledger__list li { border-top: 1px solid var(--color-border); }
-
-.shopping-ledger__list button {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  display: flex;
-  font: inherit;
-  gap: var(--space-3);
-  min-height: 3rem;
-  padding: var(--space-2) 0;
-  text-align: start;
-  width: 100%;
-}
-
-.shopping-ledger__list button:disabled { cursor: default; opacity: .7; }
-.shopping-ledger__list strong { flex: 1; font-size: var(--text-label); min-width: 0; }
-.shopping-ledger__list small { color: var(--color-text-muted); font-size: var(--text-footnote); white-space: nowrap; }
-.shopping-ledger__list li:not(.is-checked) small { color: var(--color-text); font-weight: var(--weight-semibold); }
-.shopping-ledger__list li.is-checked strong { color: var(--color-text-muted); }
-
-.shopping-ledger__list button > span.plan-check {
-  align-items: center;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex: none;
-  height: 1.15rem;
-  justify-content: center;
-  width: 1.15rem;
-}
-
-.shopping-ledger__list li.is-checked button > span.plan-check {
-  animation: plan-check-pop var(--motion-normal) cubic-bezier(.2, 1.35, .36, 1);
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-  color: var(--color-on-brand);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shopping-ledger__list li.is-checked button > span.plan-check { animation: none; }
+  .plan-exercises li { grid-template-columns: 1.25rem minmax(0, 1fr); }
+  .plan-exercises .metric-run { grid-column: 2; }
 }

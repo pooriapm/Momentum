@@ -113,7 +113,7 @@ export const PLAN_BUILD_STAGES: readonly PlanBuildStage[] = [
   {
     id: 'almost',
     title: {
-      fa: 'برنامهٔ اختصاصی‌ات تقریباً آماده است',
+      fa: 'برنامه‌ی اختصاصی‌ات تقریباً آماده است',
       en: 'Your plan is almost ready',
     },
     label: { fa: 'تقریباً آماده', en: 'Almost ready' },
