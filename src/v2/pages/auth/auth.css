@@ -17,6 +17,13 @@
 .auth-password-toggle:hover { color: var(--color-text); }
 .auth-legal-stack { display: grid; gap: var(--space-3); }
 .auth-legal-stack a { text-decoration: underline; text-underline-offset: .3em; }
+.auth-google { display: grid; gap: var(--space-3); width: 100%; }
+.auth-google p { margin: 0; }
+.auth-google__legal { color: var(--color-text-secondary); font-size: var(--text-footnote); line-height: 1.8; }
+.auth-google__legal a { text-decoration: underline; text-underline-offset: .3em; }
+.auth-google__or { align-items: center; color: var(--color-text-secondary); display: flex; font-size: var(--text-footnote); gap: var(--space-3); padding-block: var(--space-2); }
+.auth-google__or::before, .auth-google__or::after { background: var(--color-border); block-size: 1px; content: ""; flex: 1; }
+.auth-layout--single { grid-template-columns: minmax(0, 1fr); }
 .auth-switch { color: var(--color-text-secondary); font-size: var(--text-footnote); padding-block: var(--space-1); text-decoration: underline; text-decoration-color: var(--color-border-strong); text-underline-offset: .3em; }
 .auth-switch:hover { color: var(--color-text); }
 @media (max-width: 52.49rem) {

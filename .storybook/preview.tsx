@@ -4,7 +4,6 @@ import { sb } from 'storybook/test'
 import '../src/styles/app.css'
 import './preview.css'
 
-sb.mock(import('../src/v2/data/pricing.ts'), { spy: true })
 sb.mock(import('../src/v2/data/repository.ts'), { spy: true })
 sb.mock(import('../src/v2/onboarding/repository.ts'), { spy: true })
 sb.mock(import('../src/platform/pwa/network.ts'), { spy: true })

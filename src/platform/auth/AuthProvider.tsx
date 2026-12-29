@@ -8,13 +8,13 @@ import {
   useRef,
   useState,
 } from 'react'
+import { APP_CONFIG } from '../../config/app'
 import { loadLegalDocumentVersions } from '../../config/legal'
 import { runtimeConfig } from '../config/runtime'
 import { requireSupabase, supabase } from '../data/supabase'
 import { assertOnline } from '../pwa/network'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './auth-context'
 import { subscribeForeignSessionExpiry } from './session-sync'
-import { resolveSignupRegion } from './signup-region'
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient()
@@ -77,7 +77,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signUp = useCallback(async (email: string, password: string, locale: 'fa' | 'en') => {
     assertOnline()
     const client = requireSupabase()
-    const region = await resolveSignupRegion(locale)
     const versions = await loadLegalDocumentVersions()
     const { data, error } = await client.auth.signUp({
       email,
@@ -85,9 +84,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       options: {
         data: {
           locale: locale === 'fa' ? 'fa-IR' : 'en-US',
-          product_region: region.productRegion,
-          product_region_source: region.source,
-          ...(region.countryCode ? { country_code: region.countryCode } : {}),
+          country_code: APP_CONFIG.homeCountry,
           terms_version: versions.terms,
           privacy_version: versions.privacy,
           health_consent_version: versions.health,

@@ -7,6 +7,8 @@ import { updateUiState } from '../../lib/ui-state'
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources,
+    // boot-locale.js has already read the language from the address.
+    lng: document.documentElement.lang === 'fa' ? 'fa' : 'en',
     fallbackLng: 'en',
     supportedLngs: ['fa', 'en'],
     interpolation: { escapeValue: false },
@@ -24,8 +26,8 @@ export function DocumentLocale({ locale }: { locale: AppLocale }) {
     document.documentElement.lang = locale
     document.documentElement.dir = locale === 'fa' ? 'rtl' : 'ltr'
     document.title = locale === 'fa'
-      ? 'Momentum — برنامه‌ریزی ماهانه حرکت‌های ماندگار'
-      : 'Momentum — Monthly fitness and nutrition plans for lasting progress'
+      ? 'Momentum — هر روز منظم، هر ماه جلوتر'
+      : 'Momentum — Steady days, stronger months'
     document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute(
       'content',
       locale === 'fa'

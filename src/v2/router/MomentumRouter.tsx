@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Redirect, Route, Switch } from 'wouter'
 import { DocumentLocale } from '../../platform/i18n/I18nProvider'
 import { isAppLocale, type AppLocale } from '../../platform/i18n/catalog'
@@ -7,7 +7,6 @@ import { onboardingSections, type OnboardingStepKey } from '../onboarding/schema
 import { PageSkeleton } from '../ui/primitives'
 import { localizedPath } from './route-utils'
 import { hasStoredLocalePreference, loadUiState } from '../../lib/ui-state'
-import { loadPricingContext, suggestedLocaleFromContext } from '../data/pricing'
 import { RouteScrollManager } from './RouteScrollManager'
 
 const AppFrame = lazy(async () => ({ default: (await import('../components/AppFrame')).AppFrame }))
@@ -21,6 +20,7 @@ const AccountDataPage = lazy(async () => ({ default: (await import('../pages/app
 const AccountSettingsPage = lazy(async () => ({ default: (await import('../pages/app/AccountSettingsPage')).AccountSettingsPage }))
 const AdminPage = lazy(async () => ({ default: (await import('../pages/app/AdminPage')).AdminPage }))
 const AuthPage = lazy(async () => ({ default: (await import('../pages/auth/AuthPage')).AuthPage }))
+const GoogleReturnPage = lazy(async () => ({ default: (await import('../pages/auth/GoogleReturnPage')).GoogleReturnPage }))
 const OnboardingPage = lazy(async () => ({ default: (await import('../pages/onboarding/OnboardingPage')).OnboardingPage }))
 const OnboardingResumePage = lazy(async () => ({ default: (await import('../pages/onboarding/OnboardingResumePage')).OnboardingResumePage }))
 const LandingPage = lazy(async () => ({ default: (await import('../pages/public/LandingPage')).LandingPage }))
@@ -34,43 +34,9 @@ function withLocale(localeParam: string | undefined, render: (locale: AppLocale)
 }
 
 const appTabs: readonly AppTab[] = ['today', 'plan', 'progress', 'me']
-export const ROOT_LOCALE_LOOKUP_TIMEOUT_MS = 4_000
-
+/** The .ir site opens in Persian until someone picks a language. */
 export function RootLocaleRedirect() {
-  const storedLocale = loadUiState().locale
-  const [locale, setLocale] = useState<AppLocale | null>(
-    hasStoredLocalePreference() ? storedLocale : null,
-  )
-
-  useEffect(() => {
-    if (locale) return
-    let active = true
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => {
-      controller.abort()
-      if (active) setLocale(storedLocale)
-    }, ROOT_LOCALE_LOOKUP_TIMEOUT_MS)
-    void loadPricingContext(undefined, controller.signal)
-      .then((context) => {
-        if (active) {
-          window.clearTimeout(timeout)
-          setLocale(suggestedLocaleFromContext(context, storedLocale))
-        }
-      })
-      .catch(() => {
-        if (active) {
-          window.clearTimeout(timeout)
-          setLocale(storedLocale)
-        }
-      })
-    return () => {
-      active = false
-      window.clearTimeout(timeout)
-      controller.abort()
-    }
-  }, [locale, storedLocale])
-
-  return locale ? <Redirect replace to={`/${locale}`} /> : <PageSkeleton />
+  return <Redirect replace to={`/${hasStoredLocalePreference() ? loadUiState().locale : 'fa'}`} />
 }
 
 export function MomentumRouter() {
@@ -87,7 +53,7 @@ export function MomentumRouter() {
           const mode = params.mode === 'sign-up' || params.mode === 'recover' || params.mode === 'update-password' || params.mode === 'verify'
             ? params.mode
             : 'sign-in'
-          return <AccountBoundary><AuthPage key={mode} locale={locale} mode={mode} /></AccountBoundary>
+          return <AccountBoundary>{params.mode === 'google' ? <GoogleReturnPage locale={locale} /> : <AuthPage key={mode} locale={locale} mode={mode} />}</AccountBoundary>
         })}
       </Route>
       <Route path="/:locale/onboarding">

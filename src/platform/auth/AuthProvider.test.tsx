@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuth } from './auth-context'
 import { AuthProvider } from './AuthProvider'
-import { resolveSignupRegion } from './signup-region'
 import { requireSupabase } from '../data/supabase'
 
 vi.mock('../config/runtime', () => ({
@@ -19,10 +18,6 @@ vi.mock('../config/runtime', () => ({
 vi.mock('../pwa/network', () => ({
   assertOnline: vi.fn(),
   useOnlineStatus: vi.fn(() => true),
-}))
-
-vi.mock('./signup-region', () => ({
-  resolveSignupRegion: vi.fn(),
 }))
 
 vi.mock('../data/supabase', () => {
@@ -62,7 +57,6 @@ const authApi = requireSupabase().auth as unknown as {
   resetPasswordForEmail: ReturnType<typeof vi.fn>
   updateUser: ReturnType<typeof vi.fn>
 }
-const mockedResolveSignupRegion = vi.mocked(resolveSignupRegion)
 
 function Probe() {
   const auth = useAuth()
@@ -84,14 +78,9 @@ describe('AuthProvider signup payment route and resend', { timeout: 15_000 }, ()
     authApi.onAuthStateChange.mockReturnValue({
       data: { subscription: { unsubscribe: vi.fn() } },
     })
-    mockedResolveSignupRegion.mockResolvedValue({
-      countryCode: 'IR',
-      productRegion: 'ir',
-      source: 'ip_at_signup',
-    })
   })
 
-  it('stores suggested payment route and explicit language with legal versions', async () => {
+  it('stores Iran as the country and explicit language with legal versions', async () => {
     authApi.signUp.mockResolvedValue({ data: { session: null }, error: null })
     const client = new QueryClient()
     render(
@@ -111,8 +100,6 @@ describe('AuthProvider signup payment route and resend', { timeout: 15_000 }, ()
       options: {
         data: {
           locale: 'fa-IR',
-          product_region: 'ir',
-          product_region_source: 'ip_at_signup',
           country_code: 'IR',
           terms_version: '2026-08-01-alpha',
           privacy_version: '2026-08-01-alpha',

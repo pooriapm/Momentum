@@ -22,10 +22,10 @@ import type { AppLocale } from '../../../platform/i18n/catalog'
 import { useAuth } from '../../../platform/auth/auth-context'
 import { sanitizeLocalizedNumberInput } from '../../../lib/numbers/localized-number'
 import { localizedPath } from '../../router/route-utils'
-import { loadPricingContext } from '../../data/pricing'
 import { eventContext, trackProductEvent } from '../../analytics/events'
-import { giftCampaignFromUnknown, postOnboardingPath, reviewInventoryIds } from '../../entitlement'
+import { postOnboardingPath, reviewInventoryIds } from '../../entitlement'
 import { Checkbox, Input, NumberStepper, RequiredMark, Select, Textarea } from '../../ui/FormControls'
+import { APP_CONFIG } from '../../../config/app'
 import { CountryCombobox } from '../../ui/CountryCombobox'
 import { LocalizedDatePicker } from '../../ui/LocalizedDatePicker'
 import { formatLocalizedDate } from '../../ui/localized-date'
@@ -108,13 +108,6 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     enabled: Boolean(user),
   })
 
-  const geoQuery = useQuery({
-    queryKey: ['geo-context', 'onboarding-country'],
-    queryFn: () => loadPricingContext(),
-    enabled: Boolean(user),
-    staleTime: 30 * 60 * 1000,
-  })
-
   const legalQuery = useQuery({
     queryKey: ['legal-document-versions'],
     queryFn: loadLegalDocumentVersions,
@@ -130,11 +123,10 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
       ...valueEdits,
       country: Object.prototype.hasOwnProperty.call(valueEdits, 'country')
         ? valueEdits.country
-        : draftQuery.data?.values?.country || geoQuery.data?.country || '',
+        : draftQuery.data?.values?.country || APP_CONFIG.homeCountry,
     }),
-    [draftQuery.data?.values, geoQuery.data?.country, valueEdits],
+    [draftQuery.data?.values, valueEdits],
   )
-  const countrySuggested = Boolean(geoQuery.data?.country && !draftQuery.data?.values?.country && !valueEdits.country)
   const onboardingFlowId = values.onboardingFlowId || flowIdRef.current
   const healthOutcome = healthScreeningOutcome(values)
   const blockedReason = generationBlockedReason(values, locale)
@@ -414,11 +406,10 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
   const showContinue = section.key !== 'review' && !healthStopped
   const productRegion = values.country
     ? values.country === 'IR' ? 'ir' : 'intl'
-    : geoQuery.data?.suggested_product_region
-  const giftCampaign = giftCampaignFromUnknown(geoQuery.data?.gift_campaign?.status)
+    : undefined
   const reviewIds = reviewInventoryIds({
     automationBlocked: Boolean(blockedReason),
-    giftCampaign,
+    giftCampaign: 'unknown',
     membership: 'none',
     productRegion,
   })
@@ -471,7 +462,6 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
                     onChange={(value) => updateValue(field, value)}
                     placeholder={fieldPlaceholder(field.key, values.trainingLocation, t)}
                     required={isFieldRequired(field, values)}
-                    suggested={field.key === 'country' && countrySuggested}
                     value={values[field.key] ?? ''}
                   />
                 )}
@@ -834,7 +824,6 @@ function DynamicField({
   value,
   error,
   onChange,
-  suggested,
   locale,
   legalVersions,
   required,
@@ -844,7 +833,6 @@ function DynamicField({
   value: string
   error?: string
   onChange: (value: string) => void
-  suggested?: boolean
   locale: AppLocale
   legalVersions: LegalDocumentVersions
   required?: boolean
@@ -857,7 +845,7 @@ function DynamicField({
     return <LocalizedDatePicker error={error} label={t(field.labelKey)} locale={locale} onChange={onChange} purpose={field.key === 'birthDate' ? 'birth' : 'report'} required={required} value={value} />
   }
   if (field.optionSource === 'countries') {
-    return <CountryCombobox error={error} label={t(field.labelKey)} locale={locale} onChange={onChange} required={required} suggested={suggested} value={value} />
+    return <CountryCombobox error={error} label={t(field.labelKey)} locale={locale} onChange={onChange} required={required} value={value} />
   }
   if (field.kind === 'select') {
     const options = field.options?.map((option) => ({ value: option.value, label: t(option.labelKey) })) ?? []

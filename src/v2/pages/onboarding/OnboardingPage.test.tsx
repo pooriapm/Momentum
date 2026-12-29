@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../../../platform/auth/auth-context'
 import { I18nProvider } from '../../../platform/i18n/I18nProvider'
 import { useOnlineStatus } from '../../../platform/pwa/network'
-import { loadPricingContext } from '../../data/pricing'
 import {
   completeOnboarding,
   createStarterPlan,
@@ -24,10 +23,6 @@ import { OnboardingResumePage } from './OnboardingResumePage'
 vi.mock('../../../platform/pwa/network', () => ({
   useOnlineStatus: vi.fn(() => true),
   assertOnline: vi.fn(),
-}))
-
-vi.mock('../../data/pricing', () => ({
-  loadPricingContext: vi.fn(),
 }))
 
 vi.mock('../../onboarding/repository', () => ({
@@ -50,7 +45,6 @@ const createStarter = vi.mocked(createStarterPlan)
 const generate = vi.mocked(requestPlanGeneration)
 const discardReport = vi.mocked(discardBodyReport)
 const saveBodyMeasurements = vi.mocked(saveOnboardingBodyMeasurements)
-const pricing = vi.mocked(loadPricingContext)
 
 const user = {
   app_metadata: {},
@@ -143,19 +137,6 @@ describe('OnboardingPage inventory states', () => {
       status: 'complete',
     })
     vi.mocked(deleteOnboardingDraft).mockResolvedValue(undefined)
-    pricing.mockResolvedValue({
-      ai_service_available: true,
-      authoritative_for_checkout: false,
-      country: 'IR',
-      gift_campaign: { status: 'available' },
-      prices: [],
-      source: 'fallback',
-      suggested_cuisine_region: 'iran',
-      suggested_currency: 'IRR',
-      suggested_locale: 'fa-IR',
-      suggested_market: 'ir',
-      suggested_product_region: 'ir',
-    })
   })
 
   it('ONB-03 keeps adult gate, sex, and Iran on Basics in D11 order', async () => {
@@ -164,7 +145,7 @@ describe('OnboardingPage inventory states', () => {
     expect(screen.getByRole('progressbar', { name: 'Setup progress' })).toBeInTheDocument()
     expect(screen.getByLabelText('I confirm I am 18 or older')).toBeInTheDocument()
     expect(screen.getByLabelText(/sex used for physiological calculations/i)).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Country of use' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Country of use' })).toHaveValue('Iran')
   })
 
   it('ONB-04 names the under-18 boundary without leaving Basics', async () => {

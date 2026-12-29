@@ -165,10 +165,10 @@ function TypographyFoundations() {
               </div>
               <div className="mo-foundation-type-samples">
                 <p className="mo-foundation-type-fa" dir="rtl" lang="fa" style={style}>
-                  حرکت‌های کوچک، نتیجه‌های ماندگار
+                  هر روز منظم، هر ماه جلوتر
                 </p>
                 <p className="mo-foundation-type-en" dir="ltr" lang="en" style={style}>
-                  Small moves, lasting momentum
+                  Steady days, stronger months
                 </p>
               </div>
             </article>

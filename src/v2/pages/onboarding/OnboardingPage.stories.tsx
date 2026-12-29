@@ -8,7 +8,6 @@ import type { AppLocale } from '../../../platform/i18n/catalog'
 import { useOnlineStatus } from '../../../platform/pwa/network'
 import { QueryProvider } from '../../../platform/query/QueryProvider'
 import { loadAccountDashboard } from '../../data/repository'
-import { loadPricingContext, type PricingContext } from '../../data/pricing'
 import {
   completeOnboarding,
   deleteOnboardingDraft,
@@ -43,20 +42,6 @@ const mockAuth: AuthContextValue = {
   status: 'authenticated',
   updatePassword: async () => undefined,
   user: mockUser,
-}
-
-const pricingFixture: PricingContext = {
-  ai_service_available: true,
-  authoritative_for_checkout: false,
-  country: 'DE',
-  gift_campaign: { status: 'available' },
-  prices: [],
-  source: 'fallback',
-  suggested_cuisine_region: 'international',
-  suggested_currency: 'USD',
-  suggested_locale: 'en-US',
-  suggested_market: 'global',
-  suggested_product_region: 'intl',
 }
 
 const completeDraft: Record<string, string> = {
@@ -133,7 +118,6 @@ function resetStoryMocks() {
   mocked(discardBodyReport).mockReset()
   mocked(deleteOnboardingDraft).mockReset()
   mocked(completeOnboarding).mockReset()
-  mocked(loadPricingContext).mockReset()
   mocked(loadAccountDashboard).mockReset()
   mocked(useOnlineStatus).mockReset()
 }
@@ -150,7 +134,6 @@ function installStoryMocks(values: Record<string, string>) {
     goal_id: '513bc02f-9b72-42f7-b518-ab2542f4cb08',
     status: 'complete',
   })
-  mocked(loadPricingContext).mockResolvedValue({ ...pricingFixture, country: values.country || 'IR' })
   mocked(loadAccountDashboard).mockResolvedValue({
     aiPlanAccess: { reason: 'storybook-fixture', state: 'ready' },
     automationBlockReason: null,

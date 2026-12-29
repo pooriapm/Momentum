@@ -11,7 +11,6 @@ interface CountryComboboxProps {
   locale: AppLocale
   onChange: (value: string) => void
   required?: boolean
-  suggested?: boolean
   value: string
 }
 
@@ -19,7 +18,7 @@ function countryFlag(code: string) {
   return code.replace(/./g, (letter) => String.fromCodePoint(127397 + letter.charCodeAt(0)))
 }
 
-export function CountryCombobox({ defaultOpen = false, error, label, locale, onChange, required, suggested, value }: CountryComboboxProps) {
+export function CountryCombobox({ defaultOpen = false, error, label, locale, onChange, required, value }: CountryComboboxProps) {
   const id = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const activeOptionRef = useRef<HTMLButtonElement>(null)
@@ -116,7 +115,6 @@ export function CountryCombobox({ defaultOpen = false, error, label, locale, onC
         />
         <button aria-label={fa ? 'نمایش کشورها' : 'Show countries'} onClick={() => { setSearch(''); setActiveIndex(0); setOpen((current) => !current) }} type="button"><ChevronDown size={17} /></button>
       </div>
-      {suggested && value ? <span className="country-combobox__hint"><MapPin size={13} />{fa ? 'پیشنهاد اولیه براساس موقعیت تقریبی شبکه؛ قابل تغییر است.' : 'Suggested from approximate network location; you can change it.'}</span> : null}
       {open ? (
         <div className="glass-menu country-combobox__menu">
           <div aria-label={fa ? 'کشورها' : 'Countries'} className="glass-menu__scroller" id={`${id}-listbox`} role="listbox">

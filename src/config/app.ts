@@ -2,7 +2,9 @@ export const APP_CONFIG = {
   name: 'Momentum',
   wordmark: 'MOMENTUM',
   version: __APP_VERSION__,
-  tagline: 'برنامه ماهانه برای حرکت‌های ماندگار',
+  tagline: 'هر روز منظم، هر ماه جلوتر',
+  /** The .ir site serves Iran: accounts and onboarding start with it. */
+  homeCountry: 'IR',
   monthlyPlanDays: 30,
   locale: 'fa-IR',
   storageNamespace: 'momentum',

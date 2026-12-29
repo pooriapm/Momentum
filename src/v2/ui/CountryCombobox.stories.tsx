@@ -14,7 +14,6 @@ function CountryGallery({ locale }: { locale: 'fa' | 'en' }) {
         label={english ? 'Country of use' : 'کشور محل استفاده'}
         locale={locale}
         onChange={setCountry}
-        suggested
         value={country}
       />
       <CountryCombobox

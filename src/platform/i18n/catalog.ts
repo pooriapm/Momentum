@@ -10,7 +10,7 @@ export const resources = {
   fa: {
     translation: {
       common: {
-        brandTagline: 'برنامه‌های ماهانه برای حرکت‌های ماندگار',
+        brandTagline: 'هر روز منظم، هر ماه جلوتر',
         start: 'شروع کن',
         signIn: 'ورود',
         signUp: 'ساخت حساب',
@@ -105,6 +105,19 @@ export const resources = {
         resendSent: 'لینک تازه ارسال شد.',
         resendWait: 'ارسال دوباره تا {{seconds}} ثانیه دیگر',
         readDocument: 'مطالعه متن',
+        google: 'ادامه با گوگل',
+        orEmail: 'یا با ایمیل',
+        googleLegalBefore: 'با ادامه از گوگل،',
+        googleTerms: 'شرایط استفاده',
+        googleLegalAnd: 'و',
+        googlePrivacy: 'حریم خصوصی',
+        googleLegalAfter: 'را می‌پذیری.',
+        googleTitle: 'ورود با گوگل',
+        googleFinishing: 'چند لحظه صبر کن، داریم وارد حسابت می‌شویم.',
+        googleCancelled: 'ورود با گوگل را لغو کردی. دوباره امتحان کن یا با ایمیل وارد شو.',
+        googleFailed: 'ورود با گوگل کامل نشد. دوباره امتحان کن یا با ایمیل وارد شو.',
+        tooManyTries: 'تعداد تلاش‌ها زیاد بود. کمی بعد دوباره امتحان کن.',
+        backToSignIn: 'برگشت به ورود',
       },
       onboarding: {
         title: 'پرسش‌های شروع',
@@ -381,7 +394,7 @@ export const resources = {
   en: {
     translation: {
       common: {
-        brandTagline: 'Monthly fitness and nutrition plans for lasting momentum', start: 'Get started', signIn: 'Sign in', signUp: 'Create account', continue: 'Continue', back: 'Back', save: 'Save', loading: 'Getting things ready…', preview: 'View preview', learnMore: 'Learn more', comingSoon: 'Coming soon', cancel: 'Cancel', close: 'Close',
+        brandTagline: 'Steady days, stronger months', start: 'Get started', signIn: 'Sign in', signUp: 'Create account', continue: 'Continue', back: 'Back', save: 'Save', loading: 'Getting things ready…', preview: 'View preview', learnMore: 'Learn more', comingSoon: 'Coming soon', cancel: 'Cancel', close: 'Close',
       },
       nav: { today: 'Today', plan: 'Plan', monthlyPlan: 'Monthly plan', progress: 'Progress', me: 'Me', pricing: 'Pricing', safety: 'Safety' },
       landing: {
@@ -400,6 +413,19 @@ export const resources = {
         unverified: 'This email is not verified yet. Open the confirmation link or resend it.',
         emailTaken: 'This email already has an account. Sign in or reset your password.',
         recoverPassword: 'Reset password',
+        google: 'Continue with Google',
+        orEmail: 'or with email',
+        googleLegalBefore: 'By continuing with Google you accept the',
+        googleTerms: 'Terms',
+        googleLegalAnd: 'and',
+        googlePrivacy: 'Privacy Policy',
+        googleLegalAfter: '.',
+        googleTitle: 'Sign in with Google',
+        googleFinishing: 'One moment, we’re signing you in.',
+        googleCancelled: 'You cancelled the Google sign-in. Try again or use your email.',
+        googleFailed: 'The Google sign-in did not finish. Try again or use your email.',
+        tooManyTries: 'Too many tries. Wait a little and try again.',
+        backToSignIn: 'Back to sign in',
         invalidLink: 'This link is invalid or expired. Request a new one.',
         staleLink: 'This link no longer works. If you have several emails from us, open the newest one, or get a new link here.',
         sendingEmail: 'Sending your confirmation email. Give it a few seconds and keep this page open.',

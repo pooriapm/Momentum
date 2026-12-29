@@ -125,7 +125,6 @@ svg { flex-shrink: 0; }
 .country-combobox__control input::placeholder { color: var(--color-text-muted); }
 .country-combobox__control input:focus-visible, .country-combobox__control > button:focus-visible { box-shadow: none; outline: none; }
 .country-combobox__control > button { align-items: center; align-self: stretch; background: transparent; border: 0; color: var(--color-text-secondary); cursor: pointer; display: flex; justify-content: center; width: 2.75rem; }
-.country-combobox__hint { align-items: center; color: var(--color-text-muted); display: flex; font-size: var(--text-caption); gap: var(--space-1); line-height: 1.6; }
 .country-combobox__menu { bottom: calc(100% + .5rem); margin-top: 0; max-height: min(18rem, 45vh); top: auto; }
 .country-combobox__option { grid-template-columns: 1.5rem 1fr auto auto; }
 .country-combobox__option strong { font-weight: var(--weight-regular); }

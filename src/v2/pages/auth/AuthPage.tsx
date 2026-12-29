@@ -7,6 +7,8 @@ import { FALLBACK_LEGAL_DOCUMENT_VERSIONS, loadLegalDocumentVersions } from '../
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { useAuth } from '../../../platform/auth/auth-context'
 import { classifyAuthError } from '../../../platform/auth/auth-errors'
+import { googleSignInUrl } from '../../../platform/auth/google-sign-in'
+import { runtimeConfig } from '../../../platform/config/runtime'
 import { useOnlineStatus } from '../../../platform/pwa/network'
 import { PublicHeader } from '../../components/PublicChrome'
 import { localizedPath } from '../../router/route-utils'
@@ -43,6 +45,18 @@ function readLinkFailure() {
   return ['error', 'error_code'].some((key) => hash.has(key) || query.has(key))
 }
 
+/** Google's own mark, in its own colours. */
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" height="18" viewBox="0 0 48 48" width="18">
+      <path d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" fill="#EA4335" />
+      <path d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" fill="#4285F4" />
+      <path d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" fill="#FBBC05" />
+      <path d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" fill="#34A853" />
+    </svg>
+  )
+}
+
 export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' | 'sign-up' | 'recover' | 'update-password' | 'verify' }) {
   const { t } = useTranslation()
   const [, navigate] = useLocation()
@@ -56,6 +70,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -69,6 +84,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const isUpdatePassword = mode === 'update-password'
   const isVerify = mode === 'verify'
   const fa = locale === 'fa'
+  const offersGoogle = (mode === 'sign-in' || isSignUp) && isConfigured && Boolean(runtimeConfig.googleClientId)
   const verified = Boolean(user?.email_confirmed_at)
   const pendingEmail = user?.email ?? readPendingEmail()
   const resendEmail = isVerify ? pendingEmail || email.trim() : email.trim() || pendingEmail
@@ -157,6 +173,19 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     }
   }
 
+  async function handleGoogle() {
+    if (googleLoading || loading) return
+    setError('')
+    setMessage('')
+    setGoogleLoading(true)
+    try {
+      window.location.assign(await googleSignInUrl(locale))
+    } catch (cause) {
+      setError(classifyAuthError(cause) === 'offline' ? t('auth.offline') : t('auth.googleFailed'))
+      setGoogleLoading(false)
+    }
+  }
+
   async function handleResend() {
     if (!resendEmail || cooldown > 0 || loading || !online || !isConfigured) return
     setError('')
@@ -218,6 +247,15 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
           <p className="auth-lead">{lead}</p>
           {!isConfigured ? <Notice live={false} tone="warning">{t('auth.cloudMissing')}</Notice> : null}
           {!online ? <Notice tone="warning">{t('auth.offline')}</Notice> : null}
+          {offersGoogle ? (
+            <div className="auth-google">
+              <Button block icon={<GoogleMark />} loading={googleLoading} onClick={() => void handleGoogle()} type="button" variant="secondary">{t('auth.google')}</Button>
+              <p className="auth-google__legal">
+                {t('auth.googleLegalBefore')} <Link href={localizedPath(locale, '/terms')} target="_blank">{t('auth.googleTerms')}</Link> {t('auth.googleLegalAnd')} <Link href={localizedPath(locale, '/privacy')} target="_blank">{t('auth.googlePrivacy')}</Link>{fa ? ' ' : ''}{t('auth.googleLegalAfter')}
+              </p>
+              <p className="auth-google__or"><span>{t('auth.orEmail')}</span></p>
+            </div>
+          ) : null}
           {isVerify ? (
             <div className="auth-verification-state">
               {deadLink ? <Notice tone="error">{t('auth.staleLink')}</Notice> : <p>{verified ? t('auth.verifyComplete') : t('auth.verifyWaiting')}</p>}
