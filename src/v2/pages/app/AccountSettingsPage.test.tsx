@@ -10,12 +10,12 @@ vi.mock('../../../platform/pwa/network', () => ({
   assertOnline: vi.fn(),
 }))
 
-function renderSettings() {
+function renderSettings(locale: 'en' | 'fa' = 'en') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
     <I18nProvider>
       <QueryClientProvider client={client}>
-        <AccountSettingsPage locale="en" preview />
+        <AccountSettingsPage locale={locale} preview />
       </QueryClientProvider>
     </I18nProvider>,
   )
@@ -55,5 +55,13 @@ describe('AccountSettingsPage inventory states', () => {
     expect(screen.getByRole('switch', { name: /help improve activation and adherence/i })).not.toBeChecked()
     expect(screen.getByText(/never raw health values, free text, email, or account identifiers/i)).toBeInTheDocument()
     expect(screen.getByText(/required operational and security records remain independent/i)).toBeInTheDocument()
+  })
+
+  it('shows a Persian sample in Persian, with the week starting on Saturday', async () => {
+    await i18n.changeLanguage('fa')
+    renderSettings('fa')
+    expect(screen.getByDisplayValue('برنج، مرغ')).toBeInTheDocument()
+    const days = screen.getAllByText(/^(شنبه|یکشنبه)$/, { selector: 'strong' })
+    expect(days.map((day) => day.textContent)).toEqual(['شنبه', 'یکشنبه'])
   })
 })

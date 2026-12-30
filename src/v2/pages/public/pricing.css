@@ -1,12 +1,12 @@
 .pricing-page main { margin-inline: auto; max-width: 72rem; padding: clamp(var(--space-10), 9vh, var(--space-20)) var(--layout-gutter) var(--space-20); }
-.pricing-hero { display: grid; gap: var(--space-5); margin-bottom: var(--space-12); }
+.pricing-hero { display: grid; gap: var(--space-5); justify-items: center; text-align: center; margin-bottom: var(--space-12); }
 .pricing-hero h1 { font-size: var(--text-hero); font-weight: var(--weight-medium); letter-spacing: var(--tracking-display); line-height: 1.25; margin: 0; max-width: 46rem; }
 .pricing-hero p { color: var(--color-text-secondary); font-size: var(--text-lead); line-height: 1.8; margin: 0; max-width: 38rem; }
-.pricing-offers { display: grid; gap: var(--space-12) var(--space-16); grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); margin-top: var(--space-12); }
-.pricing-offer { align-content: start; display: grid; gap: var(--space-4); justify-items: start; }
+.pricing-offers { display: grid; gap: var(--space-12); margin: var(--space-12) auto 0; max-width: 44rem; }
+.pricing-offer { align-content: start; display: grid; gap: var(--space-4); justify-items: center; text-align: center; }
+.pricing-offer--soon { border-top: 1px solid var(--color-border); padding-top: var(--space-10); }
 .pricing-offer h2 { font-size: var(--text-title); font-weight: var(--weight-medium); margin: 0; }
 .pricing-offer--soon h2 { color: var(--color-text-secondary); font-size: var(--text-heading); }
 .pricing-offer p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; max-width: 38rem; }
 .pricing-offer ul { list-style: none; margin: var(--space-2) 0; padding: 0; width: 100%; }
 .pricing-offer li { border-top: 1px solid var(--color-border); line-height: 1.7; padding-block: var(--space-4); }
-@media (max-width: 52.49rem) { .pricing-offers { grid-template-columns: minmax(0, 1fr); } }

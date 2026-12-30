@@ -131,8 +131,16 @@ function clampPreferredOptionCount(raw: string | undefined) {
   return String(Math.min(max, Math.max(min, Math.round(n))))
 }
 
+/** Written lists the server splits into items on Latin commas and new lines. */
+const LIST_FIELDS = [
+  'favoriteFoods', 'dislikedFoods', 'cookingConstraints', 'equipment',
+  'restaurantPreferences', 'groceryPreferences', 'medications', 'supplements',
+] as const
+
 export function prepareCompletionValues(values: Record<string, string>) {
   const next = { ...values }
+  // On a Persian keyboard a list is written with ، and ؛, which the server would keep as one long item.
+  for (const key of LIST_FIELDS) if (next[key]) next[key] = next[key].replace(/\s*[،؛]\s*/g, ', ')
   if (next.goalType === 'maintenance') delete next.targetWeightKg
   if (next.goalType && next.goalType !== 'maintenance' && !next.targetWeightKg?.trim()) {
     next.targetWeightKg = next.weightKg

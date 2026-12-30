@@ -86,6 +86,12 @@ describe('D11 onboarding schema', () => {
     expect(field('training', 'trainingDays')).toMatchObject({ min: 0, max: 7, stepper: true })
   })
 
+  it('splits lists written with Persian commas, and leaves sentences alone', () => {
+    const done = prepareCompletionValues({ favoriteFoods: 'برنج، مرغ ؛ماست', workSchedule: 'شنبه تا چهارشنبه، ۹ تا ۱۷' })
+    expect(done.favoriteFoods).toBe('برنج, مرغ, ماست')
+    expect(done.workSchedule).toBe('شنبه تا چهارشنبه، ۹ تا ۱۷')
+  })
+
   it('keeps target weight optional and hidden during maintenance', () => {
     expect(isFieldVisible(field('goal', 'targetWeightKg'), {})).toBe(false)
     expect(isFieldVisible(field('goal', 'targetWeightKg'), { goalType: 'maintenance' })).toBe(false)

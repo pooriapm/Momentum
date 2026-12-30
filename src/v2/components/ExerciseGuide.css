@@ -1,6 +1,7 @@
 .exercise-guide { color: var(--color-text); display: grid; font-size: var(--text-label); gap: var(--space-5); line-height: 1.8; padding-block: var(--space-3); width: 100%; }
 .exercise-guide--loading { color: var(--color-text-secondary); }
-.exercise-guide__video { aspect-ratio: 1; background: var(--color-stage); border-radius: var(--radius-card); display: block; justify-self: center; max-width: 24rem; object-fit: cover; width: 100%; }
+.exercise-guide__video { aspect-ratio: 1; background: var(--color-stage); border-radius: var(--radius-card); display: block; filter: brightness(.72); justify-self: center; max-width: 24rem; object-fit: cover; width: 100%; }
+:root[data-theme="light"] .exercise-guide__video { filter: none; }
 .exercise-guide__body { align-content: start; display: grid; gap: var(--space-3); min-width: 0; }
 .exercise-guide__meta { color: var(--color-text-secondary); margin: 0; }
 .exercise-guide__meta strong, .exercise-guide__tip strong { font-weight: var(--weight-regular); }

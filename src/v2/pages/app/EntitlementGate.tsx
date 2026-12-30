@@ -20,7 +20,7 @@ export function EntitlementGate({ locale, snapshot }: { locale: AppLocale; snaps
     : id === 'LIFE-10' ? t('entitlement.recover') : t('entitlement.startMembership')
 
   return (
-    <main className="entitlement-gate screen-enter" data-inventory={id}>
+    <div className="entitlement-gate screen-enter" data-inventory={id}>
       <div className="entitlement-gate__body">
         <h1>{copy.title}</h1>
         <p>{copy.body}</p>
@@ -32,7 +32,7 @@ export function EntitlementGate({ locale, snapshot }: { locale: AppLocale; snaps
           <Link className="orbit-button orbit-button--secondary" href={pricingHref}>{t('entitlement.viewPricing')}</Link>
         </div>
       </div>
-    </main>
+    </div>
   )
 }
 

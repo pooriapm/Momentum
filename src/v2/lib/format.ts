@@ -41,3 +41,19 @@ export function formatEnergy(kcal: number, locale: AppLocale) {
 export function formatGrams(grams: number, locale: AppLocale) {
   return `${formatNumber(Math.round(grams), locale)} ${locale === 'fa' ? 'گرم' : 'g'}`
 }
+
+const UNIT_LABELS: Record<string, { fa: string; en: string }> = {
+  g: { fa: 'گرم', en: 'g' },
+  ml: { fa: 'میلی‌لیتر', en: 'ml' },
+  piece: { fa: 'عدد', en: 'pcs' },
+  tbsp: { fa: 'قاشق غذاخوری', en: 'tbsp' },
+  tsp: { fa: 'قاشق چای‌خوری', en: 'tsp' },
+  cup: { fa: 'پیمانه', en: 'cup' },
+  slice: { fa: 'برش', en: 'slices' },
+  serving: { fa: 'سهم', en: 'servings' },
+}
+
+/** A cooking unit in the reader's language: گرم, g. */
+export function unitLabel(unit: string, locale: AppLocale) {
+  return UNIT_LABELS[unit]?.[locale] ?? unit
+}

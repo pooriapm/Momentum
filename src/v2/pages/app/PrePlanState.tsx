@@ -13,7 +13,7 @@ export function PrePlanState({ account, locale }: { account: AccountDashboardVie
 
   if (blocked || account.onboardingStatus !== 'complete') {
     return (
-      <main className="pre-plan-state screen-enter">
+      <div className="pre-plan-state screen-enter">
         {blocked ? <span className="pre-plan-state__icon"><ShieldAlert size={18} /></span> : <MonthLine day={1} label="" />}
         <h1>{blocked ? (fa ? 'مسیر امن‌تر برای تو' : 'A safer path for you') : (fa ? 'اول شناختت را کامل کنیم' : 'Let’s finish your setup')}</h1>
           <p>{blocked
@@ -21,12 +21,12 @@ export function PrePlanState({ account, locale }: { account: AccountDashboardVie
             : (fa ? 'اطلاعات لازم هنوز کامل نشده است.' : 'Required profile information is not complete yet.')}</p>
         {blocked ? null : <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/onboarding')}>{fa ? 'ادامه‌ی راه‌اندازی' : 'Continue setup'}</Link>}
         <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/today?preview=1')}>{fa ? 'دیدن نمونه' : 'View preview'}</Link>
-      </main>
+      </div>
     )
   }
 
   return (
-    <main className="app-page plan-paths screen-enter">
+    <div className="app-page plan-paths screen-enter">
       <header>
         <h1>{fa ? 'برنامه‌ی این ماه را بساز' : 'Build this month’s plan'}</h1>
         <p>{fa ? 'پاسخ‌هایت ذخیره شد و هدف روزانه‌ات حساب شده است. همه‌چیز رایگان است.' : 'Your answers are saved and your daily targets are worked out. Everything is free.'}</p>
@@ -48,6 +48,6 @@ export function PrePlanState({ account, locale }: { account: AccountDashboardVie
         <h2>{fa ? 'Momentum برایت می‌سازد' : 'Momentum builds it for you'} <small>{fa ? 'به زودی' : 'Coming soon'}</small></h2>
         <p>{fa ? 'بدون کپی و فایل؛ برنامه با یک دکمه ساخته می‌شود. هنوز آماده نیست.' : 'No copying and no files, just one button. It is not ready yet.'}</p>
       </section>
-    </main>
+    </div>
   )
 }

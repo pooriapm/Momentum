@@ -16,6 +16,7 @@ export function RouteScrollManager({ path: explicitPath }: { path?: string } = {
     let cancelWorkspace: () => void = () => undefined
     let watcherFrame = 0
     let stopped = false
+    let settled = false
 
     const followActiveWorkspace = () => {
       if (stopped) return
@@ -30,13 +31,14 @@ export function RouteScrollManager({ path: explicitPath }: { path?: string } = {
           ? animateScrollToTop(workspace, { reducedMotion: true })
           : () => undefined
       }
+      // On a slow connection the page's code can take seconds. Keep waiting while its workspace is hidden.
+      if (settled && (workspace || !candidate)) return
       watcherFrame = window.requestAnimationFrame(followActiveWorkspace)
     }
 
     followActiveWorkspace()
     const stopWatcher = window.setTimeout(() => {
-      stopped = true
-      window.cancelAnimationFrame(watcherFrame)
+      settled = true
     }, 750)
 
     return () => {

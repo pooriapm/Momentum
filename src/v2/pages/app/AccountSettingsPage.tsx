@@ -57,18 +57,19 @@ const weekdays = [
   { value: 6, fa: "شنبه", en: "Saturday" },
 ] as const;
 
-const previewSettings: AccountSettings = {
+/** The sample account: an Iranian one in Persian, an American one in English. */
+const previewSettings = (fa: boolean): AccountSettings => ({
   profile: {
-    display_name: "Ava",
+    display_name: fa ? "آوا" : "Ava",
     date_of_birth: "1992-04-12",
     sex: "prefer_not_to_say",
     height_cm: 170,
-    locale: "en-US",
+    locale: fa ? "fa-IR" : "en-US",
     timezone: "Asia/Tehran",
     unit_system: "auto",
-    product_region: "intl",
-    country_code: "US",
-    pricing_market: "global",
+    product_region: fa ? "ir" : "intl",
+    country_code: fa ? "IR" : "US",
+    pricing_market: fa ? "ir" : "global",
     health_data_consent_at: new Date().toISOString(),
     health_consent_version: "preview-health-v1",
     analytics_consent_at: null,
@@ -85,11 +86,11 @@ const previewSettings: AccountSettings = {
   },
   dietary: {
     dietary_pattern: "omnivore",
-    favorite_foods: ["rice", "chicken"],
+    favorite_foods: fa ? ["برنج", "مرغ"] : ["rice", "chicken"],
     allergies: [],
-    available_equipment: ["dumbbells"],
-    work_schedule: "Weekdays 9–5",
-    cuisine_region: "international",
+    available_equipment: fa ? ["دمبل"] : ["dumbbells"],
+    work_schedule: fa ? "شنبه تا چهارشنبه، ۹ تا ۱۷" : "Weekdays 9–5",
+    cuisine_region: fa ? "iran" : "international",
   },
   schedule: [
     {
@@ -99,16 +100,20 @@ const previewSettings: AccountSettings = {
       duration_minutes: 60,
     },
   ],
-};
+});
 
-function listText(values: string[]) {
-  return values.join(", ");
+/** A version code reads left to right, also inside a Persian sentence. */
+function isolate(code: string | null | undefined) {
+  return `\u2066${code ?? "—"}\u2069`;
+}
+function listText(values: string[], fa: boolean) {
+  return values.join(fa ? "، " : ", ");
 }
 function parseList(value: string) {
   return [
     ...new Set(
       value
-        .split(/[,;\n]+/)
+        .split(/[,،;؛\n]+/)
         .map((item) => item.trim())
         .filter(Boolean),
     ),
@@ -162,19 +167,20 @@ export function AccountSettingsPage({
     queryFn: loadAccountSettings,
     enabled: !preview,
   });
-  const settings = preview ? previewSettings : query.data;
+  const [sample] = useState(() => previewSettings(fa));
+  const settings = preview ? sample : query.data;
   const [form, setForm] = useState<AccountSettingsUpdate | null>(
-    preview ? initialForm(previewSettings) : null,
+    preview ? initialForm(sample) : null,
   );
   const [favoriteFoods, setFavoriteFoods] = useState<string | null>(
-    preview ? listText(previewSettings.dietary?.favorite_foods ?? []) : null,
+    preview ? listText(sample.dietary?.favorite_foods ?? [], fa) : null,
   );
   const [allergies, setAllergies] = useState<string | null>(
     preview ? "" : null,
   );
   const [equipment, setEquipment] = useState<string | null>(
     preview
-      ? listText(previewSettings.dietary?.available_equipment ?? [])
+      ? listText(sample.dietary?.available_equipment ?? [], fa)
       : null,
   );
   const [saving, setSaving] = useState(false);
@@ -190,6 +196,7 @@ export function AccountSettingsPage({
     readMePreferences(locale),
   );
   const permission = notificationPermission();
+  const firstWeekday = prefs.weekStart === "saturday" ? 6 : prefs.weekStart === "monday" ? 1 : 0;
 
   if (!settings) {
     return (
@@ -219,11 +226,11 @@ export function AccountSettingsPage({
     ? roundMeasurement(kilogramsToPounds(activeForm.targetWeightKg))
     : activeForm.targetWeightKg;
   const favoriteFoodsValue =
-    favoriteFoods ?? listText(settings.dietary?.favorite_foods ?? []);
+    favoriteFoods ?? listText(settings.dietary?.favorite_foods ?? [], fa);
   const allergiesValue =
-    allergies ?? listText(settings.dietary?.allergies ?? []);
+    allergies ?? listText(settings.dietary?.allergies ?? [], fa);
   const equipmentValue =
-    equipment ?? listText(settings.dietary?.available_equipment ?? []);
+    equipment ?? listText(settings.dietary?.available_equipment ?? [], fa);
   const analyticsEnabled =
     analyticsOverride ?? Boolean(settings.profile.analytics_consent_at);
 
@@ -683,7 +690,7 @@ export function AccountSettingsPage({
         <ContentCard className="account-settings-section">
           <h2>{fa ? "برنامه تمرین" : "Training schedule"}</h2>
           <div className="schedule-editor">
-            {weekdays.map((day) => {
+            {[...weekdays.slice(firstWeekday), ...weekdays.slice(0, firstWeekday)].map((day) => {
               const item = activeForm.schedule.find(
                 (entry) => entry.weekday === day.value,
               );
@@ -959,15 +966,15 @@ export function AccountSettingsPage({
                     ? "رضایت فعال نیست و شخصی‌سازی خودکار متوقف است."
                     : "Consent is not active and automated personalization is stopped."
                   : fa
-                    ? `نسخه فعال: ${settings.profile.health_consent_version}`
-                    : `Active version: ${settings.profile.health_consent_version}`}
+                    ? `نسخه فعال: ${isolate(settings.profile.health_consent_version)}`
+                    : `Active version: ${isolate(settings.profile.health_consent_version)}`}
               </p>
               {settings.profile.terms_version ||
               settings.profile.privacy_version ? (
                 <p>
                   {fa
-                    ? `شرایط ${settings.profile.terms_version ?? "—"} · حریم خصوصی ${settings.profile.privacy_version ?? "—"}`
-                    : `Terms ${settings.profile.terms_version ?? "—"} · Privacy ${settings.profile.privacy_version ?? "—"}`}
+                    ? `شرایط ${isolate(settings.profile.terms_version)} · حریم خصوصی ${isolate(settings.profile.privacy_version)}`
+                    : `Terms ${isolate(settings.profile.terms_version)} · Privacy ${isolate(settings.profile.privacy_version)}`}
                 </p>
               ) : null}
             </span>

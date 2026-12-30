@@ -1,8 +1,11 @@
+.stage { --stage-frost: 9%; --stage-light: brightness(.6) contrast(1.12); }
+:root[data-theme="light"] .stage { --stage-frost: 34%; --stage-light: none; }
+
 .stage {
   --lg-fill: var(--color-on-stage);
   --lg-foreground: var(--color-on-stage);
   --lg-glass-dispersion: 0;
-  --lg-glass: color-mix(in srgb, white 34%, transparent);
+  --lg-glass: color-mix(in srgb, white var(--stage-frost), transparent);
   background: var(--color-stage);
   border-radius: var(--radius-panel);
   color: var(--color-on-stage);
@@ -18,20 +21,23 @@
 
 /* The studio's own wall and floor carry on past the square video. */
 .stage__scene {
-  background: linear-gradient(180deg, #bfb5a9 0%, #c4bbb0 45%, #d3cac0 100%);
+  background: linear-gradient(180deg, #24211d 0%, #2c2824 50%, #38332d 100%);
   inset: 0;
   overflow: hidden;
   position: absolute;
   z-index: -1;
 }
 
+/* By day the whole studio is lit. By night only the pool of light around the figure is, so the page stays dark. */
+:root[data-theme="light"] .stage__scene { background: linear-gradient(180deg, #bfb5a9 0%, #c4bbb0 45%, #d3cac0 100%); }
+
 .stage__video {
   aspect-ratio: 1;
   display: block;
   inset-block-start: 0;
   inset-inline-start: 50%;
-  mask-image: linear-gradient(90deg, transparent, #000 34% 70%, transparent), linear-gradient(180deg, #000 86%, transparent);
-  mask-composite: intersect;
+  filter: var(--stage-light);
+  mask-image: radial-gradient(closest-side, #000 34%, rgb(0 0 0 / .82) 54%, rgb(0 0 0 / .45) 74%, rgb(0 0 0 / .14) 90%, transparent);
   max-width: none;
   object-fit: cover;
   position: absolute;
@@ -41,8 +47,16 @@
 
 [dir="rtl"] .stage__video { transform: translateX(50%); }
 
+:root[data-theme="light"] .stage__video {
+  mask-composite: intersect;
+  mask-image: linear-gradient(90deg, transparent, #000 34% 70%, transparent), linear-gradient(180deg, #000 86%, transparent);
+}
+
+/* The next exercise waits, unseen, until it has a picture. */
+.stage__video.is-waiting { opacity: 0; }
+
 .stage__glass { border-radius: var(--radius-card); color: var(--color-on-stage); display: grid; gap: var(--space-4); padding: var(--space-5); }
-.stage .orbit-glass-button.orbit-glass-button--primary { color: #fff; }
+.stage .orbit-glass-button.orbit-glass-button--primary { color: var(--color-on-action); }
 
 @media (min-width: 52.5rem) {
   .stage { justify-content: center; min-height: 27rem; padding: var(--space-5); }

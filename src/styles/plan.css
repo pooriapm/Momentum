@@ -1,14 +1,14 @@
 /* Plan: a week of strokes to choose from, then that day as ruled lists. */
 .plan-page { --gap-section: var(--space-8); }
 .plan-page > .inline-notice { margin-bottom: var(--space-5); }
-.plan-view-switch { margin-bottom: var(--space-8); max-width: 100%; }
+.plan-view-switch.plan-view-switch { display: flex; margin-bottom: var(--space-8); max-width: 100%; }
 .plan-stack { display: grid; gap: var(--space-10); min-width: 0; }
 .plan-page .motion-panel > .inline-notice { margin-top: var(--space-4); }
 
 .plan-day-picker { display: grid; gap: var(--space-4); }
 .plan-week-toolbar { align-items: center; display: flex; gap: var(--space-2); }
-.plan-day-picker__month { flex: 1; font-size: var(--text-headline); margin: 0; }
-.plan-day-picker__chosen { color: var(--color-text-secondary); display: flex; font-size: var(--text-footnote); gap: var(--space-2); margin: 0; }
+.plan-day-picker__month { flex: 1; font-size: var(--text-headline); margin: 0; text-align: center; }
+.plan-day-picker__chosen { color: var(--color-text-secondary); display: flex; font-size: var(--text-footnote); gap: var(--space-2); margin: 0; justify-content: center; }
 .plan-day-picker__chosen strong { color: var(--color-text); font-weight: var(--weight-regular); }
 .plan-week-viewport { overflow: hidden; }
 .plan-week-stage.is-next { animation: plan-week-forward var(--motion-emphasis) var(--motion-ease-out); }
@@ -31,7 +31,7 @@
 .plan-week__day.is-active > i { background: var(--color-brand); opacity: 1; }
 
 .plan-overview-grid { display: grid; gap: var(--space-10) var(--space-16); grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-.plan-day-training, .plan-next-cycle { align-content: start; display: grid; gap: var(--space-2); justify-items: start; }
+.plan-day-training, .plan-next-cycle { align-content: center; display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
 .plan-day-training h2, .plan-next-cycle h2 { font-size: var(--text-heading); font-weight: var(--weight-medium); margin: 0; }
 .plan-day-training p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
 .plan-day-training > button, .plan-next-cycle > a { margin-top: var(--space-4); }
@@ -62,7 +62,7 @@
 .plan-meal-row__actions { align-items: center; color: var(--color-text-secondary); display: flex; font-size: var(--text-footnote); gap: var(--space-3); margin-top: var(--space-3); }
 
 .workout-detail-card { display: grid; gap: var(--space-6); }
-.plan-training-title { display: grid; gap: var(--space-1); }
+.plan-training-title { display: grid; gap: var(--space-1); justify-items: center; text-align: center; }
 .plan-training-title h2 { font-size: var(--text-title2); margin: 0; }
 .plan-training-title p { line-height: 1.7; margin: 0; }
 .plan-exercises { counter-reset: exercise; list-style: none; margin: 0; padding: 0; }
@@ -71,20 +71,20 @@
 [lang="fa"] .plan-exercises li::before { content: counter(exercise, persian); }
 .plan-exercises strong { font-weight: var(--weight-regular); line-height: 1.6; }
 .metric-run { color: var(--color-text-secondary); font-size: var(--text-footnote); font-variant-numeric: tabular-nums; }
-.plan-training-note { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; }
+.plan-training-note { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; text-align: center; }
 .plan-page .workout-logger, .plan-page .workout-start-card { margin-top: var(--space-10); }
 
 /* Shopping: a list to walk through a shop with. Bought is crossed out. */
 .plan-grocery { align-items: start; display: grid; gap: var(--space-10) var(--space-16); grid-template-columns: minmax(0, 1fr) 17rem; }
 .plan-grocery__list { min-width: 0; }
-.plan-grocery-share { display: grid; gap: var(--space-4); justify-items: start; }
+.plan-grocery-share { display: grid; gap: var(--space-4); justify-items: center; text-align: center; }
 .plan-grocery-share h2 { font-size: var(--text-headline); margin: 0 0 var(--space-2); }
 .plan-grocery-share p { color: var(--color-text-secondary); font-size: var(--text-footnote); line-height: 1.8; margin: 0; }
 .shopping-ledger__head { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); justify-content: space-between; margin-bottom: var(--space-4); }
 .shopping-ledger__head p { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; }
 .shopping-ledger__list, .shopping-grid ul { list-style: none; margin: 0; padding: 0; }
 .shopping-grid { display: grid; gap: var(--space-8); }
-.shopping-grid h3 { font-size: var(--text-headline); margin: 0 0 var(--space-2); }
+.shopping-grid h3 { font-size: var(--text-headline); margin: 0 0 var(--space-2); text-align: center; }
 .plan-grocery__list li button { align-items: center; background: transparent; border: 0; border-bottom: 1px solid var(--color-border); color: var(--color-text); cursor: pointer; display: grid; gap: var(--space-4); grid-template-columns: 1.25rem minmax(0, 1fr) auto; min-height: 3.5rem; padding: var(--space-2) 0; text-align: start; width: 100%; }
 .plan-grocery__list li button:disabled { cursor: default; }
 .plan-grocery__list li strong { font-weight: var(--weight-regular); line-height: 1.6; }
@@ -93,13 +93,13 @@
 .plan-grocery__list .is-checked .plan-check { background: var(--color-text); border-color: transparent; color: var(--color-background); }
 .plan-grocery__list .is-checked strong { color: var(--color-text-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
 
-.plan-status-card { background: transparent; display: grid; gap: var(--space-4); justify-items: start; margin: 12dvh auto 0; max-width: 32rem; padding: 0; }
+.plan-status-card { background: transparent; display: grid; gap: var(--space-4); justify-items: center; text-align: center; margin: 12dvh auto 0; max-width: 32rem; padding: 0; }
 .plan-status-card h1 { font-size: var(--text-title); font-weight: var(--weight-medium); margin: 0; }
 .plan-status-card p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
-.plan-status-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.plan-status-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; }
 
 .plan-skeleton-tabs, .plan-skeleton-card { background: var(--color-surface-raised); border-radius: var(--radius-card); }
-.plan-skeleton-tabs { border-radius: var(--radius-pill); height: 2.75rem; margin-bottom: var(--space-8); max-width: 24rem; }
+.plan-skeleton-tabs { border-radius: var(--radius-pill); height: 2.75rem; margin: 0 auto var(--space-8); max-width: 24rem; }
 .plan-page--loading .plan-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .plan-skeleton-day { cursor: default; }
 .plan-skeleton-day::after { background: var(--color-surface-raised); border-radius: var(--radius-sm); content: ""; grid-row: 1 / 4; height: 5rem; width: 1.5rem; }

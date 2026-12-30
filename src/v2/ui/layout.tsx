@@ -11,16 +11,18 @@ interface PageProps extends HTMLAttributes<HTMLElement> {
   busyLabel?: string
 }
 
+/** Rendered inside AppFrame, which provides the page's one `main`. */
 export function Page({ name, busyLabel, className = '', children, ...props }: PageProps) {
   return (
-    <main
+    <div
       aria-busy={busyLabel ? true : undefined}
       aria-label={busyLabel}
+      role={busyLabel ? 'status' : undefined}
       className={`app-page ${name}-page screen-enter ${className}`.trim()}
       {...props}
     >
       {children}
-    </main>
+    </div>
   )
 }
 

@@ -65,14 +65,15 @@ export function TodaySum({
   ]
 
   return (
-    <dl aria-label={fa ? 'امروز در یک نگاه' : 'Today at a glance'} className="today-sum" role="group">
-      {rows.map((row) => (
-        <div key={row.key}>
-          <dt>{row.label}</dt>
-          <dd>{row.value}</dd>
-          <Strokes items={row.strokes} size="sm" />
-        </div>
-      ))}
-    </dl>
+    <div aria-label={fa ? 'امروز در یک نگاه' : 'Today at a glance'} role="group">
+      <dl className="today-sum">
+        {rows.map((row) => (
+          <div key={row.key}>
+            <dt>{row.label}</dt>
+            <dd>{row.value}<Strokes items={row.strokes} size="sm" /></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

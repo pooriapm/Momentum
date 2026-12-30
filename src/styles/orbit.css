@@ -83,7 +83,7 @@ legend {
 .glass-menu :is(.glass-menu__item, [role="option"]):focus-visible { outline-offset: var(--focus-ring-inset-offset); }
 
 /* Glisse places the thumb at index × width ÷ count, so the control must be as wide as its segments. */
-.segmented-control { justify-self: start; max-width: 100%; width: fit-content; }
+.segmented-control { justify-self: center; margin-inline: auto; max-width: 100%; width: fit-content; }
 .segmented-control__label { align-items: center; display: inline-flex; gap: var(--space-1_5); }
 .segmented-control__label svg { height: 1em; width: 1em; }
 [dir="rtl"] .segmented-control button { line-height: 1; }

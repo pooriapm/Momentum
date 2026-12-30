@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import type { AppLocale } from '../../../platform/i18n/catalog'
-import { formatNumber } from '../../lib/format'
+import { formatNumber, unitLabel } from '../../lib/format'
 import {
   lastPurchaseFor,
   loadShoppingPurchases,
@@ -22,21 +22,6 @@ import { Notice } from '../../ui/feedback'
 import { SegmentedControl } from '../../ui/SegmentedControl'
 
 const SHOPPING_PURCHASES_QUERY = ['shopping-purchases'] as const
-
-const UNIT_LABELS: Record<string, { fa: string; en: string }> = {
-  g: { fa: 'گرم', en: 'g' },
-  ml: { fa: 'میلی‌لیتر', en: 'ml' },
-  piece: { fa: 'عدد', en: 'pcs' },
-  tbsp: { fa: 'قاشق غذاخوری', en: 'tbsp' },
-  tsp: { fa: 'قاشق چای‌خوری', en: 'tsp' },
-  cup: { fa: 'پیمانه', en: 'cup' },
-  slice: { fa: 'برش', en: 'slices' },
-  serving: { fa: 'سهم', en: 'servings' },
-}
-
-function unitLabel(unit: string, locale: AppLocale) {
-  return UNIT_LABELS[unit]?.[locale] ?? unit
-}
 
 function shortDate(iso: string, locale: AppLocale) {
   return new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : 'en', { month: 'short', day: 'numeric', timeZone: 'UTC' })

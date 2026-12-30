@@ -1,6 +1,7 @@
 /* Progress: the weight line first, then three numbers, then the weeks in strokes. */
 .progress-page > .inline-notice { margin-bottom: var(--space-5); }
-.progress-weight { align-items: end; display: grid; gap: var(--space-8) var(--space-16); grid-template-columns: auto minmax(0, 1fr); }
+.progress-weight { display: grid; gap: var(--space-8); }
+.progress-weight__figure { text-align: center; }
 .progress-weight h2 { color: var(--color-text-secondary); font-size: var(--text-body); font-weight: var(--weight-regular); margin: 0; }
 .progress-weight__figure p { color: var(--color-text-secondary); margin: 0; }
 .progress-weight__figure strong { color: var(--color-text); font-size: var(--text-numeral); font-weight: var(--weight-light); line-height: 1.1; }
@@ -14,23 +15,22 @@
 .weight-chart__empty { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
 
 .progress-facts { border-block: 1px solid var(--color-border); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--space-10) 0 0; padding-block: var(--space-6); }
-.progress-facts > div { display: grid; gap: var(--space-1); }
+.progress-facts > div { display: grid; gap: var(--space-1); justify-items: center; text-align: center; }
 .progress-facts dt { color: var(--color-text-secondary); font-size: var(--text-footnote); }
 .progress-facts dd { color: var(--color-text-secondary); font-size: var(--text-caption); margin: 0; }
 .progress-facts dt + dd { color: var(--color-text); font-size: var(--text-title2); font-weight: var(--weight-light); line-height: 1.4; }
 
-.progress-report { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); justify-content: space-between; margin-block: var(--space-6); }
-.progress-report > div { flex: 1 1 16rem; min-width: 0; }
+.progress-report { display: grid; gap: var(--space-4); justify-items: center; margin-block: var(--space-8); text-align: center; }
 .progress-report h2 { font-size: var(--text-headline); margin: 0; }
 .progress-report p { color: var(--color-text-secondary); line-height: 1.8; margin: var(--space-1) 0 0; }
-.progress-next-cycle { display: grid; gap: var(--space-4); justify-items: start; margin-block: var(--space-6); }
+.progress-next-cycle { display: grid; gap: var(--space-4); justify-items: center; text-align: center; margin-block: var(--space-6); }
 .progress-next-cycle h2 { font-size: var(--text-title3); margin: 0; }
 .progress-next-cycle p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
 .progress-next-cycle > .orbit-field { width: 100%; }
-.progress-next-cycle__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.progress-next-cycle__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; }
 
 .progress-weeks { margin-top: var(--space-16); }
-.progress-weeks .section-title-row { flex-wrap: wrap; margin-bottom: var(--space-5); }
+.progress-weeks .section-title-row { margin-bottom: var(--space-5); }
 .week-strokes ol { list-style: none; margin: 0; padding: 0; }
 .week-strokes li { align-items: end; border-top: 1px solid var(--color-border); display: grid; gap: var(--space-1) var(--space-8); grid-template-columns: 7rem minmax(0, 1fr) 4rem; padding-block: var(--space-5); }
 .week-strokes__name, .week-strokes small { font-size: var(--text-footnote); }
@@ -40,8 +40,8 @@
 .week-strokes__line { align-items: flex-end; display: flex; gap: var(--space-5); grid-column: 2; grid-row: 1; min-width: 0; }
 .week-strokes__line .strokes { flex: 0 1 auto; gap: var(--space-1); }
 .week-strokes li.is-partial .is-done { background: var(--color-brand); }
-.week-strokes > p { border-top: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; padding-top: var(--space-4); }
-.progress-weeks__text { line-height: 2; margin: 0; max-width: 40rem; }
+.week-strokes > p { border-top: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; padding-top: var(--space-4); text-align: center; }
+.progress-weeks__text { line-height: 2; margin: 0; max-width: 40rem; margin-inline: auto; }
 .progress-table { overflow-x: auto; }
 .progress-table table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 26rem; width: 100%; }
 .progress-table caption { caption-side: bottom; color: var(--color-text-secondary); font-size: var(--text-footnote); padding-top: var(--space-4); text-align: start; }
@@ -56,7 +56,7 @@
 .progress-checkins small { color: var(--color-text-secondary); font-size: var(--text-footnote); }
 .progress-checkins li > span:last-child { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 
-.progress-status-card { background: transparent; display: grid; gap: var(--space-4); justify-items: start; margin: 12dvh auto 0; max-width: 32rem; padding: 0; }
+.progress-status-card { background: transparent; display: grid; gap: var(--space-4); justify-items: center; text-align: center; margin: 12dvh auto 0; max-width: 32rem; padding: 0; }
 .progress-status-card h1 { font-size: var(--text-title); font-weight: var(--weight-medium); margin: 0; }
 .progress-status-card p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
 .progress-skeleton { display: grid; gap: var(--space-8); }
@@ -72,10 +72,10 @@
 
 /* Me: a list of places, nothing more. */
 .me-page, .account-data-page, .account-settings-page { max-width: 46rem; }
-.me-identity { align-items: center; display: flex; gap: var(--space-5); margin-bottom: var(--space-10); }
+.me-identity { align-items: center; display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-10); }
 .me-identity__avatar { align-items: center; background: var(--color-surface-raised); border-radius: var(--radius-pill); display: flex; flex: none; font: var(--weight-light) var(--text-title2)/1 var(--font-latin); height: 4rem; justify-content: center; width: 4rem; }
-.me-identity h1 { font-size: var(--text-title); font-weight: var(--weight-medium); line-height: 1.3; margin: 0; overflow-wrap: anywhere; }
-.me-identity p { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; overflow-wrap: anywhere; }
+.me-identity h1 { font-size: var(--text-title); font-weight: var(--weight-medium); line-height: 1.3; margin: 0; overflow-wrap: anywhere; text-align: center; }
+.me-identity p { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; overflow-wrap: anywhere; text-align: center; }
 .me-group { border-top: 1px solid var(--color-border); }
 .me-row { align-items: center; background: transparent; border: 0; border-bottom: 1px solid var(--color-border); color: var(--color-text); cursor: pointer; display: flex; font-size: var(--text-body); gap: var(--space-4); min-height: 4rem; padding: var(--space-3) 0; text-align: start; transition: color var(--motion-fast) var(--motion-ease-out); width: 100%; }
 .me-row:disabled { cursor: progress; opacity: .6; }
@@ -88,10 +88,10 @@
 .me-footer { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: space-between; margin-top: var(--space-6); }
 .me-version { color: var(--color-text-muted); font-size: var(--text-footnote); margin: 0; }
 .me-page > .inline-notice { margin-block: var(--space-5); }
-.me-panel-card { background: transparent; display: grid; gap: var(--space-4); justify-items: start; margin-top: var(--space-10); padding: 0; }
-.me-panel-card h2 { font-size: var(--text-headline); margin: 0; }
-.me-panel-card p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
-.me-panel-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.me-panel-card { background: transparent; display: grid; gap: var(--space-4); justify-items: center; margin-top: var(--space-10); padding: 0; }
+.me-panel-card h2 { font-size: var(--text-headline); margin: 0; text-align: center; }
+.me-panel-card p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; text-align: center; }
+.me-panel-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; }
 .me-help-list, .me-support-codes { list-style: none; margin: 0; padding: 0; width: 100%; }
 .me-support-codes li { align-items: baseline; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); justify-content: space-between; padding-block: var(--space-3); }
 .me-support-codes :is(a, code) { direction: ltr; font: var(--weight-regular) var(--text-footnote) var(--font-latin); }
@@ -114,13 +114,14 @@
 .me-signout-choice small { color: var(--color-text-secondary); font-size: var(--text-footnote); }
 
 /* Settings and account data: one ruled section per subject. */
-.account-settings-form { display: grid; gap: var(--space-10); justify-items: start; }
+.account-settings-form { display: grid; gap: var(--space-10); justify-items: center; }
 .account-settings-form > * { width: 100%; }
 .account-settings-form > button { width: auto; }
 .account-settings-section { background: transparent; border-radius: 0; border-top: 1px solid var(--color-border); display: grid; gap: var(--space-5); padding: var(--space-6) 0 0; }
-.account-settings-section h2 { font-size: var(--text-title3); margin: 0; }
+.account-settings-section h2 { font-size: var(--text-title3); margin: 0; text-align: center; }
 .account-settings-section p { color: var(--color-text-secondary); font-size: var(--text-footnote); line-height: 1.8; margin: 0; }
-.account-settings-section > button { justify-self: start; }
+.account-settings-section > p { text-align: center; }
+.account-settings-section > button { justify-self: center; }
 .account-settings-grid { align-items: start; display: grid; gap: var(--space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .protected-setting-note { color: var(--color-text-secondary); display: flex; gap: var(--space-3); }
 .protected-setting-note svg { margin-top: var(--space-1); }
@@ -132,20 +133,20 @@
 .schedule-editor__fields { display: grid; gap: var(--space-4); grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-2) 0 var(--space-6); }
 .me-prefs-stack { display: grid; }
 .me-prefs-stack > * + * { border-top: 1px solid var(--color-border); }
-.account-settings-consent > div:first-child { display: flex; gap: var(--space-3); }
+.account-settings-consent > div:first-child { align-items: center; display: flex; flex-direction: column; gap: var(--space-3); text-align: center; }
+.account-settings-grid > .orbit-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .account-settings-consent > div:first-child > svg { color: var(--color-text-secondary); margin-top: var(--space-1); }
 .consent-withdraw-confirm { background: var(--color-danger-soft); border-radius: var(--radius-inset); display: flex; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); }
 .consent-withdraw-confirm p { color: var(--color-text); flex-basis: 100%; }
-.account-data-grid > section { align-items: start; border-top: 1px solid var(--color-border); display: grid; gap: var(--space-5); justify-items: start; padding-block: var(--space-6) var(--space-10); }
+.account-data-grid > section { align-items: start; border-top: 1px solid var(--color-border); display: grid; gap: var(--space-5); justify-items: center; padding-block: var(--space-6) var(--space-10); text-align: center; }
 .account-data-grid h2 { font-size: var(--text-title3); margin: 0; }
 .account-data-grid p { color: var(--color-text-secondary); line-height: 1.8; margin: var(--space-2) 0 0; }
 .account-export-states { display: grid; gap: var(--space-4); margin-bottom: var(--space-5); }
-.account-state-card { display: grid; gap: var(--space-3); justify-items: start; }
+.account-state-card { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
 .account-state-card :is(h1, h3) { font-size: var(--text-headline); margin: 0; }
 .account-state-card p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
 
 @media (max-width: 52.49rem) {
-  .progress-weight { grid-template-columns: minmax(0, 1fr); }
   .progress-facts { gap: var(--space-4); }
   .week-strokes li { gap: var(--space-2) var(--space-4); grid-template-columns: minmax(0, 1fr) auto; }
   .week-strokes strong { grid-column: 2; }

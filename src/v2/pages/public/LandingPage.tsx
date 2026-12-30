@@ -47,8 +47,8 @@ const copy = {
       {
         title: 'از زندگی‌ات بگو',
         body: 'هدف، غذاهای مورد علاقه، چیزهایی که نمی‌خوری و روزهایی که برای تمرین وقت داری.',
-        image: '/landing/lunch.webp',
-        alt: 'سینی مسی با مرغ، برنج زعفرانی و زرشک',
+        image: '/landing/tahchin.webp',
+        alt: 'ته‌چین زعفرانی با زرشک در بشقاب سفید',
       },
       {
         title: 'برنامه سی‌روزه‌ات را بگیر',
@@ -123,8 +123,8 @@ const copy = {
       {
         title: 'Tell us about your life',
         body: 'Your goal, the food you like, what you can’t eat, and the days you have time to train.',
-        image: '/landing/lunch.webp',
-        alt: 'A copper tray of chicken, saffron rice and barberries',
+        image: '/landing/tahchin.webp',
+        alt: 'A saffron rice cake with barberries on a white plate',
       },
       {
         title: 'Get your thirty-day plan',
@@ -167,12 +167,14 @@ const copy = {
 } as const
 
 // Photos in /landing are real and free for commercial use (unsplash.com/license):
-// lunch N-h0wU7qjsU, kettlebell Q2C6MpQb6KQ, run 1-nuy7fD3fw, walk QXMIrP1SvPo (Laleh Park, Tehran).
+// tahchin gLqQ1w-7Yps, kettlebell Q2C6MpQb6KQ, run 1-nuy7fD3fw.
 
 /** Three sessions a week: the sample month the whole page draws from. */
 const SAMPLE_TRAINING_DAYS = [2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27, 30] as const
 const SAMPLE_DAY = 11
 const SAMPLE_VIDEOS = ['goblet-squat', 'dumbbell-row', 'barbell-bench-press', 'romanian-deadlift'] as const
+/** A rest day stays in the same studio, so dragging along the month never changes the light. */
+const REST_VIDEO = 'brisk-walk'
 
 function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -199,9 +201,7 @@ function SampleMonth({ locale }: { locale: AppLocale }) {
       <p aria-hidden="true" className="land-month__hint">{text.drag}</p>
       <div aria-label={text.label} className="stage land-stage" role="img">
         <div className="stage__scene">
-          {training
-            ? <SceneVideo id={SAMPLE_VIDEOS[session % SAMPLE_VIDEOS.length]!} />
-            : <img alt="" className="land-stage__photo" data-glisse-backdrop="" src="/landing/walk.webp" />}
+          <SceneVideo id={training ? SAMPLE_VIDEOS[session % SAMPLE_VIDEOS.length]! : REST_VIDEO} />
         </div>
         <Glass className="stage__glass land-stage__glass" variant="regular">
           <p>{dayLabel}</p>
@@ -246,10 +246,8 @@ export function LandingPage({ locale }: { locale: AppLocale }) {
       <main>
         <section className="land-hero">
           <h1>{text.title} <span>{text.accent}</span></h1>
-          <div className="land-hero__copy">
-            <p>{text.subtitle}</p>
-            {actions}
-          </div>
+          <p>{text.subtitle}</p>
+          {actions}
           <SampleMonth locale={locale} />
         </section>
 

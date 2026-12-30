@@ -114,8 +114,8 @@ function PlanDayStrip({
     <div className="plan-day-picker">
       <p className="sr-only" id="plan-day-hint">{fa ? 'یک روز را انتخاب کن' : 'Choose a day'}</p>
       <div className="plan-week-toolbar">
-        <p className="plan-day-picker__month">{calendarMonthTitle(parts.year, parts.month, locale)}</p>
         <Button aria-label={fa ? 'هفته قبل' : 'Previous week'} disabled={!previousDate} icon={<ChevronLeft className="directional-icon" />} onClick={() => openWeek(previousDate, 'previous')} type="button" variant="ghost" />
+        <p className="plan-day-picker__month">{calendarMonthTitle(parts.year, parts.month, locale)}</p>
         <Button aria-label={fa ? 'هفته بعد' : 'Next week'} disabled={!nextDate} icon={<ChevronRight className="directional-icon" />} onClick={() => openWeek(nextDate, 'next')} type="button" variant="ghost" />
       </div>
       <div className="plan-week-viewport">

@@ -1,11 +1,11 @@
 .entitlement-gate { display: grid; min-height: 70dvh; padding: var(--space-8) var(--layout-gutter); place-items: center; }
-.entitlement-gate__body { display: grid; gap: var(--space-4); max-width: 34rem; }
+.entitlement-gate__body { display: grid; gap: var(--space-4); max-width: 34rem; justify-items: center; text-align: center; }
 .entitlement-gate h1 { font-size: var(--text-title); font-weight: var(--weight-medium); margin: 0; }
 .entitlement-gate p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; }
-.entitlement-gate__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+.entitlement-gate__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); justify-content: center; }
 
 /* A member-only feature, in its place. */
-.member-lock { border-top: 1px solid var(--color-border); display: grid; gap: var(--space-3); justify-items: start; padding-block: var(--space-6); }
+.member-lock { border-top: 1px solid var(--color-border); display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding-block: var(--space-6); }
 .member-lock h2 { font-size: var(--text-title3); font-weight: var(--weight-medium); margin: 0; }
 .member-lock p { color: var(--color-text-secondary); line-height: 1.8; margin: 0; max-width: 34rem; }
 .member-lock--compact { align-items: center; border: 0; color: var(--color-text-secondary); display: flex; flex-wrap: wrap; font-size: var(--text-footnote); gap: var(--space-2); padding-block: var(--space-2); }

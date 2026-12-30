@@ -99,4 +99,25 @@ describe('route scroll motion', () => {
     workspace.remove()
   })
 
+  it('still resets a page whose code takes longer than a moment to arrive', () => {
+    vi.useFakeTimers()
+    try {
+      const workspace = document.createElement('div')
+      workspace.className = 'app-workspace'
+      workspace.scrollTop = 480
+      let visible = false
+      workspace.checkVisibility = () => visible
+      document.body.append(workspace)
+      const view = render(<RouteScrollManager path="/en/app/today" />)
+      view.rerender(<RouteScrollManager path="/en/app/plan" />)
+      vi.advanceTimersByTime(3000)
+      visible = true
+      vi.advanceTimersByTime(50)
+      expect(workspace.scrollTop).toBe(0)
+      view.unmount()
+      workspace.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

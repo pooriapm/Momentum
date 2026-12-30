@@ -69,7 +69,7 @@ export function StatusPill({ tone = 'brand', children }: PropsWithChildren<{ ton
 
 export function PageSkeleton() {
   return (
-    <main aria-busy="true" aria-label="Loading" className="app-page app-skeleton screen-enter">
+    <div aria-busy="true" aria-label="Loading" role="status" className="app-page app-skeleton screen-enter">
       <div className="skeleton-line skeleton-line--short" />
       <div className="skeleton-line skeleton-line--title" />
       <div className="skeleton-grid">
@@ -77,6 +77,6 @@ export function PageSkeleton() {
         <div className="skeleton-card" />
         <div className="skeleton-card" />
       </div>
-    </main>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 import { BookOpen, Clock3, Database, Flame, TriangleAlert, X } from 'lucide-react'
 import type { AppLocale } from '../../platform/i18n/catalog'
 import type { MealChoice } from '../data/types'
-import { formatNumber } from '../lib/format'
+import { formatEnergy, formatGrams, formatNumber, unitLabel } from '../lib/format'
 import { Button, StatusPill } from '../ui/primitives'
 import { ModalShell } from './ModalShell'
 import { useModalDismiss } from './use-modal-dismiss'
@@ -56,8 +56,8 @@ export function MealDetailSheet({
         </header>
         <p className="meal-detail-sheet__description">{choice.description[locale]}</p>
         <div className="meal-detail-sheet__metrics">
-          <span><Flame size={17} /><strong>{formatNumber(choice.nutrition.calories, locale)}</strong><small>kcal</small></span>
-          <span><strong>{formatNumber(choice.nutrition.protein, locale)}g</strong><small>{fa ? 'پروتیین' : 'protein'}</small></span>
+          <span><Flame size={17} /><strong>{formatNumber(choice.nutrition.calories, locale)}</strong><small>{fa ? 'کالری' : 'kcal'}</small></span>
+          <span><strong>{formatGrams(choice.nutrition.protein, locale)}</strong><small>{fa ? 'پروتیین' : 'protein'}</small></span>
           <span><Clock3 size={17} /><strong>{formatNumber(choice.cookingMinutes, locale)}</strong><small>{fa ? 'دقیقه' : 'min'}</small></span>
         </div>
         <div className="meal-detail-sheet__confidence">
@@ -74,7 +74,7 @@ export function MealDetailSheet({
             : `Provenance: active plan · ${choice.nutritionSource === 'catalog_reference' ? 'catalog' : choice.nutritionSource === 'verified_database' ? 'verified database' : choice.nutritionSource === 'food_label' ? 'food label' : 'model estimate'}. Confirmed constraints stay in force.`}
         </Notice>
         {choice.ingredients?.length ? (
-          <section><h3>{fa ? 'مواد لازم' : 'Ingredients'}</h3><ul className="meal-detail-sheet__ingredients">{choice.ingredients.map((item, index) => <li key={`${item.name.en}-${index}`}><span>{item.name[locale]}</span><strong>{formatNumber(item.amount, locale)} {item.unit}</strong></li>)}</ul></section>
+          <section><h3>{fa ? 'مواد لازم' : 'Ingredients'}</h3><ul className="meal-detail-sheet__ingredients">{choice.ingredients.map((item, index) => <li key={`${item.name.en}-${index}`}><span>{item.name[locale]}</span><strong>{formatNumber(item.amount, locale)} {unitLabel(item.unit, locale)}</strong></li>)}</ul></section>
         ) : null}
         {choice.recipe ? (
           <section><h3><BookOpen size={18} />{fa ? 'روش آماده‌سازی' : 'Recipe'}</h3><ol className="meal-detail-sheet__steps">{choice.recipe.steps.map((step, index) => <li key={`${step.en}-${index}`}><span>{formatNumber(index + 1, locale)}</span><p>{step[locale]}</p></li>)}</ol></section>
@@ -89,7 +89,7 @@ export function MealDetailSheet({
                   <span>{option.name[locale]}</span>
                   {onSelectAlternative && !readOnly ? (
                     <Button onClick={() => onSelectAlternative(option)} variant="secondary">{fa ? 'انتخاب' : 'Choose'}</Button>
-                  ) : <strong>{formatNumber(option.nutrition.calories, locale)} kcal</strong>}
+                  ) : <strong>{formatEnergy(option.nutrition.calories, locale)}</strong>}
                 </li>
               ))}
             </ul>

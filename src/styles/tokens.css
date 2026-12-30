@@ -107,8 +107,8 @@
   --font-app: "Vazirmatn Digits", Vazirmatn, Tahoma, "Segoe UI", Arial, sans-serif;
   --font-latin: "Vazirmatn Digits", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --color-background: #121110;
-  --color-stage: #cfc7bb;
-  --color-on-stage: #1c1a17;
+  --color-stage: #24211d;
+  --color-on-stage: #f4f1ea;
   --color-surface: #1c1b19;
   --color-surface-raised: #272522;
   --color-surface-muted: #181715;
@@ -195,6 +195,8 @@
 :root.light,
 :root[data-theme="light"] {
   --color-background: #f4f1eb;
+  --color-stage: #cfc7bb;
+  --color-on-stage: #1c1a17;
   --color-surface: #fcfaf6;
   --color-surface-raised: #e9e4da;
   --color-surface-muted: #ece7de;
@@ -217,7 +219,7 @@
   --color-action-strong: #3a3630;
   --color-action-pressed: #000000;
   --color-on-action: #ffffff;
-  --color-link: #a35e00;
+  --color-link: #7f4900;
   --color-brand: #a35e00;
   --color-brand-soft: #fcf2e1;
   --color-brand-strong: #7f4900;
