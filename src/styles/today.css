@@ -114,6 +114,6 @@
 .today-skeleton__meal, .today-skeleton__side { height: 10rem; }
 .today-skeleton__note { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; }
 
-.today-load-error { display: grid; gap: var(--space-4); justify-items: start; max-width: 32rem; padding-block: var(--space-16); }
+.today-load-error { display: grid; gap: var(--space-4); justify-items: center; margin-inline: auto; max-width: 32rem; text-align: center; padding-block: var(--space-16); }
 .today-load-error h1, .today-load-error p { margin: 0; }
 .today-load-error p { color: var(--color-text-secondary); line-height: 1.7; }

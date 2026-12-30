@@ -7,6 +7,7 @@ import { onboardingSections, type OnboardingStepKey } from '../onboarding/schema
 import { PageSkeleton } from '../ui/primitives'
 import { localizedPath } from './route-utils'
 import { hasStoredLocalePreference, loadUiState } from '../../lib/ui-state'
+import { hasStoredSession } from '../../platform/auth/stored-session'
 import { RouteScrollManager } from './RouteScrollManager'
 
 const AppFrame = lazy(async () => ({ default: (await import('../components/AppFrame')).AppFrame }))
@@ -34,9 +35,13 @@ function withLocale(localeParam: string | undefined, render: (locale: AppLocale)
 }
 
 const appTabs: readonly AppTab[] = ['today', 'plan', 'progress', 'me']
-/** The .ir site opens in Persian until someone picks a language. */
+/**
+ * The .ir site opens in Persian until someone picks a language. The installed app starts here too,
+ * so a signed-in person goes to their day, not to the page that asks them to sign in.
+ */
 export function RootLocaleRedirect() {
-  return <Redirect replace to={`/${hasStoredLocalePreference() ? loadUiState().locale : 'fa'}`} />
+  const locale = hasStoredLocalePreference() ? loadUiState().locale : 'fa'
+  return <Redirect replace to={hasStoredSession() ? localizedPath(locale, '/app/today') : `/${locale}`} />
 }
 
 export function MomentumRouter() {

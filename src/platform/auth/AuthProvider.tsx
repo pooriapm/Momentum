@@ -15,6 +15,7 @@ import { requireSupabase, supabase } from '../data/supabase'
 import { assertOnline } from '../pwa/network'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './auth-context'
 import { subscribeForeignSessionExpiry } from './session-sync'
+import { readStoredSession } from './stored-session'
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient()
@@ -30,16 +31,29 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     let active = true
+    // Opening the app on a weak connection can fail to renew the token. The session is still saved
+    // here, so the person stays signed in while supabase-js keeps trying.
+    let renewing = false
+    const keepStored = (next: Session | null) => {
+      const kept = next ?? readStoredSession()
+      renewing = !next && Boolean(kept)
+      return kept
+    }
     void supabase.auth.getSession().then(({ data }) => {
       if (!active) {
         return
       }
-      activeUserId.current = data.session?.user.id ?? null
-      setSession(data.session)
-      setStatus(data.session ? 'authenticated' : 'anonymous')
+      const current = keepStored(data.session)
+      activeUserId.current = current?.user.id ?? null
+      setSession(current)
+      setStatus(current ? 'authenticated' : 'anonymous')
     })
 
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, incoming) => {
+      const wasRenewing = renewing
+      const nextSession = event === 'SIGNED_OUT' ? null : keepStored(incoming)
+      // Anything loaded without a valid token is asked for again.
+      if (wasRenewing && incoming) void queryClient.invalidateQueries()
       const nextUserId = nextSession?.user.id ?? null
       if (activeUserId.current && activeUserId.current !== nextUserId) {
         queryClient.clear()

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'wouter'
 import type { AppLocale } from '../../platform/i18n/catalog'
+import { hasStoredSession } from '../../platform/auth/stored-session'
 import { localizedPath, switchLocalePath } from '../router/route-utils'
 import { BrandLockup } from '../ui/OrbitMark'
 import { media } from '../../design/tokens'
@@ -27,6 +28,7 @@ export function PublicHeader({ locale }: { locale: AppLocale }) {
   const headerRef = useRef<HTMLElement>(null)
   const otherLocale: AppLocale = locale === 'fa' ? 'en' : 'fa'
   const open = menuPath === path
+  const signedIn = hasStoredSession()
 
   useEffect(() => {
     if (open) return
@@ -105,8 +107,14 @@ export function PublicHeader({ locale }: { locale: AppLocale }) {
               <Languages aria-hidden="true" size={17} />
               {otherLocale === 'fa' ? 'فارسی' : 'English'}
             </Link>
-            <Link className="header-sign-in" href={localizedPath(locale, '/auth/sign-in')} onClick={() => setMenuPath(null)}>{t('common.signIn')}</Link>
-            <Link className="header-cta" href={localizedPath(locale, '/auth/sign-up')} onClick={() => setMenuPath(null)}>{t('common.start')}</Link>
+            {signedIn ? (
+              <Link className="header-cta" href={localizedPath(locale, '/app/today')} onClick={() => setMenuPath(null)}>{locale === 'fa' ? 'برنامه‌ی من' : 'My plan'}</Link>
+            ) : (
+              <>
+                <Link className="header-sign-in" href={localizedPath(locale, '/auth/sign-in')} onClick={() => setMenuPath(null)}>{t('common.signIn')}</Link>
+                <Link className="header-cta" href={localizedPath(locale, '/auth/sign-up')} onClick={() => setMenuPath(null)}>{t('common.start')}</Link>
+              </>
+            )}
           </div>
           <GlassButton
             aria-controls="public-navigation-links"

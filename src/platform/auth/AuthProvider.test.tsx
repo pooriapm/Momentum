@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuth } from './auth-context'
@@ -141,5 +141,36 @@ describe('AuthProvider signup payment route and resend', { timeout: 15_000 }, ()
       type: 'signup',
       options: { emailRedirectTo: `${window.location.origin}/en/auth/verify` },
     }))
+  })
+})
+
+describe('AuthProvider when the saved session cannot be renewed yet', () => {
+  function Status() {
+    return <output>{useAuth().status}</output>
+  }
+  const renderStatus = () => render(
+    <QueryClientProvider client={new QueryClient()}><AuthProvider><Status /></AuthProvider></QueryClientProvider>,
+  )
+
+  beforeEach(() => {
+    localStorage.clear()
+    authApi.getSession.mockResolvedValue({ data: { session: null }, error: new Error('network') })
+    authApi.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
+  })
+
+  it('keeps the person signed in, and signs them out only on a real sign-out', async () => {
+    localStorage.setItem('sb-test-auth-token', JSON.stringify({ refresh_token: 'r', user: { id: 'u1' } }))
+    renderStatus()
+    expect(await screen.findByText('authenticated')).toBeInTheDocument()
+    const notify = authApi.onAuthStateChange.mock.calls.at(-1)![0] as (event: string, session: null) => void
+    act(() => notify('INITIAL_SESSION', null))
+    expect(screen.getByText('authenticated')).toBeInTheDocument()
+    act(() => notify('SIGNED_OUT', null))
+    expect(screen.getByText('anonymous')).toBeInTheDocument()
+  })
+
+  it('is anonymous when nothing is saved', async () => {
+    renderStatus()
+    expect(await screen.findByText('anonymous')).toBeInTheDocument()
   })
 })

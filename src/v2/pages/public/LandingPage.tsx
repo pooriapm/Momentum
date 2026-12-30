@@ -2,6 +2,7 @@ import { ArrowUp, Plus } from 'lucide-react'
 import { Button as GlassButton, Glass } from 'glisse'
 import { useEffect, useState } from 'react'
 import { Link } from 'wouter'
+import { hasStoredSession } from '../../../platform/auth/stored-session'
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { formatNumber } from '../../lib/format'
 import { localizedPath } from '../../router/route-utils'
@@ -233,10 +234,11 @@ export function LandingPage({ locale }: { locale: AppLocale }) {
     }
   }, [])
 
+  const signedIn = hasStoredSession()
   const actions = (
     <div className="land-actions">
-      <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/auth/sign-up')}>{text.start}</Link>
-      <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/today?preview=1')}>{text.sample}</Link>
+      <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, signedIn ? '/app/today' : '/auth/sign-up')}>{signedIn ? (locale === 'fa' ? 'رفتن به برنامه‌ی من' : 'Open my plan') : text.start}</Link>
+      {signedIn ? null : <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/today?preview=1')}>{text.sample}</Link>}
     </div>
   )
 
