@@ -14,7 +14,6 @@ import {
   discardBodyReport,
   loadOnboardingDraft,
   saveOnboardingDraft,
-  uploadBodyReport,
 } from '../../onboarding/repository'
 import type { OnboardingStepKey } from '../../onboarding/schema'
 import { OnboardingPage } from './OnboardingPage'
@@ -114,7 +113,6 @@ function localeFromGlobal(value: unknown): AppLocale {
 function resetStoryMocks() {
   mocked(loadOnboardingDraft).mockReset()
   mocked(saveOnboardingDraft).mockReset()
-  mocked(uploadBodyReport).mockReset()
   mocked(discardBodyReport).mockReset()
   mocked(deleteOnboardingDraft).mockReset()
   mocked(completeOnboarding).mockReset()
@@ -125,7 +123,6 @@ function resetStoryMocks() {
 function installStoryMocks(values: Record<string, string>) {
   mocked(loadOnboardingDraft).mockResolvedValue({ currentStep: 'basics', values })
   mocked(saveOnboardingDraft).mockResolvedValue(undefined)
-  mocked(uploadBodyReport).mockResolvedValue({ id: 'body-report-story', path: `${mockUser.id}/body-report.pdf` })
   mocked(discardBodyReport).mockResolvedValue(undefined)
   mocked(deleteOnboardingDraft).mockResolvedValue(undefined)
   mocked(completeOnboarding).mockResolvedValue({
@@ -252,34 +249,23 @@ export const TrainingWithoutScheduledWorkouts: Story = {
   render: renderStep('training'),
 }
 
-export const BodyReportEmpty: Story = {
-  beforeEach: beforeEachWithDraft({ bodyReportDate: '', bodyReportPath: '', bodySkipped: '' }),
-  render: renderStep('body'),
-}
-
-export const BodySkipped: Story = {
-  beforeEach: beforeEachWithDraft({ bodySkipped: 'yes', bodyReportPath: '' }),
-  render: renderStep('body'),
-}
-
-export const BodyReportUploaded: Story = {
+export const GoalWithStoredReport: Story = {
   beforeEach: beforeEachWithDraft({
-    bodyReportDate: '2026-08-08',
     bodyReportId: 'body-report-story',
     bodyReportPath: `${mockUser.id}/body-report.pdf`,
     bodySource: 'report',
   }),
-  render: renderStep('body'),
+  render: renderStep('goal'),
 }
 
 export const ReviewReady: Story = {
-  beforeEach: beforeEachWithDraft({ bodyReportId: '', bodyReportPath: '', bodySkipped: 'yes' }),
+  beforeEach: beforeEachWithDraft(),
   render: renderStep('review'),
 }
 
 export const ReviewOffline: Story = {
   beforeEach: async (context) => {
-    const cleanup = await beforeEachWithDraft({ bodySkipped: 'yes' })(context)
+    const cleanup = await beforeEachWithDraft()(context)
     mocked(useOnlineStatus).mockReturnValue(false)
     return cleanup
   },

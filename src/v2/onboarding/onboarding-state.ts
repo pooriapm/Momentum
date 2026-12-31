@@ -2,6 +2,7 @@ import type { AppLocale } from '../../platform/i18n/catalog'
 import {
   D11_STEP_ORDER,
   TRAINING_DURATION_PRESETS,
+  ageFromBirthDate,
   hasUnmappedAllergen,
   onboardingDefaultValues,
   onboardingFieldByKey,
@@ -31,17 +32,6 @@ export function isHealthCollectingStopped(values: Record<string, string>) {
   return outcome === 'blocked' || outcome === 'urgent'
 }
 
-function hasBodyInput(values: Record<string, string>) {
-  return Boolean(
-    values.bodySkipped === 'yes' ||
-    values.bodyFatPercent ||
-    values.waistCm ||
-    values.bodyReportPath ||
-    values.bodyReportId ||
-    values.bodySource,
-  )
-}
-
 export function onboardingProgressPercent(step: OnboardingStepKey) {
   const currentIndex = Math.max(0, D11_STEP_ORDER.indexOf(step))
   const lastIndex = Math.max(1, D11_STEP_ORDER.length - 1)
@@ -52,7 +42,6 @@ export function isSectionComplete(step: OnboardingStepKey, values: Record<string
   const section = onboardingSections.find((item) => item.key === step)
   if (!section) return false
   if (step === 'review') return false
-  if (step === 'body') return hasBodyInput(values)
   if (step === 'health' && isHealthCollectingStopped(values)) return true
   return Object.keys(validateSection(section, values, locale)).length === 0
 }
@@ -63,20 +52,17 @@ export function canVisitStep(step: OnboardingStepKey, values: Record<string, str
   const basicsComplete = isSectionComplete('basics', values, locale)
   if (!basicsComplete) return step === 'basics'
   const outcome = healthScreeningOutcome(values)
-  if (outcome === 'blocked' || outcome === 'urgent') return step === 'basics' || step === 'health'
+  if (outcome === 'blocked' || outcome === 'urgent') return step === 'basics' || step === 'consent' || step === 'health'
   for (const candidate of D11_STEP_ORDER.slice(0, targetIndex)) {
-    if (candidate === 'body') continue
     if (!isSectionComplete(candidate, values, locale)) return false
   }
   return true
 }
 
 export function earliestIncompleteStep(values: Record<string, string>, locale: AppLocale = 'en'): OnboardingStepKey {
-  if (!isSectionComplete('basics', values, locale)) return 'basics'
-  const outcome = healthScreeningOutcome(values)
-  if (outcome !== 'eligible') return 'health'
   for (const step of D11_STEP_ORDER) {
     if (step === 'review') return 'review'
+    if (step === 'health' && healthScreeningOutcome(values) !== 'eligible') return 'health'
     if (isSectionComplete(step, values, locale)) continue
     return step
   }
@@ -153,7 +139,18 @@ export function prepareCompletionValues(values: Record<string, string>) {
       'trainingExperience', 'trainingWeekdays', 'trainingStartTime', 'trainingAvailability', 'equipment',
     ].forEach((key) => delete next[key])
   }
-  if (Number(next.restaurantMealsPerWeek) === 0) delete next.restaurantPreferences
+  // The server keeps an explicit adult answer; the birth date is where it comes from.
+  const age = ageFromBirthDate(next.birthDate ?? '')
+  if (age != null) next.adultConfirmed = age >= 18 ? 'yes' : 'no'
+  // Free-text context the server wants to be present, even when there is nothing to say.
+  const nothingFixed = completionLocale(next) === 'fa' ? 'محدودیت خاصی ندارم' : 'No fixed limits'
+  if (!next.workSchedule?.trim()) next.workSchedule = nothingFixed
+  if (Number(next.trainingDays) > 0 && !next.trainingAvailability?.trim()) next.trainingAvailability = nothingFixed
+  if (!(Number(next.restaurantMealsPerWeek) > 0)) delete next.restaurantPreferences
+  else if (!next.restaurantPreferences?.trim()) next.restaurantPreferences = nothingFixed
+  const measured = Boolean(next.bodyFatPercent?.trim() || next.waistCm?.trim())
+  next.bodySkipped = measured || next.bodyReportPath ? '' : 'yes'
+  if (measured && next.bodySource !== 'report') next.bodySource = 'manual'
   if (next.bodySkipped === 'yes') {
     ;['bodySource', 'bodyFatPercent', 'waistCm', 'bodyReportDate', 'bodyReportPath', 'bodyReportId']
       .forEach((key) => delete next[key])
@@ -177,18 +174,18 @@ export function generationBlockedReason(values: Record<string, string>, locale: 
   const outcome = healthScreeningOutcome(values)
   if (outcome === 'urgent') {
     return fa
-      ? 'اگر علامت شدید یا ناگهانی داری با خدمات اضطراری محل زندگی تماس بگیر. هیچ درخواست ماهانه‌ای مصرف نشده است.'
-      : 'Contact local emergency services for severe or sudden symptoms. No monthly request has been used.'
+      ? 'اگر علامت شدید یا ناگهانی داری، همین حالا با اورژانس تماس بگیر.'
+      : 'For severe or sudden symptoms, call your local emergency services now.'
   }
   if (outcome === 'blocked') {
     return fa
-      ? 'پاسخ ثبت‌شده به ارزیابی یک متخصص سلامت دارای صلاحیت نیاز دارد. هیچ درخواست ماهانه‌ای مصرف نشده است.'
-      : 'The reported answer needs assessment by a qualified health professional. No monthly request has been consumed.'
+      ? 'با پاسخ‌هایی که دادی، برنامه باید زیر نظر پزشک یا متخصص تغذیه نوشته شود.'
+      : 'With these answers, a plan should come from a doctor or dietitian.'
   }
   if (hasUnmappedAllergen(values)) {
     return fa
-      ? 'گزینه «سایر» ساخت برنامه را تا مسیر انسانی متوقف می‌کند.'
-      : 'Other blocks generation until a mapped catalog path exists.'
+      ? 'حساسیتی که در فهرست نیست را نمی‌توانیم در برنامه کنترل کنیم، پس فعلا برنامه نمی‌سازیم.'
+      : 'We cannot check an allergy that is not on the list, so we do not build a plan with it yet.'
   }
   return ''
 }

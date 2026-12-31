@@ -23,14 +23,12 @@ export function WaterCard({
   plan,
   preview,
   locked,
-  onLoggedChange,
   onSaved,
 }: {
   locale: AppLocale
   plan: MomentumPlanView
   preview: boolean
   locked: boolean
-  onLoggedChange?: (ml: number) => void
   /** Called with the total the page should remember once this card is gone. */
   onSaved?: (ml: number) => void
 }) {
@@ -58,7 +56,6 @@ export function WaterCard({
       flush()
     }
   }, [])
-  useEffect(() => { onLoggedChange?.(ml) }, [ml, onLoggedChange])
 
   function change(glasses: number) {
     const next = Math.min(MAX_WATER_ML, Math.max(0, ml + glasses * GLASS_ML))
@@ -88,19 +85,16 @@ export function WaterCard({
   const reached = ml >= goalMl
   return (
     <section className="water-card">
-      <h2>{fa ? 'آب' : 'Water'}</h2>
-      <p className="water-card__amount">
-        <strong>{formatNumber(glasses, locale)}</strong>
-        <span>{fa ? `از ${formatNumber(goalGlasses, locale)} لیوان` : `of ${goalGlasses} glasses`}</span>
-      </p>
-      <Strokes items={strokesFor(glasses, Math.max(goalGlasses, Math.min(glasses, 24)))} />
-      <p className="water-card__ml">{fa ? `${formatNumber(ml, locale)} از ${formatNumber(goalMl, locale)} میلی‌لیتر` : `${formatNumber(ml, locale)} / ${formatNumber(goalMl, locale)} ml`}</p>
-      {reached ? <p role="status">{fa ? 'هدف آب امروز کامل شد' : 'Today’s water goal is done'}</p> : null}
-      {failed ? <Notice tone="error">{fa ? 'آب ذخیره نشد؛ دوباره امتحان کن.' : 'Water was not saved. Try again.'}</Notice> : null}
-      <div className="water-card__actions">
-        <Button disabled={locked || ml >= MAX_WATER_ML} icon={<Plus />} onClick={() => change(1)} variant="secondary">{fa ? 'یک لیوان' : 'One glass'}</Button>
+      <header className="today-section-head">
+        <h2>{fa ? 'آب' : 'Water'}</h2>
+        <p role="status">{fa ? `${formatNumber(glasses, locale)} از ${formatNumber(goalGlasses, locale)} لیوان` : `${glasses} of ${goalGlasses} glasses`}{reached ? (fa ? '، کافی است' : ', that’s enough') : ''}</p>
+      </header>
+      <div className="water-card__row">
         <Button aria-label={fa ? 'یک لیوان کمتر' : 'One glass less'} disabled={locked || ml === 0} icon={<Minus />} onClick={() => change(-1)} variant="secondary" />
+        <Strokes items={strokesFor(glasses, Math.max(goalGlasses, Math.min(glasses, 24)))} />
+        <Button aria-label={fa ? 'یک لیوان' : 'One glass'} disabled={locked || ml >= MAX_WATER_ML} icon={<Plus />} onClick={() => change(1)} variant="secondary" />
       </div>
+      {failed ? <Notice tone="error">{fa ? 'آب ذخیره نشد. دوباره بزن' : 'Water was not saved. Try again'}</Notice> : null}
     </section>
   )
 }
@@ -113,13 +107,12 @@ export function EatingOutCard({ locale, plan }: { locale: AppLocale; plan: Momen
   return (
     <section className="eating-out-card">
       <h2>{fa ? 'بیرون غذا می‌خوری؟' : 'Eating out today?'}</h2>
-      <p>{fa ? 'این گزینه‌ها با برنامه‌ات جور است.' : 'These choices fit your plan.'}</p>
       <div className="eating-out-card__list">
         {tips.map((tip, index) => (
           <details key={`${tip.title.en}-${index}`}>
             <summary>
               <span>{localize(tip.title, locale)}</span>
-              <small>{formatEnergy(tip.calories, locale)} · {formatGrams(tip.protein, locale)}</small>
+              <small>{formatEnergy(tip.calories, locale)}{fa ? '، ' : ', '}{formatGrams(tip.protein, locale)} {fa ? 'پروتیین' : 'protein'}</small>
             </summary>
             <ul>{tip.orderInstructions.map((line, lineIndex) => <li key={lineIndex}>{localize(line, locale)}</li>)}</ul>
           </details>

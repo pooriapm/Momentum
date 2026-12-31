@@ -39,7 +39,7 @@ export const ButtonStates: Story = {
     <div className="storybook-stack">
       <Button icon={<Sparkles aria-hidden="true" size={18} />} variant="primary">{isEnglish(context.globals.locale) ? 'Start your path' : 'شروع مسیر'}</Button>
       <Button variant="secondary">{isEnglish(context.globals.locale) ? 'Preview' : 'پیش‌نمایش'}</Button>
-      <Button variant="ghost">{isEnglish(context.globals.locale) ? 'Later' : 'بعداً'}</Button>
+      <Button variant="ghost">{isEnglish(context.globals.locale) ? 'Later' : 'بعدا'}</Button>
       <Button variant="danger">{isEnglish(context.globals.locale) ? 'Delete' : 'حذف'}</Button>
       <Button disabled>{isEnglish(context.globals.locale) ? 'Disabled' : 'غیرفعال'}</Button>
       <Button loading>{isEnglish(context.globals.locale) ? 'Saving' : 'در حال ذخیره'}</Button>

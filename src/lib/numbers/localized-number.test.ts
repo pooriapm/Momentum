@@ -3,6 +3,7 @@ import {
   optionalLocalizedNumber,
   parseLocalizedNumber,
   sanitizeLocalizedNumberInput,
+  showNumberInput,
   toLatinDigits,
 } from './localized-number'
 
@@ -29,5 +30,11 @@ describe('localized number input', () => {
     expect(sanitizeLocalizedNumberInput('175.5', true, 3)).toBe('175.5')
     expect(sanitizeLocalizedNumberInput('۱۲۰٫۵', true, 3)).toBe('120.5')
     expect(sanitizeLocalizedNumberInput('3501', true, 3)).toBe('350')
+  })
+
+  it('shows a stored number in the digits of the page, and reads it back', () => {
+    expect(showNumberInput('72.4', 'en')).toBe('72.4')
+    expect(showNumberInput('72.4', 'fa')).toBe('۷۲٫۴')
+    expect(sanitizeLocalizedNumberInput(showNumberInput('72.4', 'fa'), true, 3)).toBe('72.4')
   })
 })

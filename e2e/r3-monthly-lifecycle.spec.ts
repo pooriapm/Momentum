@@ -246,6 +246,6 @@ test.describe('authenticated R3 month-one/month-two lifecycle', () => {
     await expect(page).toHaveURL(/\/en\/app\/plan/)
     // The stub names sessions from the plan brief ("Workout A", "Easy walk", or a recovery day),
     // and whether today trains depends on the fixture's weekdays: assert the day card renders.
-    await expect(page.locator('.plan-overview-grid h2').first()).toHaveText(/\S/)
+    await expect(page.locator('.plan-day h2, .plan-day h3').first()).toHaveText(/\S/)
   })
 })

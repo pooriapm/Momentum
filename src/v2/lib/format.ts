@@ -23,6 +23,15 @@ export function formatReps(reps: string, locale: AppLocale) {
   return reps.replace(/\d+/g, (digits) => formatNumber(Number(digits), locale))
 }
 
+/** What one exercise asks for, in words: sets, reps or time, and the rest after each set. */
+export function formatDose(exercise: { sets: number; reps: string; rest: number }, locale: AppLocale) {
+  const fa = locale === 'fa'
+  const rest = exercise.rest ? (fa ? `، ${formatNumber(exercise.rest, locale)} ثانیه استراحت` : `, ${exercise.rest}s rest`) : ''
+  const reps = `${formatReps(exercise.reps, locale)}${fa && /^\d+(\s*[-–]\s*\d+)?$/.test(exercise.reps) ? ' تکرار' : ''}`
+  if (exercise.sets === 1) return `${reps}${rest}`
+  return fa ? `${formatNumber(exercise.sets, locale)} ست، هر ست ${reps}${rest}` : `${exercise.sets} × ${reps}${rest}`
+}
+
 export function directionFor(locale: AppLocale) {
   return locale === 'fa' ? 'rtl' : 'ltr'
 }

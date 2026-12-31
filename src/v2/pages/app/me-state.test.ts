@@ -3,11 +3,9 @@ import { demoPlan } from '../../data/demo'
 import {
   deriveExportStatus,
   deriveMembershipStatus,
-  defaultMePreferencesFor,
   isExportExpired,
   membershipCopy,
   membershipDays,
-  productVersionCopy,
 } from './me-state'
 import {
   deriveProgressSurface,
@@ -30,8 +28,6 @@ describe('Me membership and export derivation', () => {
     expect(copy.label).toBe('Momentum membership')
     expect(copy.detail.toLowerCase()).not.toMatch(/core|pro|trial/)
     expect(membershipCopy('cancelled', 'en').label).toBe('Cancelled or expired')
-    expect(productVersionCopy('ir', 'en')).toMatch(/Iran/)
-    expect(productVersionCopy('intl', 'fa')).toMatch(/دلار/)
   })
 
   it('expires a ready export after the TTL', () => {
@@ -40,10 +36,6 @@ describe('Me membership and export derivation', () => {
     expect(deriveExportStatus({ status: 'pending' })).toBe('pending')
   })
 
-  it('uses locale-aware calendar and week defaults while keeping them independently overridable', () => {
-    expect(defaultMePreferencesFor('fa')).toMatchObject({ calendar: 'jalali', weekStart: 'saturday' })
-    expect(defaultMePreferencesFor('en')).toMatchObject({ calendar: 'gregorian', weekStart: 'monday' })
-  })
 })
 
 describe('Progress surface derivation', () => {
@@ -57,8 +49,8 @@ describe('Progress surface derivation', () => {
     expect(deriveProgressSurface({ plan: demoPlan, online: true, today: '2026-08-17', loadError: true })).toBe('load-error')
   })
 
-  it('returns four-week series for a populated plan', () => {
-    expect(resolveWeeklySeries(demoPlan)).toHaveLength(4)
+  it('returns the weeks so far, with the current one marked partial', () => {
+    expect(resolveWeeklySeries(demoPlan)).toHaveLength(2)
     expect(resolveWeeklySeries(demoPlan).some((item) => item.partial)).toBe(true)
   })
 })

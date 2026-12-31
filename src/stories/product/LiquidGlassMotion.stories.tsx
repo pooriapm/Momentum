@@ -27,7 +27,7 @@ function GlassInteractionLab({ locale }: { locale: SpecLocale }) {
   ]
   return (
     <ProductFrame active={selected} locale={locale} onActiveChange={setSelected} title={tx(locale, 'پیش‌نمایش حرکت شیشه', 'Liquid Glass motion preview')}>
-      <SpecHeader eyebrow={tx(locale, 'نمونه تعاملی', 'Interactive specimen')} title={tx(locale, 'شیشه فقط برای کنترل‌های شناور', 'Glass only for floating controls')} body={tx(locale, 'روی نوار انتخاب، دکمه شناور و پنل‌ها کلیک کن. کارت‌ها و داده‌های سلامت عمداً مات و ثابت مانده‌اند.', 'Try the selection bar, floating action, and panels. Content cards and health data intentionally remain opaque and still.')} />
+      <SpecHeader eyebrow={tx(locale, 'نمونه تعاملی', 'Interactive specimen')} title={tx(locale, 'شیشه فقط برای کنترل‌های شناور', 'Glass only for floating controls')} body={tx(locale, 'روی نوار انتخاب، دکمه شناور و پنل‌ها کلیک کن. کارت‌ها و داده‌های سلامت عمدا مات و ثابت مانده‌اند.', 'Try the selection bar, floating action, and panels. Content cards and health data intentionally remain opaque and still.')} />
       <div className="mo-spec__glass-demo">
         <div className="mo-spec__demo-toolbar" role="tablist">
           {items.map((item) => <button aria-selected={selected === item.id} className={selected === item.id ? 'is-active' : ''} key={item.id} onClick={() => setSelected(item.id)} role="tab" type="button"><span>{tx(locale, item.fa, item.en)}</span></button>)}

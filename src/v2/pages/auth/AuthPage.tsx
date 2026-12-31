@@ -3,7 +3,6 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'wouter'
-import { FALLBACK_LEGAL_DOCUMENT_VERSIONS, loadLegalDocumentVersions } from '../../../config/legal'
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { useAuth } from '../../../platform/auth/auth-context'
 import { classifyAuthError } from '../../../platform/auth/auth-errors'
@@ -12,7 +11,7 @@ import { runtimeConfig } from '../../../platform/config/runtime'
 import { useOnlineStatus } from '../../../platform/pwa/network'
 import { PublicHeader } from '../../components/PublicChrome'
 import { localizedPath } from '../../router/route-utils'
-import { Checkbox, Input } from '../../ui/FormControls'
+import { Input } from '../../ui/FormControls'
 import { Button } from '../../ui/primitives'
 import { MonthLine } from '../../ui/Strokes'
 import { SceneVideo } from '../../components/SceneVideo'
@@ -67,8 +66,6 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -78,7 +75,6 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
   const [needsResend, setNeedsResend] = useState(false)
   const [emailTaken, setEmailTaken] = useState(false)
   const [linkFailed, setLinkFailed] = useState(() => mode === 'verify' && readLinkFailure())
-  const [legalVersions, setLegalVersions] = useState(FALLBACK_LEGAL_DOCUMENT_VERSIONS)
   const isSignUp = mode === 'sign-up'
   const isRecover = mode === 'recover'
   const isUpdatePassword = mode === 'update-password'
@@ -94,10 +90,6 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000)
     return () => window.clearInterval(timer)
   }, [cooldown])
-
-  useEffect(() => {
-    void loadLegalDocumentVersions().then(setLegalVersions)
-  }, [])
 
   function failureMessage(kind: ReturnType<typeof classifyAuthError>) {
     if (kind === 'offline') return t('auth.offline')
@@ -125,17 +117,16 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     if (!isUpdatePassword && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       nextFieldErrors.email = t('auth.emailInvalid')
     }
-    if (!isRecover && !isVerify && password.length < 8) {
+    if ((isSignUp || isUpdatePassword) && password.length < 8) {
       nextFieldErrors.password = t('auth.passwordHint')
+    } else if (mode === 'sign-in' && !password) {
+      nextFieldErrors.password = t('auth.passwordRequired')
     }
     if (isUpdatePassword && password !== passwordConfirm) {
       nextFieldErrors.passwordConfirm = t('auth.passwordMismatch')
     }
-    if (isSignUp && !acceptedTerms) nextFieldErrors.terms = t('auth.termsRequired')
-    if (isSignUp && !acceptedPrivacy) nextFieldErrors.privacy = t('auth.privacyRequired')
     setFieldErrors(nextFieldErrors)
     if (Object.keys(nextFieldErrors).length > 0) {
-      setError(t('auth.fixFields'))
       window.requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
       return
     }
@@ -213,6 +204,11 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     }
   }
 
+  const legalLine = (before: string) => (
+    <p className="auth-google__legal">
+      {before} <Link href={localizedPath(locale, '/terms')} target="_blank">{t('auth.googleTerms')}</Link> {t('auth.googleLegalAnd')} <Link href={localizedPath(locale, '/privacy')} target="_blank">{t('auth.googlePrivacy')}</Link>{fa ? ' ' : ''}{t('auth.googleLegalAfter')}
+    </p>
+  )
   const deadLink = linkFailed && !verified
   const continueLink = (
     <Link className={`orbit-button orbit-button--${deadLink ? 'secondary' : 'primary'} orbit-button--block`} href={localizedPath(locale, verified ? '/onboarding' : '/auth/sign-in')}>
@@ -220,14 +216,12 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
     </Link>
   )
   const lead = isVerify
-    ? deadLink ? (fa ? 'یک لینک تازه می‌فرستیم.' : 'We’ll send you a new link.') : (fa ? 'لینک را در ایمیل باز کن.' : 'Open the link in your email.')
+    ? deadLink ? t('auth.staleLink') : verified ? t('auth.verifyComplete') : t('auth.verifyWaiting')
     : isRecover
-      ? (fa ? 'لینک بازیابی را می‌فرستیم.' : 'We’ll email you a reset link.')
-      : isUpdatePassword
-        ? (fa ? 'یک رمز تازه انتخاب کن.' : 'Choose a new password.')
-        : isSignUp
-          ? (fa ? 'یک حساب برای Momentum. برنامه این ماه همین‌جا می‌ماند.' : 'An account for Momentum. This month’s plan stays here.')
-          : (fa ? 'برگرد سر برنامه.' : 'Pick up your plan.')
+      ? (fa ? 'لینک تغییر رمز را به ایمیلت می‌فرستیم' : 'We’ll email you a link to change it')
+      : isSignUp
+        ? (fa ? 'پاسخ‌ها و برنامه‌ات در این حساب می‌ماند' : 'Your answers and your plan stay in this account')
+        : ''
 
   return (
     <div className="public-page auth-page">
@@ -238,27 +232,24 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
           <Glass className="stage__glass auth-aside__glass">
             <MonthLine day={isSignUp ? 1 : 12} label="" trainingDays={[2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27, 30]} />
             <p>{isSignUp
-              ? (fa ? 'روز اول ماه از همین‌جا شروع می‌شود' : 'Day one of the month starts here')
-              : (fa ? 'ماه سر جایش است؛ از همان روزی که ماندی ادامه بده' : 'The month is where you left it. Carry on from today')}</p>
+              ? (fa ? 'روز اول' : 'Day one')
+              : (fa ? 'ماه همان‌جاست که گذاشتی' : 'The month is where you left it')}</p>
           </Glass>
         </aside>
         <div className="auth-sheet" key={mode}>
-          <h1>{isVerify ? (fa ? 'تایید ایمیل' : 'Verify your email') : isRecover ? (fa ? 'بازیابی حساب' : 'Recover your account') : isUpdatePassword ? (fa ? 'رمز تازه بساز' : 'Create a new password') : isSignUp ? t('auth.titleUp') : t('auth.titleIn')}</h1>
-          <p className="auth-lead">{lead}</p>
+          <h1>{isVerify ? (fa ? 'تایید ایمیل' : 'Verify your email') : isRecover ? (fa ? 'رمزت را فراموش کرده‌ای؟' : 'Forgot your password?') : isUpdatePassword ? (fa ? 'رمز تازه' : 'New password') : isSignUp ? t('auth.titleUp') : t('auth.titleIn')}</h1>
+          {lead ? <p className="auth-lead">{lead}</p> : null}
           {!isConfigured ? <Notice live={false} tone="warning">{t('auth.cloudMissing')}</Notice> : null}
           {!online ? <Notice tone="warning">{t('auth.offline')}</Notice> : null}
           {offersGoogle ? (
             <div className="auth-google">
               <Button block icon={<GoogleMark />} loading={googleLoading} onClick={() => void handleGoogle()} type="button" variant="secondary">{t('auth.google')}</Button>
-              <p className="auth-google__legal">
-                {t('auth.googleLegalBefore')} <Link href={localizedPath(locale, '/terms')} target="_blank">{t('auth.googleTerms')}</Link> {t('auth.googleLegalAnd')} <Link href={localizedPath(locale, '/privacy')} target="_blank">{t('auth.googlePrivacy')}</Link>{fa ? ' ' : ''}{t('auth.googleLegalAfter')}
-              </p>
+              {mode === 'sign-in' ? legalLine(t('auth.googleLegalBefore')) : null}
               <p className="auth-google__or"><span>{t('auth.orEmail')}</span></p>
             </div>
           ) : null}
           {isVerify ? (
             <div className="auth-verification-state">
-              {deadLink ? <Notice tone="error">{t('auth.staleLink')}</Notice> : <p>{verified ? t('auth.verifyComplete') : t('auth.verifyWaiting')}</p>}
               {pendingEmail ? <p><bdi>{pendingEmail}</bdi></p> : !verified ? (
                 <Input
                   autoComplete="email"
@@ -318,7 +309,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
                   autoComplete={isSignUp || isUpdatePassword ? 'new-password' : 'current-password'}
                   disabled={!isConfigured}
                   error={fieldErrors.password}
-                  hint={t('auth.passwordHint')}
+                  hint={isSignUp || isUpdatePassword ? t('auth.passwordHint') : undefined}
                   label={t('auth.password')}
                   minLength={8}
                   onChange={(event) => setPassword(event.target.value)}
@@ -344,34 +335,6 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
                   value={passwordConfirm}
                 />
               ) : null}
-              {isSignUp ? (
-                <div className="auth-legal-stack">
-                  <Checkbox
-                    appearance="plain"
-                    checked={acceptedTerms}
-                    error={fieldErrors.terms}
-                    id="auth-terms"
-                    label={t('onboarding.termsConsent')}
-                    onChange={(event) => setAcceptedTerms(event.target.checked)}
-                    required
-                  >
-                    <Link href={localizedPath(locale, '/terms')} onClick={(event) => event.stopPropagation()} target="_blank">{t('auth.readDocument')}</Link>
-                    <bdi className="orbit-check__meta" dir="ltr">{legalVersions.terms}</bdi>
-                  </Checkbox>
-                  <Checkbox
-                    appearance="plain"
-                    checked={acceptedPrivacy}
-                    error={fieldErrors.privacy}
-                    id="auth-privacy"
-                    label={t('onboarding.privacyConsent')}
-                    onChange={(event) => setAcceptedPrivacy(event.target.checked)}
-                    required
-                  >
-                    <Link href={localizedPath(locale, '/privacy')} onClick={(event) => event.stopPropagation()} target="_blank">{t('auth.readDocument')}</Link>
-                    <bdi className="orbit-check__meta" dir="ltr">{legalVersions.privacy}</bdi>
-                  </Checkbox>
-                </div>
-              ) : null}
               {error ? <Notice tone="error">{error}</Notice> : null}
               {message ? <Notice tone="success">{message}</Notice> : null}
               {emailTaken ? (
@@ -396,6 +359,7 @@ export function AuthPage({ locale, mode }: { locale: AppLocale; mode: 'sign-in' 
               <Button block disabled={!isConfigured} loading={loading} type="submit">
                 {isRecover ? (fa ? 'ارسال لینک' : 'Send link') : isUpdatePassword ? (fa ? 'ذخیره رمز تازه' : 'Save new password') : isSignUp ? t('auth.submitUp') : t('auth.submitIn')}
               </Button>
+              {isSignUp ? legalLine(t('auth.signUpLegalBefore')) : null}
             </form>
           )}
           {!isVerify ? <Link className="auth-switch" href={localizedPath(locale, mode === 'sign-in' ? '/auth/sign-up' : '/auth/sign-in')}>

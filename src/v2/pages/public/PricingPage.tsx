@@ -15,7 +15,7 @@ const copy = {
     own: {
       badge: 'رایگان',
       title: 'با هوش مصنوعی خودت',
-      body: 'Momentum هدف روزانه و غذاها و حرکت‌های مناسبت را حساب می‌کند و یک پرامپت آماده می‌دهد. آن را به ChatGPT، Claude، Gemini یا هر ابزار دیگری بده و فایلش را برگردان.',
+      body: 'Momentum هدف روزانه و غذاها و حرکت‌های مناسبت را حساب می‌کند و یک متن آماده می‌دهد. آن را به ChatGPT، Claude، Gemini یا هر ابزار دیگری بده و فایلش را برگردان.',
       features: [
         'برنامه‌ی سی‌روزه‌ی غذا و تمرین، بررسی‌شده پیش از ورود به حسابت',
         'چند گزینه برای هر وعده و جایگزینی هر وقت خواستی',
@@ -38,7 +38,7 @@ const copy = {
     own: {
       badge: 'Free',
       title: 'With your own AI',
-      body: 'Momentum works out your daily targets and the foods and exercises that fit you, then hands you a ready prompt. Give it to ChatGPT, Claude, Gemini or any other tool and bring the file back.',
+      body: 'Momentum works out your daily targets and the foods and exercises that fit you, then hands you a ready text. Give it to ChatGPT, Claude, Gemini or any other tool and bring the file back.',
       features: [
         'A thirty-day food and training plan, checked before it enters your account',
         'Options for every meal, and swaps whenever you want',

@@ -44,53 +44,56 @@ describe('PlanPage inventory states', () => {
     localStorage.clear()
   })
 
-  it('PLAN-01 selects the current week and day', () => {
+  it('PLAN-01 opens on today in the month', () => {
     renderPlan()
-    expect(screen.getByRole('radio', { name: 'Week' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('Today’s workout')).toBeInTheDocument()
-    expect(document.querySelector('.plan-week__day.is-active')).not.toBeNull()
+    expect(screen.getByRole('radio', { name: 'Days' })).toHaveAttribute('aria-checked', 'true')
+    const today = document.querySelector('.plan-month__day[aria-current="date"]')
+    expect(today).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.plan-month__day')).toHaveLength(30)
   })
 
-  it('PLAN-02 shows the selected day’s meals and options', () => {
-    renderPlan({ initialSegment: 'nutrition' })
-    expect(screen.getByText('Choose a day')).toBeInTheDocument()
-    expect(screen.getAllByText(/Vegetable omelet|Cinnamon oats|Avocado egg toast/).length).toBeGreaterThan(0)
+  it('PLAN-02 shows the chosen day with its meals and training', () => {
+    renderPlan()
+    const other = [...document.querySelectorAll<HTMLButtonElement>('.plan-month__day.is-training:not([aria-pressed="true"])')].at(-1)!
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('heading', { name: 'Today' })).not.toBeInTheDocument()
+    expect(document.querySelectorAll('.plan-day__meals li').length).toBeGreaterThan(2)
+    expect(screen.queryByRole('link', { name: 'Log it on Today' })).not.toBeInTheDocument()
   })
 
-  it('PLAN-03 shows monthly training structure and workout days', () => {
-    renderPlan({ initialSegment: 'training' })
-    expect(screen.getByText(/workout days this period/i)).toBeInTheDocument()
+  it('PLAN-03 marks training days and lists the exercises', () => {
+    renderPlan()
+    expect(screen.getByText('A tall line is a training day, 13 in this period')).toBeInTheDocument()
+    expect(document.querySelectorAll('.plan-month__day.is-training')).toHaveLength(13)
     expect(screen.getByRole('heading', { name: 'Lower-body strength' })).toBeInTheDocument()
     expect(screen.getByText(/12 kg dumbbell/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /how to do goblet squat/i })).toBeInTheDocument()
   })
 
-  it('PLAN-04 shows what to buy this week and ticks a purchase', async () => {
+  it('PLAN-04 shows what to buy this week, and a tick lowers the whole-plan amount', async () => {
     renderPlan({ initialSegment: 'grocery' })
+    const chicken = () => screen.getByRole('button', { name: /chicken breast/i })
+    const grams = () => Number(/([\d,]+) g$/.exec(chicken().textContent ?? '')?.[1]?.replace(',', ''))
     expect(screen.getByRole('radio', { name: 'This week' })).toHaveAttribute('aria-checked', 'true')
-    const chicken = screen.getByRole('button', { name: /chicken breast/i })
-    expect(chicken).toHaveTextContent('1,120 g')
-    fireEvent.click(chicken)
+    const week = grams()
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole plan' }))
+    const whole = grams()
+    fireEvent.click(screen.getByRole('radio', { name: 'This week' }))
+    fireEvent.click(chicken())
     expect(await screen.findByRole('button', { name: /chicken breast.*enough until/i })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('radio', { name: 'Whole plan' }))
-    expect(screen.getByRole('button', { name: /chicken breast/i })).toHaveTextContent('3,680 g')
+    expect(week).toBeGreaterThan(0)
+    expect(grams()).toBe(whole - week)
   })
 
   it('PLAN-04 keeps the device-only checklist when the plan has no ingredients', () => {
     const days = demoPlan.days?.map((day) => ({ ...day, meals: day.meals.map((slot) => ({ ...slot, options: slot.options.map((option) => ({ ...option, ingredients: [] })) })) }))
     renderPlan({ initialSegment: 'grocery', plan: planFixture({ days }) })
-    expect(screen.getByText(/checkmarks stay on this device and are not sent to the server/i)).toBeInTheDocument()
+    expect(screen.getByText(/ticks stay on this device/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /chicken breast/i }))
     expect(localStorage.getItem(PLAN_SHOPPING_KEY)).toContain('protein-0')
-  })
-
-  it('PLAN-05 puts the calendar date on the week days', () => {
-    renderPlan()
-    expect(screen.queryByRole('radio', { name: 'Calendar' })).not.toBeInTheDocument()
-    expect(screen.getByText('Choose a day')).toBeInTheDocument()
-    expect(screen.getByText('Selected day')).toBeInTheDocument()
-    const active = document.querySelector('.plan-week__day.is-active .plan-week__date')
-    expect(active?.textContent).toMatch(/^\d{1,2}$/)
-    expect(document.querySelector('.plan-calendar')).toBeNull()
   })
 
   it('PLAN-06 does not show the version trace on the plan', () => {
@@ -102,127 +105,61 @@ describe('PlanPage inventory states', () => {
 
   it('PLAN-07 points a missing plan at one setup action', () => {
     renderPlan({ plan: null })
-    expect(screen.getByRole('heading', { name: 'No active plan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No plan yet' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /build a plan/i })).toHaveAttribute('href', '/en/app/build-plan')
   })
 
-  it('PLAN-08 shows a week-geometry loading skeleton', () => {
+  it('PLAN-08 shows a month-shaped loading skeleton', () => {
     renderPlan({ surface: 'loading' })
     expect(screen.getByLabelText('Loading plan')).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByText('Loading your week…')).toBeInTheDocument()
-    expect(document.querySelectorAll('.plan-skeleton-day').length).toBe(7)
+    expect(document.querySelectorAll('.plan-skeleton-day').length).toBe(28)
   })
 
-  it('PLAN-09 shows a cached offline plan with last-sync time and locked logging', () => {
-    renderPlan({ surface: 'offline', lastSyncedAt: '2026-08-17T08:42:00.000Z', initialSegment: 'nutrition' })
-    expect(screen.getByText(/saved plan copy/i)).toBeInTheDocument()
-    expect(screen.getByText(/last synced/i)).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^complete$/i }).every((button) => button.hasAttribute('disabled'))).toBe(true)
+  it('PLAN-09 shows a cached offline plan with its age', () => {
+    renderPlan({ surface: 'offline', lastSyncedAt: '2026-08-17T08:42:00.000Z' })
+    expect(screen.getByText(/you are seeing the saved copy from/i)).toBeInTheDocument()
+    expect(document.querySelectorAll('.plan-day__meals li').length).toBeGreaterThan(2)
   })
 
   it('PLAN-10 keeps the cached plan readable on a recoverable load error', () => {
     const onRetry = vi.fn()
     renderPlan({ surface: 'error', lastSyncedAt: '2026-08-17T08:42:00.000Z', onRetry })
-    expect(screen.getByText(/the latest plan could not be loaded/i)).toBeInTheDocument()
-    expect(screen.getByText(/showing the cached copy/i)).toBeInTheDocument()
-    expect(screen.getByText('Today’s workout')).toBeInTheDocument()
+    expect(screen.getByText(/you are seeing the saved copy from/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lower-body strength' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     expect(onRetry).toHaveBeenCalled()
   })
 
-  it('PLAN-11 opens meal detail with recipe, provenance and alternatives', async () => {
-    renderPlan({ initialSegment: 'nutrition' })
-    fireEvent.click(screen.getByRole('button', { name: /saffron chicken.*details/i }))
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(document.getElementById('meal-detail-title')).toBeTruthy()
-    expect(screen.getByText(/provenance: active plan/i)).toBeInTheDocument()
-    expect(screen.getByText('Recipe')).toBeInTheDocument()
-    expect(screen.getByText('Equivalent alternatives')).toBeInTheDocument()
-  })
-
-  it('PLAN-12 opens workout detail with sets, rest, equipment and adaptations', async () => {
-    renderPlan({ initialSegment: 'training' })
-    fireEvent.click(screen.getByRole('button', { name: /exercise details/i }))
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(document.getElementById('workout-detail-title')).toBeTruthy()
-    expect(screen.getByText(/4 × 8 · 90s rest/i)).toBeInTheDocument()
-    expect(screen.getAllByText(/12 kg dumbbell/i).length).toBeGreaterThan(0)
-    expect(screen.getByText(/bodyweight version/i)).toBeInTheDocument()
-  })
-
-  it('PLAN-13 saves a catalog substitution with a deterministic consequence', () => {
-    renderPlan({ initialSegment: 'nutrition' })
-    const options = screen.getAllByRole('button', { name: /cinnamon oats/i })
-    fireEvent.click(options[0]!)
-    expect(screen.getByText(/only this meal changed; this month’s plan is unchanged/i)).toBeInTheDocument()
-  })
-
-  it('PLAN-13 workout substitutes stay on the catalog option and do not regenerate', async () => {
-    renderPlan({ initialSegment: 'training' })
-    fireEvent.click(screen.getByRole('button', { name: /exercise details/i }))
-    const substitute = (await screen.findAllByRole('button', { name: /^substitute$/i }))[0]
-    fireEvent.click(substitute!)
-    expect(await screen.findByText(/does not regenerate the monthly plan/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /choose bodyweight squat/i }))
-    expect(await screen.findByText(/same movement-pattern substitute saved/i)).toBeInTheDocument()
-    expect(document.querySelector('.workout-detail-card')?.textContent).toMatch(/Bodyweight squat/)
-    expect(document.querySelector('.workout-detail-card')?.textContent).not.toMatch(/Goblet squat/)
-  })
-
-  it('hides past days and keeps the first unplanned day for the next period', () => {
+  it('PLAN-11 opens a meal with its recipe', async () => {
     renderPlan()
-    expect(screen.queryByText('—')).not.toBeInTheDocument()
-    const shownDays = [...document.querySelectorAll<HTMLButtonElement>('.plan-week__day')]
-    expect(shownDays.length).toBeGreaterThan(0)
-    expect(shownDays.every((day) => !day.disabled)).toBe(true)
-    let guard = 0
-    while (!screen.queryByRole('button', { name: /next period/i }) && guard < 8) {
-      const nextWeek = screen.getByRole('button', { name: /next week/i })
-      expect(nextWeek).toBeEnabled()
-      fireEvent.click(nextWeek)
-      guard += 1
-    }
-    fireEvent.click(screen.getByRole('button', { name: /next period/i }))
-    expect(screen.getByRole('heading', { name: /from how this month went/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /saffron chicken/i }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(document.getElementById('meal-detail-title')).toHaveTextContent(/saffron chicken/i)
+    expect(screen.queryByText(/provenance/i)).not.toBeInTheDocument()
   })
 
-  it('moves to the next scheduled week without calling the plan start day today', () => {
+  it('PLAN-12 spells out sets, reps and rest', () => {
     renderPlan()
-    expect(screen.getByRole('button', { name: /previous week/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /today/i })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: /next week/i }))
-    expect(screen.queryByRole('button', { name: /today/i })).not.toBeInTheDocument()
-    expect(document.querySelector('.plan-week__day.is-active')?.textContent ?? '').not.toMatch(/today/i)
+    expect(document.querySelector('.plan-day .exercise-list')).toHaveTextContent(/Goblet squat4 × 8, 90s rest/)
   })
 
-  it('moves across a month from the week strip when the period crosses a month', () => {
-    const plan = planFixture()
-    renderPlan({ plan })
-    const title = () => document.querySelector('.plan-day-picker__month')?.textContent ?? ''
-    const start = title()
-    expect(start.length).toBeGreaterThan(0)
-    const spansMonths = plan.version?.validFrom.slice(0, 7) !== plan.version?.validTo.slice(0, 7)
-    if (!spansMonths) return
-    let guard = 0
-    while (title() === start && guard < 8) {
-      const next = screen.getByRole('button', { name: /next week/i })
-      expect(next).toBeEnabled()
-      fireEvent.click(next)
-      guard += 1
-    }
-    expect(title()).not.toBe(start)
+  it('leads to the next plan only near the end of the period', () => {
+    const { unmount } = renderPlan()
+    expect(screen.queryByRole('link', { name: /build the next plan/i })).not.toBeInTheDocument()
+    unmount()
+    const days = demoPlan.days!.slice(0, 13)
+    renderPlan({ plan: planFixture({ days }) })
+    expect(screen.getByRole('link', { name: /build the next plan/i })).toHaveAttribute('href', '/en/app/build-plan')
   })
 
-  it('uses Persian digits for week counts, cycles, and exercise doses', () => {
-    renderPlan({ initialSegment: 'training', locale: 'fa' })
-    expect(screen.getByText(/۲۸ روز تمرین در این دوره/)).toBeInTheDocument()
-    expect(screen.getByText('یک روز را انتخاب کن')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: /ردیابی نسخه/ })).not.toBeInTheDocument()
-    const training = document.querySelector('.workout-detail-card')?.textContent ?? ''
-    expect(training).toContain('اسکوات جام')
-    expect(training).toContain('۴ × ۸')
-    expect(training).toContain('هر طرف')
-    expect(training).toContain('دقیقه')
+  it('uses Persian digits for dates and exercise doses', () => {
+    renderPlan({ locale: 'fa' })
+    expect(screen.getByText(/خط بلند یعنی تمرین، ۱۳ روز/)).toBeInTheDocument()
+    const day = document.querySelector('.plan-day')?.textContent ?? ''
+    expect(day).toContain('اسکوات جام')
+    expect(day).toContain('۴ ست')
+    expect(day).toContain('هر طرف')
+    expect(day).not.toMatch(/[0-9]/)
   })
 })
 
@@ -234,14 +171,7 @@ describe('Plan grocery completion', () => {
   })
   it('uses a Jalali day number on a Persian plan', () => {
     renderPlan({ locale: 'fa' })
-    expect(document.querySelector('.plan-week__day.is-active .plan-week__date')?.textContent).toMatch(/[۰-۹]/)
-  })
-  it('only offers upcoming planned days from the week strip', () => {
-    renderPlan()
-    const days = [...document.querySelectorAll<HTMLButtonElement>('.plan-week__day')]
-    expect(days.length).toBeGreaterThan(0)
-    expect(days.every((day) => !day.disabled)).toBe(true)
-    expect(document.querySelector('.plan-calendar')).toBeNull()
+    expect(document.querySelector('.plan-month__day[aria-pressed="true"]')?.textContent).toMatch(/[۰-۹]/)
   })
 
 })

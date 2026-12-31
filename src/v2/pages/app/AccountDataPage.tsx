@@ -18,6 +18,7 @@ import { ModalShell } from '../../components/ModalShell'
 import { useOnlineStatus } from '../../../platform/pwa/network'
 import { EXPORT_TTL_MS, type DeleteStatus, type ExportStatus } from './me-state'
 import { Page, PageHeader } from '../../ui/layout'
+import { PrivacyChoices } from './PrivacyChoices'
 import { Notice } from '../../ui/feedback'
 import '../../../styles/me.css'
 
@@ -67,7 +68,7 @@ export function AccountDataPage({
   const [readyAt, setReadyAt] = useState<number | undefined>(undefined)
   const [downloadUrl, setDownloadUrl] = useState('')
   const [error, setError] = useState(deleteState === 'failed'
-    ? (locale === 'fa' ? 'حذف کامل نشد. حساب حذف نشده و برای بررسی امن مانده است. کد DEL-ERR-09' : 'Deletion failed. The account was not deleted and remains safely locked. Reference DEL-ERR-09.')
+    ? (locale === 'fa' ? 'حساب حذف نشد. دوباره امتحان کن (کد DEL-ERR-09)' : 'The account was not deleted. Try again (code DEL-ERR-09)')
     : '')
   const urlRef = useRef('')
 
@@ -119,7 +120,7 @@ export function AccountDataPage({
       setExportStatus(next)
     } catch {
       setExportStatus('failed')
-      setError(fa ? 'آماده‌سازی خروجی انجام نشد. دوباره تلاش کن. هیچ داده‌ای حذف نشده است.' : 'The export could not be prepared. Try again. No account data was deleted.')
+      setError(fa ? 'فایل ساخته نشد. داده‌هایت سر جایش است.' : 'The file was not prepared. Your data is untouched.')
     }
   }
 
@@ -141,7 +142,7 @@ export function AccountDataPage({
       anchor.click()
     } catch {
       setExportStatus('failed')
-      setError(fa ? 'آماده‌سازی خروجی انجام نشد. دوباره تلاش کن. هیچ داده‌ای حذف نشده است.' : 'The export could not be prepared. Try again. No account data was deleted.')
+      setError(fa ? 'فایل ساخته نشد. داده‌هایت سر جایش است.' : 'The file was not prepared. Your data is untouched.')
     }
   }
 
@@ -159,7 +160,7 @@ export function AccountDataPage({
       }
     } catch {
       setDeleteStatus('failed')
-      setError(fa ? 'حذف کامل نشد. حساب حذف نشده و برای بررسی امن مانده است. کد DEL-ERR-09' : 'Deletion failed. The account was not deleted and remains safely locked. Reference DEL-ERR-09.')
+      setError(fa ? 'حساب حذف نشد. دوباره امتحان کن (کد DEL-ERR-09)' : 'The account was not deleted. Try again (code DEL-ERR-09)')
     }
   }
 
@@ -168,7 +169,7 @@ export function AccountDataPage({
       <Page name="account-data">
         <ContentCard className="account-state-card">
           <StatusPill tone="success">{fa ? 'حذف کامل شد' : 'Deletion complete'}</StatusPill>
-          <h1>{fa ? 'حساب دیگر قابل ورود یا بازیابی نیست' : 'The account can no longer be accessed or recovered'}</h1>
+          <h1>{fa ? 'حسابت پاک شد' : 'Your account is gone'}</h1>
           <Link className="orbit-button orbit-button--primary" href={localizedPath(locale)}>{fa ? 'بازگشت به صفحه اصلی' : 'Back to home'}</Link>
         </ContentCard>
       </Page>
@@ -178,40 +179,39 @@ export function AccountDataPage({
   return (
     <Page name="account-data">
       <PageHeader
-        title={fa ? 'حریم خصوصی و حساب' : 'Privacy & account'}
-        description={fa ? 'خروجی قابل‌حمل بگیر یا حساب و داده‌های وابسته را برای همیشه حذف کن.' : 'Download a portable export or permanently remove your account and associated data.'}
+        title={fa ? 'داده و حریم خصوصی' : 'Data and privacy'}
         actions={<><Link className="orbit-button orbit-button--secondary" href={`${localizedPath(locale, '/app/me')}${preview ? '?preview=1' : ''}`}><ChevronLeft className="directional-icon" size={17} />{fa ? 'حساب من' : 'Back to Me'}</Link></>}
       />
       <div className="account-data-grid">
+        <PrivacyChoices locale={locale} preview={preview} />
         <section>
           <div>
-            <h2>{fa ? 'دانلود داده‌های حساب' : 'Download account data'}</h2>
-            <p>{fa ? 'پروفایل، رضایت‌ها، برنامه‌ها و ثبت‌ها در قالب JSON آماده می‌شوند. لینک دانلود تا ۲۴ ساعت معتبر است.' : 'Profile, consents, plans, and logs are prepared as JSON. The download link stays valid for 24 hours.'}</p>
+            <h2>{fa ? 'یک نسخه از داده‌هایت' : 'A copy of your data'}</h2>
+            <p>{fa ? 'پاسخ‌ها، برنامه‌ها و همه‌ی ثبت‌ها در یک فایل JSON' : 'Answers, plans and everything you logged, in one JSON file'}</p>
           </div>
-          <Button disabled={!online || exportStatus === 'pending'} loading={exportStatus === 'pending'} onClick={() => void requestExport()}>
-            <Download size={17} />{exportStatus === 'pending' ? (fa ? 'در حال آماده‌سازی' : 'Preparing export') : fa ? 'درخواست فایل' : 'Request archive'}
+          <Button disabled={!online || exportStatus === 'pending'} loading={exportStatus === 'pending'} onClick={() => void requestExport()} variant="secondary">
+            <Download size={17} />{exportStatus === 'pending' ? (fa ? 'در حال ساخت' : 'Preparing') : fa ? 'ساخت فایل' : 'Prepare the file'}
           </Button>
         </section>
         <section>
           <div>
-            <h2>{fa ? 'حذف دایمی حساب' : 'Permanently delete account'}</h2>
-            <p>{fa ? 'عضویت لغو می‌شود و داده‌ها طبق سیاست نگه‌داری برای حذف دایمی صف می‌شوند. این کار قابل بازگشت نیست.' : 'Membership is cancelled and data is queued for permanent deletion under the retention policy. This cannot be undone.'}</p>
+            <h2>{fa ? 'حذف حساب' : 'Delete the account'}</h2>
+            <p>{fa ? 'حساب و همه‌ی داده‌ها برای همیشه پاک می‌شود' : 'The account and all its data are removed for good'}</p>
           </div>
-          <Button disabled={!online} onClick={() => { setDeleteOpen(true); setDeleteStatus('review') }} variant="danger"><Trash2 size={17} />{fa ? 'حذف حساب' : 'Delete account'}</Button>
+          <Button disabled={!online} onClick={() => { setDeleteOpen(true); setDeleteStatus('review') }} variant="secondary"><Trash2 size={17} />{fa ? 'حذف حساب' : 'Delete account'}</Button>
         </section>
       </div>
       <div className="account-export-states">
-        {exportStatus === 'pending' ? <ContentCard className="account-state-card"><StatusPill>{fa ? 'در انتظار آماده‌سازی' : 'Pending'}</StatusPill><p>{fa ? 'اعلان پس از آماده‌شدن نمایش داده می‌شود. درخواست تکراری ساخته نمی‌شود.' : 'You will see a notice when it is ready. A duplicate request is not created.'}</p></ContentCard> : null}
-        {exportStatus === 'ready' ? <ContentCard className="account-state-card"><StatusPill tone="success">{fa ? 'آماده دریافت' : 'Ready'}</StatusPill><h3>{fa ? 'لینک تا ۲۴ ساعت معتبر است' : 'Link valid for 24 hours'}</h3><Button onClick={downloadReady}><Download size={17} />{fa ? 'دریافت فایل' : 'Download archive'}</Button></ContentCard> : null}
-        {exportStatus === 'expired' ? <ContentCard className="account-state-card"><StatusPill tone="neutral">{fa ? 'منقضی شده' : 'Expired'}</StatusPill><p>{fa ? 'لینک قبلی دیگر کار نمی‌کند؛ درخواست تازه داده تکراری ایجاد نمی‌کند.' : 'The old link no longer works; a new request does not duplicate account data.'}</p><Button onClick={() => void requestExport()} variant="secondary">{fa ? 'ساخت لینک تازه' : 'Create a new link'}</Button></ContentCard> : null}
+        {exportStatus === 'pending' ? <ContentCard className="account-state-card"><StatusPill>{fa ? 'در حال ساخت' : 'Preparing'}</StatusPill><p>{fa ? 'چند لحظه صبر کن؛ فایل همین‌جا می‌آید' : 'One moment; the file appears here'}</p></ContentCard> : null}
+        {exportStatus === 'ready' ? <ContentCard className="account-state-card"><StatusPill tone="success">{fa ? 'آماده' : 'Ready'}</StatusPill><h3>{fa ? 'لینک تا ۲۴ ساعت معتبر است' : 'Link valid for 24 hours'}</h3><Button onClick={downloadReady}><Download size={17} />{fa ? 'دریافت فایل' : 'Download archive'}</Button></ContentCard> : null}
+        {exportStatus === 'expired' ? <ContentCard className="account-state-card"><StatusPill tone="neutral">{fa ? 'منقضی شده' : 'Expired'}</StatusPill><p>{fa ? 'فایل قبلی منقضی شده است' : 'The previous file has expired'}</p><Button onClick={() => void requestExport()} variant="secondary">{fa ? 'ساخت لینک تازه' : 'Create a new link'}</Button></ContentCard> : null}
         {exportStatus === 'failed' ? <ContentCard className="account-state-card"><StatusPill tone="neutral">{fa ? 'ناموفق' : 'Failed'}</StatusPill><p>{error}</p><Button onClick={() => void requestExport()} variant="secondary">{fa ? 'تلاش دوباره' : 'Try again'}</Button></ContentCard> : null}
       </div>
-      {deleteStatus === 'pending' ? <Notice>{fa ? 'درخواست حذف ثبت شد و ورود جدید مسدود می‌شود.' : 'Deletion is pending and new sign-in will be blocked.'}</Notice> : null}
+      {deleteStatus === 'pending' ? <Notice>{fa ? 'حساب در حال حذف است' : 'The account is being deleted'}</Notice> : null}
       {deleteStatus === 'failed' ? <Notice tone="error">{error}</Notice> : null}
-      {preview ? <Notice live={false} tone="warning">{fa ? 'در پیش‌نمایش، خروجی و حذف فقط شبیه‌سازی می‌شوند و به سرور نمی‌روند.' : 'Export and deletion are simulated in preview and do not reach the server.'}</Notice> : null}
       {deleteOpen ? <ModalShell className="delete-account-dialog" labelId="delete-account-title" material="content" onClose={dismissDelete} ref={modalRef}>
         <header><div><ShieldAlert size={22} /><h2 id="delete-account-title">{fa ? 'حذف حساب برگشت‌پذیر نیست' : 'Account deletion cannot be undone'}</h2></div><button aria-label={fa ? 'بستن' : 'Close'} onClick={closeDelete} type="button"><X size={20} /></button></header>
-        <p>{fa ? 'عضویت لغو می‌شود. برای تایید، عبارت انگلیسی DELETE را وارد کن. می‌توانی اول خروجی بگیری.' : 'Membership is cancelled. Type DELETE to confirm. You can export a copy first.'}</p>
+        <p>{fa ? 'اگر داده‌هایت را می‌خواهی، اول فایلش را بگیر. برای تایید، کلمه‌ی DELETE را بنویس.' : 'If you want your data, take the file first. Type DELETE to confirm.'}</p>
         <Input autoComplete="off" label="DELETE" onChange={(event) => setConfirmation(event.target.value)} value={confirmation} />
         <div className="delete-account-dialog__actions"><Button onClick={closeDelete} variant="secondary">{fa ? 'انصراف' : 'Cancel'}</Button><Button disabled={confirmation !== 'DELETE'} loading={deleteStatus === 'pending'} onClick={() => void removeAccount()} variant="danger"><Trash2 size={17} />{fa ? 'حذف دایمی' : 'Delete permanently'}</Button></div>
       </ModalShell> : null}

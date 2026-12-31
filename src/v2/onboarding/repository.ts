@@ -9,8 +9,6 @@ import {
 } from '../data/contracts'
 import type { OnboardingStepKey } from './schema'
 
-const MAX_BODY_REPORT_BYTES = 10 * 1024 * 1024
-
 function isOwnedBodyReportPath(userId: string, path: string) {
   const parts = path.split('/')
   return parts.length === 2 && parts[0] === userId && parts[1].length > 0
@@ -44,87 +42,11 @@ export async function saveOnboardingDraft(userId: string, currentStep: Onboardin
   }
 }
 
-async function privacySafeBodyReport(file: File): Promise<File> {
-  if (file.type === 'application/pdf') {
-    if (await file.slice(0, 5).text() !== '%PDF-') throw new Error('report_signature_mismatch')
-    return new File([await file.arrayBuffer()], 'body-report.pdf', { type: 'application/pdf' })
-  }
-
-  const bitmap = await createImageBitmap(file)
-  try {
-    if (bitmap.width < 1 || bitmap.height < 1 || bitmap.width * bitmap.height > 40_000_000) {
-      throw new Error('report_dimensions_invalid')
-    }
-    const canvas = document.createElement('canvas')
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('report_sanitization_unavailable')
-    context.drawImage(bitmap, 0, 0)
-    const outputType = file.type === 'image/png'
-      ? 'image/png'
-      : file.type === 'image/webp'
-        ? 'image/webp'
-        : 'image/jpeg'
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (value) => value ? resolve(value) : reject(new Error('report_sanitization_failed')),
-        outputType,
-        outputType === 'image/png' ? undefined : 0.92,
-      )
-    })
-    const extension = outputType === 'image/png' ? 'png' : outputType === 'image/webp' ? 'webp' : 'jpg'
-    return new File([blob], `body-report.${extension}`, { type: outputType })
-  } finally {
-    bitmap.close()
-  }
-}
-
 export async function deleteOnboardingDraft(userId: string) {
   assertOnline()
   const client = requireSupabase()
   const { error } = await client.from('onboarding_drafts').delete().eq('user_id', userId)
   if (error) throw error
-}
-
-export async function uploadBodyReport(userId: string, file: File, measuredAt?: string) {
-  assertOnline()
-  if (file.size > MAX_BODY_REPORT_BYTES) throw new Error('report_too_large')
-  const client = requireSupabase()
-  const sanitizedFile = await privacySafeBodyReport(file)
-  const extension = sanitizedFile.type === 'application/pdf'
-    ? 'pdf'
-    : sanitizedFile.type === 'image/png'
-      ? 'png'
-      : sanitizedFile.type === 'image/webp'
-        ? 'webp'
-        : 'jpg'
-  const path = `${userId}/${crypto.randomUUID()}.${extension}`
-  const { error: uploadError } = await client.storage.from('body-composition').upload(path, sanitizedFile, {
-    cacheControl: 'private, max-age=0',
-    contentType: sanitizedFile.type,
-    upsert: false,
-  })
-  if (uploadError) {
-    throw uploadError
-  }
-  const { data: measurement, error: recordError } = await client
-    .from('body_composition_measurements')
-    .insert({
-      user_id: userId,
-      report_object_path: path,
-      source_type: sanitizedFile.type === 'application/pdf' ? 'pdf' : 'image',
-      extraction_status: 'pending',
-      measured_at: measuredAt ? `${measuredAt}T12:00:00.000Z` : new Date().toISOString(),
-    })
-    .select('id')
-    .single()
-  if (recordError) {
-    const { error: cleanupError } = await client.storage.from('body-composition').remove([path])
-    if (cleanupError) throw cleanupError
-    throw recordError
-  }
-  return { id: measurement.id, path }
 }
 
 export async function discardBodyReport(userId: string, measurementId: string, path: string) {

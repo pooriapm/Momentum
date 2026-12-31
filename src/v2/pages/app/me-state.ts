@@ -6,12 +6,12 @@ export type { MembershipStatus }
 export type MePanel = 'hub' | 'subscription' | 'help'
 
 export const SUPPORT_ISSUE_CODES = [
-  { id: 'PLAN-IMPORT-207', fa: 'ورود برنامه ناموفق', en: 'Plan import failed' },
-  { id: 'GENERATION-FAILED', fa: 'تولید برنامه ناموفق', en: 'Plan generation failed' },
+  { id: 'PLAN-IMPORT-207', fa: 'برنامه وارد نشد', en: 'Plan import failed' },
+  { id: 'GENERATION-FAILED', fa: 'برنامه ساخته نشد', en: 'Plan generation failed' },
   { id: 'SIGNOUT-17', fa: 'خروج از حساب', en: 'Sign-out problem' },
-  { id: 'ACCOUNT-EXPORT', fa: 'خروجی داده', en: 'Data export' },
+  { id: 'ACCOUNT-EXPORT', fa: 'گرفتن داده‌ها', en: 'Data export' },
   { id: 'ACCOUNT-DELETE', fa: 'حذف حساب', en: 'Account deletion' },
-  { id: 'SAFETY-BOUNDARY', fa: 'مرز ایمنی', en: 'Safety boundary' },
+  { id: 'SAFETY-BOUNDARY', fa: 'ایمنی', en: 'Safety boundary' },
 ] as const
 
 export function supportMailtoHref(email: string, locale: AppLocale, issueCode?: string): string {
@@ -27,42 +27,6 @@ export type SignOutScope = 'local' | 'global'
 export const EXPORT_TTL_MS = 24 * 60 * 60 * 1000
 export const NEXT_CYCLE_NOTE_MAX = 500
 export const NEXT_CYCLE_NOTE_SOFT = 400
-export const ME_PREFS_KEY = 'momentum.me.preferences'
-
-export interface MePreferences {
-  calendar: 'jalali' | 'gregorian'
-  weekStart: 'saturday' | 'monday' | 'sunday'
-  reduceMotion: 'system' | 'on' | 'off'
-  reduceTransparency: 'system' | 'on' | 'off'
-  notifications: {
-    planReady: boolean
-    weeklyReport: boolean
-    workoutReminder: boolean
-    dailyCheckIn: boolean
-  }
-}
-
-export const defaultMePreferences: MePreferences = {
-  calendar: 'gregorian',
-  weekStart: 'monday',
-  reduceMotion: 'system',
-  reduceTransparency: 'system',
-  notifications: {
-    planReady: true,
-    weeklyReport: true,
-    workoutReminder: true,
-    dailyCheckIn: false,
-  },
-}
-
-export function defaultMePreferencesFor(locale: AppLocale): MePreferences {
-  return {
-    ...defaultMePreferences,
-    calendar: locale === 'fa' ? 'jalali' : 'gregorian',
-    weekStart: locale === 'fa' ? 'saturday' : 'monday',
-    notifications: { ...defaultMePreferences.notifications },
-  }
-}
 
 const DAY_MS = 86_400_000
 
@@ -124,48 +88,4 @@ export function isExportExpired(readyAt: number | undefined, now = Date.now(), t
 export function deriveExportStatus(input: { status: ExportStatus; readyAt?: number; now?: number; ttlMs?: number }): ExportStatus {
   if (input.status === 'ready' && isExportExpired(input.readyAt, input.now, input.ttlMs)) return 'expired'
   return input.status
-}
-
-export function notificationPermission() {
-  if (typeof Notification === 'undefined') return 'unsupported' as const
-  return Notification.permission
-}
-
-export function readMePreferences(locale: AppLocale = 'en'): MePreferences {
-  const defaults = defaultMePreferencesFor(locale)
-  try {
-    const raw = localStorage.getItem(ME_PREFS_KEY)
-    if (!raw) return defaults
-    const parsed = JSON.parse(raw) as Partial<MePreferences>
-    return {
-      calendar: parsed.calendar === 'jalali' ? 'jalali' : 'gregorian',
-      weekStart: parsed.weekStart === 'saturday' || parsed.weekStart === 'sunday' ? parsed.weekStart : 'monday',
-      reduceMotion: parsed.reduceMotion === 'on' || parsed.reduceMotion === 'off' ? parsed.reduceMotion : 'system',
-      reduceTransparency: parsed.reduceTransparency === 'on' || parsed.reduceTransparency === 'off' ? parsed.reduceTransparency : 'system',
-      notifications: {
-        planReady: parsed.notifications?.planReady ?? defaults.notifications.planReady,
-        weeklyReport: parsed.notifications?.weeklyReport ?? defaults.notifications.weeklyReport,
-        workoutReminder: parsed.notifications?.workoutReminder ?? defaults.notifications.workoutReminder,
-        dailyCheckIn: parsed.notifications?.dailyCheckIn ?? defaults.notifications.dailyCheckIn,
-      },
-    }
-  } catch {
-    return defaults
-  }
-}
-
-export function writeMePreferences(value: MePreferences) {
-  try {
-    localStorage.setItem(ME_PREFS_KEY, JSON.stringify(value))
-  } catch {
-    /* private mode */
-  }
-}
-
-export function productVersionCopy(region: 'ir' | 'intl' | undefined, locale: AppLocale) {
-  const resolved = region ?? (locale === 'fa' ? 'ir' : 'intl')
-  if (resolved === 'ir') {
-    return locale === 'fa' ? 'پرداخت ایران · تومان' : 'Iran payment · toman'
-  }
-  return locale === 'fa' ? 'پرداخت بین‌المللی · دلار' : 'International payment · USD'
 }

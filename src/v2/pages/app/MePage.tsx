@@ -88,14 +88,14 @@ export function MePage({
     <Page name="me">
       {plan?.progress.safetyPaused ? (
         <Notice className="me-safety-note">
-          {locale === 'fa' ? 'تمرین فعلاً متوقف است. هیچ فشاری برای حفظ روند متوالی نیست.' : 'Training is paused for now. There is no pressure to keep a streak.'}
+          {locale === 'fa' ? 'تمرین فعلا متوقف است تا حالت بهتر شود' : 'Training is paused until you feel better'}
         </Notice>
       ) : null}
       <header className="me-identity">
         <div aria-hidden="true" className="me-identity__avatar">{[...name.trim()][0]?.toLocaleUpperCase() ?? 'M'}</div>
         <div>
           <h1>{name}</h1>
-          <p>{preview ? (locale === 'fa' ? 'نمایش آزمایشی' : 'Preview') : user?.email}</p>
+          {!preview && user?.email && user.email !== name ? <p><bdi>{user.email}</bdi></p> : null}
         </div>
       </header>
 
@@ -302,7 +302,7 @@ function rejectionNotice(code: string, fa: boolean) {
     case 'card_unreadable':
       return (fa ? 'رسید قبلی تایید نشد: تصویر خوانا نبود. یک عکس واضح از رسید بفرست.' : 'Your last receipt was not approved: the image was not readable. Send a clear photo of the receipt.') + after
     case 'card_duplicate':
-      return (fa ? 'رسید قبلی تایید نشد: این رسید قبلاً ثبت شده بود.' : 'Your last receipt was not approved: this receipt had already been used.') + after
+      return (fa ? 'رسید قبلی تایید نشد: این رسید قبلا ثبت شده بود.' : 'Your last receipt was not approved: this receipt had already been used.') + after
     default:
       return (fa ? 'رسید قبلی تایید نشد.' : 'Your last receipt was not approved.') + after
   }
@@ -323,14 +323,14 @@ function HelpPanel({ locale, onBack }: { locale: AppLocale; onBack: () => void }
   return (
     <Page name="me">
       <PageHeader
-        title={fa ? 'راهنما، ایمنی و قوانین' : 'Help, safety & legal'}
-        description={fa ? 'مرز سلامت عمومی، حریم خصوصی و شرایط استفاده از همین‌جا در دسترس است.' : 'The general-wellness boundary, privacy, and terms stay reachable from here.'}
+        title={fa ? 'راهنما' : 'Help'}
+        description={fa ? 'Momentum سرویس اورژانسی نیست. اگر علامت شدید یا ناگهانی داری با اورژانس (۱۱۵) تماس بگیر.' : 'Momentum is not an emergency service. If symptoms are severe or sudden, contact local emergency services.'}
         actions={<><Button onClick={onBack} variant="secondary">{fa ? 'بازگشت' : 'Back to Me'}</Button></>}
       />
       <nav aria-label={fa ? 'راهنما' : 'Help'} className="me-group">
         <Link className="me-row" href={localizedPath(locale, '/safety')}><span className="me-row__icon"><ShieldAlert size={18} /></span><span className="me-row__copy"><span className="me-row__label">{fa ? 'راهنمای ایمنی' : 'Safety guidance'}</span><small>{fa ? 'چه زمانی تمرین را متوقف کنی' : 'When to stop exercising'}</small></span><ChevronRight className="directional-icon" size={18} /></Link>
-        <Link className="me-row" href={localizedPath(locale, '/privacy')}><span className="me-row__icon"><LockKeyhole size={18} /></span><span className="me-row__copy"><span className="me-row__label">{fa ? 'حریم خصوصی' : 'Privacy'}</span><small>{fa ? 'خروجی، حذف و نگه‌داری داده' : 'Export, deletion, and retention'}</small></span><ChevronRight className="directional-icon" size={18} /></Link>
-        <Link className="me-row" href={localizedPath(locale, '/terms')}><span className="me-row__icon"><ShieldCheck size={18} /></span><span className="me-row__copy"><span className="me-row__label">{fa ? 'شرایط استفاده' : 'Terms'}</span><small>{fa ? 'محدوده سرویس' : 'Service scope'}</small></span><ChevronRight className="directional-icon" size={18} /></Link>
+        <Link className="me-row" href={localizedPath(locale, '/privacy')}><span className="me-row__icon"><LockKeyhole size={18} /></span><span className="me-row__copy"><span className="me-row__label">{fa ? 'حریم خصوصی' : 'Privacy'}</span><small>{fa ? 'چه چیزی نگه می‌داریم و تا کی' : 'What we keep, and for how long'}</small></span><ChevronRight className="directional-icon" size={18} /></Link>
+        <Link className="me-row" href={localizedPath(locale, '/terms')}><span className="me-row__icon"><ShieldCheck size={18} /></span><span className="me-row__copy"><span className="me-row__label">{fa ? 'شرایط استفاده' : 'Terms'}</span><small>{fa ? 'قرار بین ما و تو' : 'The agreement between us'}</small></span><ChevronRight className="directional-icon" size={18} /></Link>
         {supportEmail ? (
           <a className="me-row" href={supportMailto}>
             <span className="me-row__icon"><Mail size={18} /></span>
@@ -341,26 +341,17 @@ function HelpPanel({ locale, onBack }: { locale: AppLocale; onBack: () => void }
           </a>
         ) : null}
       </nav>
-      <section aria-label={fa ? 'کدهای پشتیبانی' : 'Support codes'} className="me-panel-card">
-        <h2>{fa ? 'کد موضوع را در ایمیل بنویس' : 'Put the issue code in the email'}</h2>
-        <p>{fa ? 'پاسخ هدف در صورت فعال بودن صندوق، تا ۲۴ ساعت است. کد را بنویسید؛ متن سلامت، رمز یا JSON برنامه لازم نیست.' : 'When a mailbox is staffed, the reply target is 24 hours. Send the code; health text, passwords, or plan JSON are not required.'}</p>
-        <ul className="me-support-codes">
-          {SUPPORT_ISSUE_CODES.map((issue) => (
-            <li key={issue.id}>
-              {supportEmail ? (
-                <a href={supportMailtoHref(supportEmail, locale, issue.id)}>{issue.id}</a>
-              ) : (
-                <code>{issue.id}</code>
-              )}
-              <span>{fa ? issue.fa : issue.en}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {supportEmail
-        ? <Notice role="note">{fa ? 'جزییات سلامت، رمز عبور یا JSON برنامه را در ایمیل نفرستید.' : 'Do not send health details, passwords, or plan JSON.'}</Notice>
-        : <Notice>{fa ? 'دعوت عمومی تا وقتی اپراتور نشانی پشتیبانی را تنظیم کند در انتظار می‌ماند.' : 'Public invite waits until the operator sets the support address.'}</Notice>}
-      <Notice tone="warning" role="note">{fa ? 'Momentum سرویس اورژانسی نیست. اگر علایم شدید یا ناگهانی داری با اورژانس محلی یا متخصص واجد صلاحیت تماس بگیر.' : 'Momentum is not an emergency service. If symptoms are severe or sudden, contact local emergency services or a qualified clinician.'}</Notice>
+      {supportEmail ? (
+        <section aria-label={fa ? 'کدهای پشتیبانی' : 'Support codes'} className="me-panel-card">
+          <h2>{fa ? 'درباره‌ی چه چیزی می‌نویسی؟' : 'What is it about?'}</h2>
+          <p>{fa ? 'رمز عبور و جزییات سلامتت را نفرست.' : 'Do not send your password or health details.'}</p>
+          <ul className="me-support-codes">
+            {SUPPORT_ISSUE_CODES.map((issue) => (
+              <li key={issue.id}><a href={supportMailtoHref(supportEmail, locale, issue.id)}>{fa ? issue.fa : issue.en}</a></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </Page>
   )
 }
@@ -387,7 +378,7 @@ function SignOutDialog({
       await onSignOut(scope)
       onClose()
     } catch {
-      setError(fa ? 'خروج انجام نشد. نشست فعلی فعال می‌ماند. کد SIGNOUT-17' : 'Sign-out failed. This session stays active. Reference SIGNOUT-17')
+      setError(fa ? 'خارج نشدی. دوباره امتحان کن (کد SIGNOUT-17)' : 'You are still signed in. Try again (code SIGNOUT-17)')
       setSaving(false)
     }
   }
@@ -396,24 +387,23 @@ function SignOutDialog({
     <ModalShell className="me-signout-dialog" labelId="sign-out-title" material="content" onClose={onDismiss} ref={modalRef}>
       <header>
         <div>
-          <h2 id="sign-out-title">{fa ? 'از کجا خارج شوی؟' : 'Where should we sign you out?'}</h2>
+          <h2 id="sign-out-title">{fa ? 'از کجا خارج می‌شوی؟' : 'Sign out where?'}</h2>
         </div>
       </header>
-      <p>{fa ? 'ثبت‌های همگام‌شده در حساب می‌مانند. Momentum داده سلامتی آفلاین را صف نمی‌کند.' : 'Synced entries stay in your account. Momentum does not queue health data while offline.'}</p>
       <div className="me-signout-choices">
         <button aria-pressed={scope === 'local'} className={`me-signout-choice${scope === 'local' ? ' is-selected' : ''}`} onClick={() => setScope('local')} type="button">
           <strong>{fa ? 'فقط این دستگاه' : 'This device only'}</strong>
-          <small>{fa ? 'نشست‌های دیگر فعال می‌مانند' : 'Other sessions remain active'}</small>
+          <small>{fa ? 'روی بقیه‌ی دستگاه‌ها وارد می‌مانی' : 'You stay signed in elsewhere'}</small>
         </button>
         <button aria-pressed={scope === 'global'} className={`me-signout-choice${scope === 'global' ? ' is-selected' : ''}`} onClick={() => setScope('global')} type="button">
           <strong>{fa ? 'همه دستگاه‌ها' : 'All devices'}</strong>
-          <small>{fa ? 'تمام نشست‌های فعال باطل می‌شوند' : 'Every active session is revoked'}</small>
+          <small>{fa ? 'همه‌جا باید دوباره وارد شوی' : 'You sign in again everywhere'}</small>
         </button>
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div className="me-panel-card__actions">
         <Button onClick={onClose} variant="secondary">{fa ? 'انصراف' : 'Cancel'}</Button>
-        <Button loading={saving} onClick={() => void confirm()} variant="danger">{fa ? 'خروج از دستگاه انتخابی' : 'Sign out selected devices'}</Button>
+        <Button loading={saving} onClick={() => void confirm()} variant="danger">{fa ? 'خروج' : 'Sign out'}</Button>
       </div>
     </ModalShell>
   )

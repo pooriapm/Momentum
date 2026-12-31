@@ -110,7 +110,7 @@ export function CheckInSheet({
     return (
       <ModalShell className="check-in-sheet" labelId="check-in-safety-title" material="content" onClose={onDismiss} ref={modalRef}>
         <header>
-          <div><p className="orbit-eyebrow"><ShieldAlert size={15} />{fa ? 'چک‌این ذخیره شد' : 'Check-in saved'}</p><h2 id="check-in-safety-title">{urgent ? (fa ? 'فعلاً فعالیت را متوقف کن' : 'Stop activity for now') : (fa ? 'امروز با احتیاط پیش برو' : 'Take extra care today')}</h2></div>
+          <div><p className="orbit-eyebrow"><ShieldAlert size={15} />{fa ? 'چک‌این ذخیره شد' : 'Check-in saved'}</p><h2 id="check-in-safety-title">{urgent ? (fa ? 'فعلا فعالیت را متوقف کن' : 'Stop activity for now') : (fa ? 'امروز با احتیاط پیش برو' : 'Take extra care today')}</h2></div>
           <button aria-label={fa ? 'بستن' : 'Close'} onClick={onClose} type="button"><X size={20} /></button>
         </header>
         <div className={`check-in-safety-result check-in-safety-result--${safety.level}`} role="alert">

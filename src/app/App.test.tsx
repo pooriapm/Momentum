@@ -63,8 +63,8 @@ describe('Momentum public product', () => {
     window.history.replaceState({}, '', '/fa/app/today?preview=1')
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: /روز ۱ از ۳۰/ }, { timeout: 5_000 })).toBeInTheDocument()
-    expect(await screen.findByText(/پیش‌نمایش · تغییرها ذخیره نمی‌شوند/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /روز ۱۱ از ۳۰/ }, { timeout: 5_000 })).toBeInTheDocument()
+    expect(await screen.findByText(/این یک نمونه است و چیزی ذخیره نمی‌شود/)).toBeInTheDocument()
     expect(localStorage.getItem('momentum.appState')).toBeNull()
   })
 
@@ -72,7 +72,7 @@ describe('Momentum public product', () => {
     window.history.replaceState({}, '', '/fa/auth/sign-up')
     render(<App />)
 
-    expect(await screen.findByRole('button', { name: 'ساخت حساب امن' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'ساخت حساب' })).toBeEnabled()
     expect(screen.queryByText(/سرویس ابری این نسخه هنوز تنظیم نشده/)).not.toBeInTheDocument()
   })
 

@@ -50,10 +50,10 @@ test.describe('authenticated R2 release flows', () => {
     await page.goto('/en/auth/sign-in')
     await page.getByLabel('Email').fill(email)
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password)
-    await page.getByRole('button', { name: 'Sign in to Momentum' }).click()
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 
     await expect(page).toHaveURL(/\/en\/app\/today/)
-    await expect(page.getByRole('heading', { name: /finish your setup/i })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Continue setup' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /a few questions left/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Continue' })).toBeVisible()
   })
 })

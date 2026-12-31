@@ -31,10 +31,11 @@ const eligibleHealth = {
   injuryLimitation: 'no',
 }
 
+const consent = { termsAccepted: 'yes', privacyAccepted: 'yes', healthDataConsent: 'yes' }
+
 const completeBasics = {
   firstName: 'Sara',
   birthDate: '1992-05-18',
-  adultConfirmed: 'yes',
   sex: 'female',
   heightCm: '168',
   weightKg: '72.4',
@@ -42,25 +43,31 @@ const completeBasics = {
 }
 
 describe('D11 onboarding schema', () => {
-  it('keeps Basics → Health → Consent → Goal → Food → Training → Body → Review', () => {
+  it('asks for permission before the health questions', () => {
     expect(onboardingSections.map((item) => item.key)).toEqual([
-      'basics', 'health', 'consent', 'goal', 'food', 'training', 'body', 'review',
+      'basics', 'consent', 'health', 'goal', 'food', 'training', 'review',
     ])
     expect(D11_STEP_ORDER).toEqual(onboardingSections.map((item) => item.key))
     expect(Object.keys(resources.fa.translation.onboarding).sort()).toEqual(Object.keys(resources.en.translation.onboarding).sort())
   })
 
-  it('puts the adult gate on Basics and does not geo-block Iran before Health', () => {
-    expect(field('basics', 'adultConfirmed')).toBeTruthy()
-    expect(section('health').fields.some((item) => item.key === 'adultConfirmed')).toBe(false)
+  it('takes the adult answer from the birth date, and does not stop Iran', () => {
+    expect(section('basics').fields.some((item) => item.key === 'adultConfirmed')).toBe(false)
     expect(validateSection(section('basics'), completeBasics)).toEqual({})
-    expect(canVisitStep('health', completeBasics)).toBe(true)
+    expect(canVisitStep('consent', completeBasics)).toBe(true)
+    expect(canVisitStep('health', completeBasics)).toBe(false)
+    expect(prepareCompletionValues(completeBasics).adultConfirmed).toBe('yes')
+    expect(prepareCompletionValues({ ...completeBasics, birthDate: '2015-05-18' }).adultConfirmed).toBe('no')
+  })
+
+  it('fills the notes the server needs when they were left empty', () => {
+    const completed = prepareCompletionValues({ trainingDays: '2', restaurantMealsPerWeek: '1', locale: 'fa-IR' })
+    expect(completed).toMatchObject({ workSchedule: 'محدودیت خاصی ندارم', trainingAvailability: 'محدودیت خاصی ندارم', restaurantPreferences: 'محدودیت خاصی ندارم' })
   })
 
   it('rejects under-18 birth dates with a locale-safe boundary', () => {
     expect(ageFromBirthDate('2012-05-18', new Date('2026-08-17'))).toBe(14)
     expect(validateSection(section('basics'), { ...completeBasics, birthDate: '2012-05-18' })).toHaveProperty('birthDate')
-    expect(validateSection(section('basics'), { ...completeBasics, adultConfirmed: 'no' })).toHaveProperty('adultConfirmed')
     expect(ageFromBirthDate('2000-02-30')).toBeNull()
     expect(validateSection(section('basics'), { ...completeBasics, birthDate: '2000-02-30' })).toHaveProperty('birthDate')
     expect(validateSection(section('basics'), { ...completeBasics, birthDate: '1900-01-01' })).toHaveProperty('birthDate')
@@ -78,12 +85,13 @@ describe('D11 onboarding schema', () => {
       preferredOptionCount: '3',
       requestedMealCount: '3',
       restaurantMealsPerWeek: '0',
-      trainingDays: '0',
       trainingDuration: '60',
       trainingDurationPreset: '60',
     })
     expect(field('food', 'preferredOptionCount')).toMatchObject({ min: 1, max: 4, stepper: true })
-    expect(field('training', 'trainingDays')).toMatchObject({ min: 0, max: 7, stepper: true })
+    // Nobody is put down as not training before they answered.
+    expect(onboardingDefaultValues).not.toHaveProperty('trainingDays')
+    expect(validateSection(section('training'), {})).toHaveProperty('trainingDays')
   })
 
   it('splits lists written with Persian commas, and leaves sentences alone', () => {
@@ -109,7 +117,7 @@ describe('D11 onboarding schema', () => {
       dietStyle: 'omnivore',
       requestedMealCount: '4',
       restaurantMealsPerWeek: '2',
-    })).toHaveProperty('restaurantPreferences')
+    })).toEqual({})
     expect(validateSection(section('food'), {
       dietStyle: 'omnivore', requestedMealCount: '4', restaurantMealsPerWeek: '2', restaurantPreferences: 'nearby',
     })).toEqual({})
@@ -197,51 +205,45 @@ describe('D11 onboarding schema', () => {
   it('treats catalog “other” as an unmapped allergen that blocks generation', () => {
     expect(hasUnmappedAllergen({ allergies: 'peanut,other' })).toBe(true)
     expect(hasUnmappedAllergen({ allergies: 'peanut' })).toBe(false)
-    expect(generationBlockedReason({ ...eligibleHealth, allergies: 'other' })).toMatch(/mapped catalog path/i)
+    expect(generationBlockedReason({ ...eligibleHealth, allergies: 'other' })).toBeTruthy()
   })
 
   it('resumes at the earliest incomplete valid step and stops after an ineligible Health screen', () => {
     expect(earliestIncompleteStep({})).toBe('basics')
-    expect(earliestIncompleteStep(completeBasics)).toBe('health')
+    expect(earliestIncompleteStep(completeBasics)).toBe('consent')
+    expect(earliestIncompleteStep({ ...completeBasics, ...consent })).toBe('health')
     expect(healthScreeningOutcome({ ...eligibleHealth })).toBe('eligible')
     expect(healthScreeningOutcome({ ...eligibleHealth, highRiskCondition: 'yes' })).toBe('blocked')
     expect(healthScreeningOutcome({ ...eligibleHealth, urgentSymptoms: 'yes' })).toBe('urgent')
     expect(healthScreeningOutcome({ urgentSymptoms: 'yes' })).toBe('urgent')
     expect(healthScreeningOutcome({ highRiskCondition: 'yes' })).toBe('blocked')
     expect(canVisitStep('food', { ...completeBasics, ...eligibleHealth, highRiskCondition: 'yes' })).toBe(false)
-    expect(canVisitStep('consent', { ...completeBasics, ...eligibleHealth })).toBe(true)
+    expect(canVisitStep('goal', { ...completeBasics, ...consent, ...eligibleHealth })).toBe(true)
     expect(earliestIncompleteStep({
       ...completeBasics,
       ...eligibleHealth,
-      termsAccepted: 'yes',
-      privacyAccepted: 'yes',
-      healthDataConsent: 'yes',
+      ...consent,
     })).toBe('goal')
   })
 
-  it('rejects impossible report dates and removes stale hidden completion values', () => {
-    expect(validateSection(section('body'), { bodyReportDate: '2026-02-30' })).toHaveProperty('bodyReportDate')
-    expect(validateSection(section('body'), { bodyReportDate: '2999-01-01' })).toHaveProperty('bodyReportDate')
+  it('removes answers that no longer apply', () => {
     const completed = prepareCompletionValues({
       goalType: 'maintenance', targetWeightKg: '60', trainingDays: '0', trainingLocation: 'home',
       trainingDuration: '90', trainingWeekdays: '1,3', equipment: 'dumbbells',
-      restaurantMealsPerWeek: '0', restaurantPreferences: 'old preference', bodySkipped: 'yes',
-      bodySource: 'manual', bodyFatPercent: '20', waistCm: '80', bodyReportDate: '2026-01-01',
-      bodyReportPath: 'reports/old.pdf', bodyReportId: 'old-id',
+      restaurantMealsPerWeek: '0', restaurantPreferences: 'old preference', trainingStartTime: '18:30',
     })
     expect(completed).not.toHaveProperty('targetWeightKg')
     expect(completed).not.toHaveProperty('trainingLocation')
     expect(completed).not.toHaveProperty('trainingDuration')
     expect(completed).not.toHaveProperty('equipment')
     expect(completed).not.toHaveProperty('restaurantPreferences')
-    expect(completed).not.toHaveProperty('bodyFatPercent')
-    expect(completed).not.toHaveProperty('bodyReportPath')
+    expect(completed).not.toHaveProperty('trainingStartTime')
   })
 
   it('advances setup progress only when the current step changes', () => {
     expect(onboardingProgressPercent('basics')).toBe(0)
-    expect(onboardingProgressPercent('health')).toBeGreaterThan(0)
-    expect(onboardingProgressPercent('consent')).toBeGreaterThan(onboardingProgressPercent('health'))
+    expect(onboardingProgressPercent('consent')).toBeGreaterThan(0)
+    expect(onboardingProgressPercent('health')).toBeGreaterThan(onboardingProgressPercent('consent'))
     expect(onboardingProgressPercent('review')).toBe(100)
   })
 })

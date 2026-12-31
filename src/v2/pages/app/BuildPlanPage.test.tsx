@@ -20,6 +20,10 @@ function renderPage() {
   )
 }
 
+async function openLastStep() {
+  fireEvent.click(await screen.findByRole('button', { name: /Bring the answer back/ }))
+}
+
 describe('BuildPlanPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -33,20 +37,21 @@ describe('BuildPlanPage', () => {
     })
   })
 
-  it('copies the prompt only after the person accepts sharing it', async () => {
+  it('copies the text, says what is in it, and opens the next step', async () => {
     renderPage()
-    const copy = await screen.findByRole('button', { name: 'Copy prompt' })
-    expect(copy).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox'))
+    const copy = await screen.findByRole('button', { name: 'Copy the text' })
+    expect(screen.getByText(/you hand them to an outside tool yourself/i)).toBeInTheDocument()
     fireEvent.click(copy)
-    await screen.findByRole('button', { name: 'Copied' })
+    expect(await screen.findByRole('link', { name: /ChatGPT/ })).toBeInTheDocument()
     expect(writeText).toHaveBeenCalledWith('PROMPT TEXT')
+    fireEvent.click(screen.getByRole('button', { name: 'I have the answer' }))
+    expect(screen.getByRole('button', { name: 'Paste the answer' })).toBeInTheDocument()
   })
 
   it('sends a chosen file and opens the finished plan', async () => {
     vi.mocked(importOwnAiPlan).mockResolvedValue({ status: 'imported', plan_id: crypto.randomUUID(), plan_version_id: crypto.randomUUID(), auto_fixes: 0 })
     const { container } = renderPage()
-    await screen.findByText('Choose the plan file')
+    await openLastStep()
     const file = new File(['{"days":[]}'], 'momentum-plan.json', { type: 'application/json' })
     fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } })
     expect(await screen.findByRole('link', { name: 'See today' })).toHaveAttribute('href', '/en/app/today')
@@ -56,8 +61,10 @@ describe('BuildPlanPage', () => {
   it('hands over the fix message when the file needs changes', async () => {
     vi.mocked(importOwnAiPlan).mockResolvedValue({ status: 'needs_changes', reason: 'needs_changes', areas: ['food'], issue_count: 2, repair_prompt: 'FIX THESE' })
     renderPage()
-    fireEvent.change(await screen.findByLabelText('Or paste the whole answer here'), { target: { value: 'an answer' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Build it in my account' }))
+    await openLastStep()
+    fireEvent.click(screen.getByRole('button', { name: 'Paste it by hand' }))
+    fireEvent.change(screen.getByLabelText('Paste the answer here'), { target: { value: 'an answer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Build the plan' }))
     expect(await screen.findByText(/2 things need fixing \(food\)/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Copy the fix message' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('FIX THESE'))

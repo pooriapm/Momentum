@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkoutBlock } from '../data/types'
-import { WorkoutDetailSheet } from './WorkoutDetailSheet'
+import { ExerciseList } from './ExerciseList'
 
 vi.mock('../data/exercise-library', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../data/exercise-library')>()
@@ -32,12 +32,12 @@ const workout = {
   ],
 } as WorkoutBlock
 
-function renderSheet(locale: 'fa' | 'en') {
+function renderList(locale: 'fa' | 'en') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><WorkoutDetailSheet locale={locale} onClose={() => undefined} workout={workout} /></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><ExerciseList exercises={workout.exerciseDetails} locale={locale} /></QueryClientProvider>)
 }
 
-describe('exercise guide in workout details', () => {
+describe('exercise guide in the list of a session', () => {
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => 'blob:exercise')
     URL.revokeObjectURL = vi.fn()
@@ -48,16 +48,16 @@ describe('exercise guide in workout details', () => {
   })
 
   it('plays the looping video of the exercise without sound', async () => {
-    renderSheet('en')
-    fireEvent.click(screen.getAllByRole('button', { name: 'How to' })[0]!)
+    renderList('en')
+    fireEvent.click(screen.getAllByRole('button', { name: /^How to do/ })[0]!)
     const video = await screen.findByLabelText<HTMLVideoElement>('Goblet squat demonstration')
     await waitFor(() => expect(video).toHaveAttribute('src', 'blob:exercise'))
     expect(video.loop && video.muted && video.autoplay).toBe(true)
   })
 
   it('opens the steps and tip in English', async () => {
-    renderSheet('en')
-    const [first] = screen.getAllByRole('button', { name: 'How to' })
+    renderList('en')
+    const [first] = screen.getAllByRole('button', { name: /^How to do/ })
     fireEvent.click(first!)
     expect(first).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByText('Hold the weight at your chest.')).toBeInTheDocument()
@@ -66,8 +66,8 @@ describe('exercise guide in workout details', () => {
   })
 
   it('uses the Persian library text and says when there is no guide', async () => {
-    renderSheet('fa')
-    const buttons = screen.getAllByRole('button', { name: 'آموزش' })
+    renderList('fa')
+    const buttons = screen.getAllByRole('button', { name: /^آموزش/ })
     fireEvent.click(buttons[0]!)
     expect(await screen.findByText('وزنه را جلوی سینه نگه دار.')).toBeInTheDocument()
     fireEvent.click(buttons[1]!)

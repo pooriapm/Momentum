@@ -128,6 +128,15 @@ export function roundUp(amount: number, unit: string): number {
   return Math.ceil(amount * 10 - 1e-9) / 10
 }
 
+/** What is left at home: food eaten before a purchase never came out of that purchase. */
+function stockAtStartOf(today: string, purchases: ShoppingPurchase[], usePerDay: Map<string, number>) {
+  const boughtOn = new Map<string, number>()
+  for (const { local_date: date, amount } of purchases) boughtOn.set(date, (boughtOn.get(date) ?? 0) + amount)
+  const past = [...new Set([...boughtOn.keys(), ...usePerDay.keys()])].filter((date) => date < today).sort()
+  const left = past.reduce((stock, date) => Math.max(0, stock + (boughtOn.get(date) ?? 0) - (usePerDay.get(date) ?? 0)), 0)
+  return [...boughtOn].reduce((stock, [date, amount]) => date >= today ? stock + amount : stock, left)
+}
+
 export function shoppingLines(
   plan: MomentumPlanView,
   today: string,
@@ -153,24 +162,20 @@ export function shoppingLines(
     }
   }
 
-  const bought = new Map<string, number>()
+  const bought = new Map<string, ShoppingPurchase[]>()
   for (const purchase of purchases) {
     const key = `${purchase.item_key}|${purchase.unit.toLowerCase()}`
-    bought.set(key, (bought.get(key) ?? 0) + purchase.amount)
+    bought.set(key, [...(bought.get(key) ?? []), purchase])
   }
   const dates = (plan.days ?? []).map((day) => day.localDate).filter((date): date is string => Boolean(date)).sort()
 
   const lines: ShoppingLine[] = []
   for (const [key, item] of info) {
     const perDay = needs.get(key) ?? new Map<string, number>()
-    let usedBeforeToday = 0
     let needInWindow = 0
-    for (const [date, amount] of perDay) {
-      if (date < today) usedBeforeToday += amount
-      else if (date <= window.end) needInWindow += amount
-    }
+    for (const [date, amount] of perDay) if (date >= today && date <= window.end) needInWindow += amount
     if (needInWindow <= 0) continue
-    const stock = Math.max(0, (bought.get(key) ?? 0) - usedBeforeToday)
+    const stock = stockAtStartOf(today, bought.get(key) ?? [], perDay)
     const toBuy = roundUp(needInWindow - stock, item.unit)
     let left = stock
     let coveredUntil: string | null = null

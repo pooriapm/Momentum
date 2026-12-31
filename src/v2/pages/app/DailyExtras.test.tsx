@@ -31,8 +31,7 @@ describe('water on Today', () => {
   it('adds a glass at once and saves the day total after a pause', async () => {
     renderWater()
     fireEvent.click(screen.getByRole('button', { name: 'One glass' }))
-    expect(screen.getByText('2,000 / 2,000 ml')).toBeInTheDocument()
-    expect(screen.getByText(/water goal is done/i)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('8 of 8 glasses, that’s enough')
     expect(saveWater).not.toHaveBeenCalled()
     await act(async () => { await vi.advanceTimersByTimeAsync(1600) })
     expect(saveWater).toHaveBeenCalledWith(2000, '2026-10-21', 'Asia/Tehran')
@@ -62,7 +61,7 @@ describe('water on Today', () => {
     renderWater()
     fireEvent.click(screen.getByRole('button', { name: 'One glass' }))
     await act(async () => { await vi.advanceTimersByTimeAsync(1600) })
-    expect(screen.getByText('1,750 / 2,000 ml')).toBeInTheDocument()
+    expect(screen.getByText('7 of 8 glasses')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent(/water was not saved/i)
   })
 })

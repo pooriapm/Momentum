@@ -4,15 +4,13 @@ import type {
   MomentumPlanDayView,
   MomentumPlanView,
   PlanVersionMeta,
-  WorkoutBlock,
 } from '../../data/types'
 import { formatLastSync, readStoredLastSync, writeStoredLastSync } from './today-state'
 
-export type PlanSegment = 'week' | 'nutrition' | 'training' | 'grocery'
+export type PlanSegment = 'days' | 'grocery'
 export type PlanSurface = 'ready' | 'empty' | 'loading' | 'offline' | 'stale' | 'error'
 
 export const PLAN_SHOPPING_KEY = 'momentum.plan.shoppingChecks'
-export const PLAN_SEGMENTS: PlanSegment[] = ['week', 'nutrition', 'training', 'grocery']
 
 export { formatLastSync, readStoredLastSync, writeStoredLastSync }
 
@@ -66,65 +64,18 @@ export function shiftIsoDays(iso: string, amount: number) {
   return dateToIso(date)
 }
 
-/** The first calendar day after the plan. That day has no plan yet. */
-export function nextUnplannedDate(days: Array<{ localDate: string }>) {
-  const last = days.map((day) => day.localDate).sort().at(-1)
-  return last ? shiftIsoDays(last, 1) : null
+/** Whole calendar weeks that cover the plan, so every day sits under its weekday. */
+export function monthWeeks(days: Array<{ localDate: string }>, locale: AppLocale) {
+  const dates = days.map((day) => day.localDate).sort()
+  const last = dates.at(-1)
+  if (!dates[0] || !last) return []
+  const weeks: string[][] = []
+  for (let start = startOfWeekIso(dates[0], locale); start <= last; start = shiftIsoDays(start, 7)) weeks.push(weekIsoDates(start, locale))
+  return weeks
 }
 
-/** Plan days from today onward, plus the single next-cycle day when it falls in this week. */
-export function visibleDatesInWeek(
-  days: Array<{ localDate: string }>,
-  iso: string,
-  today: string,
-  locale: AppLocale,
-) {
-  const cycle = nextUnplannedDate(days)
-  const planned = new Set(days.map((day) => day.localDate))
-  return weekIsoDates(iso, locale).filter((date) => date >= today && (planned.has(date) || date === cycle))
-}
-
-export function adjacentVisibleDate(
-  days: Array<{ localDate: string }>,
-  iso: string,
-  today: string,
-  direction: -1 | 1,
-  locale: AppLocale,
-) {
-  const week = weekIsoDates(iso, locale)
-  const edge = direction < 0 ? week[0] : week[week.length - 1]
-  if (!edge) return null
-  const visible = visibleDatesInWeek(days, shiftIsoDays(edge, direction), today, locale)
-  if (!visible.length) return null
-  return direction < 0 ? visible[visible.length - 1]! : visible[0]!
-}
-
-/** First or last planned day in the week before or after `iso`, if that week is in the plan. */
-export function adjacentScheduledDate(
-  days: Array<{ localDate: string }>,
-  iso: string,
-  direction: -1 | 1,
-  locale: AppLocale,
-) {
-  const week = weekIsoDates(iso, locale)
-  const edge = direction < 0 ? week[0] : week[week.length - 1]
-  if (!edge) return null
-  const nextWeek = new Set(weekIsoDates(shiftIsoDays(edge, direction), locale))
-  const matches = days.filter((day) => nextWeek.has(day.localDate))
-  if (!matches.length) return null
-  return direction < 0 ? matches[matches.length - 1]!.localDate : matches[0]!.localDate
-}
-
-export function applyExerciseSubstitutes(workout: WorkoutBlock, names: Record<string, string>): WorkoutBlock {
-  if (!Object.keys(names).length) return workout
-  return {
-    ...workout,
-    exerciseDetails: workout.exerciseDetails.map((exercise) => {
-      const name = names[exercise.key]
-      if (!name) return exercise
-      return { ...exercise, name: { fa: name, en: name } }
-    }),
-  }
+export function daysBetween(from: string, to: string) {
+  return Math.round((isoToDate(to).getTime() - isoToDate(from).getTime()) / 86_400_000)
 }
 
 export function planDays(plan: MomentumPlanView): MomentumPlanDayView[] {

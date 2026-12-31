@@ -55,7 +55,7 @@ describe('skipping a meal on the website', () => {
     expect(ordered.some((meal) => meal.id === slot)).toBe(true)
     const meal = value.meals.find((item) => item.id === slot)!
     expect(meal.options.some((item) => item.id === option)).toBe(true)
-    await waitFor(() => expect(screen.getAllByText(/Skipped$/).length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText(/skipped$/).length).toBeGreaterThan(0))
   })
 
   it('shows a skipped meal crossed out with an undo that returns it to planned', async () => {
@@ -67,7 +67,7 @@ describe('skipping a meal on the website', () => {
     renderToday('fa', value)
     const row = screen.getAllByText(/رد شد$/)[0]!.closest('.today-meal-row') as HTMLElement
     expect(row).toHaveClass('is-skipped')
-    fireEvent.click(within(row).getByRole('button', { name: 'برگرداندن ثبت' }))
+    fireEvent.click(within(row).getByRole('button', { name: /^برگرداندن ثبت/ }))
     await waitFor(() => expect(undoMeal).toHaveBeenCalledWith(value.localDate, skipped.id, expect.any(String), expect.any(String)))
   })
 
@@ -76,7 +76,7 @@ describe('skipping a meal on the website', () => {
     const value = renderToday('en')
     const planned = value.meals.filter((meal) => (meal.completionStatus ?? 'planned') === 'planned').length - 1
     const list = document.querySelector('.today-timeline-list') as HTMLElement
-    expect(within(list).getAllByRole('button', { name: /^Skip / }).length).toBe(planned)
+    expect(within(list).getAllByRole('button', { name: /^Skip (?!meal)/ }).length).toBe(planned)
     expect(within(list).getAllByRole('button', { name: /^Log / }).length).toBe(planned)
   })
 })

@@ -23,7 +23,7 @@ const EQUIPMENT: Record<string, LocalizedText> = {
   'pool': { fa: 'استخر', en: 'Swimming pool' },
   'pull-up-bar': { fa: 'میله بارفیکس', en: 'Pull-up bar' },
   'resistance-band': { fa: 'کش مقاومتی', en: 'Resistance band' },
-  'rowing-machine': { fa: 'دستگاه روئینگ', en: 'Rowing machine' },
+  'rowing-machine': { fa: 'دستگاه پارویی', en: 'Rowing machine' },
   'sandbag': { fa: 'کیسه شن', en: 'Sandbag' },
   'ski-erg': { fa: 'اسکی ارگ', en: 'Ski erg' },
   'sled': { fa: 'سورتمه', en: 'Sled' },

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { TodaySum } from '../../v2/pages/app/TodaySum'
 import { EmptyState, Notice, Skeleton } from '../../v2/ui/feedback'
 import { Checkbox, Input, NumberStepper, Select, Switch } from '../../v2/ui/FormControls'
 import { conceptIcons } from '../../v2/ui/icons'
@@ -43,7 +42,7 @@ function Matrix({ locale }: { locale: Locale }) {
       <Row name="Button">
         <Cell state="primary"><Button>{tx(locale, 'ثبت مصرف', 'Log intake')}</Button></Cell>
         <Cell state="secondary"><Button variant="secondary">{tx(locale, 'تغییر غذا', 'Change meal')}</Button></Cell>
-        <Cell state="ghost"><Button variant="ghost">{tx(locale, 'بعداً', 'Not now')}</Button></Cell>
+        <Cell state="ghost"><Button variant="ghost">{tx(locale, 'بعدا', 'Not now')}</Button></Cell>
         <Cell state="danger"><Button variant="danger">{tx(locale, 'حذف حساب', 'Delete account')}</Button></Cell>
         <Cell state="loading"><Button loading>{tx(locale, 'در حال ذخیره', 'Saving')}</Button></Cell>
         <Cell state="disabled"><Button disabled>{tx(locale, 'در دسترس نیست', 'Unavailable')}</Button></Cell>
@@ -116,11 +115,6 @@ function Matrix({ locale }: { locale: Locale }) {
         </Cell>
       </Row>
 
-      <Row name="TodaySum">
-        <Cell state="in progress"><TodaySum calories={{ logged: 1240, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 2, target: 4 }} water={{ kind: 'value', done: 1400, target: 2500 }} workout={{ kind: 'value', done: 0.5, target: 1 }} /></Cell>
-        <Cell state="zero (fresh day)"><TodaySum calories={{ logged: 0, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 0, target: 4 }} water={{ kind: 'value', done: 0, target: 2500 }} workout={{ kind: 'value', done: 0, target: 1 }} /></Cell>
-        <Cell state="rest + unknown"><TodaySum calories={{ logged: 2080, target: 2100 }} locale={locale} meals={{ kind: 'value', done: 4, target: 4 }} water={{ kind: 'unknown' }} workout={{ kind: 'rest' }} /></Cell>
-      </Row>
 
       <Row name="Empty, loading">
         <Cell state="empty">

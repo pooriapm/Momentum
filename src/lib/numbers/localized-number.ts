@@ -7,6 +7,13 @@ export function toLatinDigits(value: string): string {
     .replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit)))
 }
 
+/** What a number field shows: the same characters, in the digits of the page. */
+export function showNumberInput(value: string, locale: 'fa' | 'en'): string {
+  return locale === 'fa'
+    ? value.replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)]!).replace('.', '٫')
+    : value
+}
+
 export function sanitizeLocalizedNumberInput(
   value: string,
   allowDecimal = true,

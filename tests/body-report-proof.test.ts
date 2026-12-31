@@ -19,11 +19,9 @@ describe('private body-report retention contracts', () => {
     expect(migration).not.toContain("'confirmed'")
   })
 
-  it('uploads private reports with a bounded MIME list and no shared cache', () => {
+  it('keeps the old report bucket private and lets people remove their file', () => {
     const repository = fs.readFileSync(path.join(repoRoot, 'src/v2/onboarding/repository.ts'), 'utf8')
-    expect(repository).toContain("cacheControl: 'private, max-age=0'")
-    expect(repository).toContain('10 * 1024 * 1024')
-    expect(repository).toContain("client.storage.from('body-composition').upload")
+    expect(repository).not.toContain('.upload(')
     expect(repository).toContain('discardBodyReport')
     const bucket = fs.readFileSync(path.join(
       repoRoot,

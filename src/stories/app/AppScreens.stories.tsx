@@ -72,10 +72,7 @@ export const TodayActivePlan: Story = { render: (_, c) => { const locale = local
 export const TodayRestDay: Story = { render: (_, c) => { const locale = localeFromGlobal(c.globals.locale); return <Screen locale={locale}><TodayPage locale={locale} plan={planForRestDay()} preview /></Screen> } }
 export const TodayNoPlan: Story = { render: (_, c) => { const locale = localeFromGlobal(c.globals.locale); return <Screen locale={locale}><TodayPage locale={locale} plan={null} preview /></Screen> } }
 
-export const PlanNutrition: Story = { render: (_, c) => { const locale = localeFromGlobal(c.globals.locale); return <Screen locale={locale}><PlanPage initialSegment="nutrition" locale={locale} plan={storyPlan} preview /></Screen> } }
-export const PlanWorkout: Story = {
-  render: (_, c) => { const locale = localeFromGlobal(c.globals.locale); return <Screen locale={locale}><PlanPage initialSegment="training" locale={locale} plan={storyPlan} preview /></Screen> },
-}
+export const PlanDays: Story = { render: (_, c) => { const locale = localeFromGlobal(c.globals.locale); return <Screen locale={locale}><PlanPage locale={locale} plan={storyPlan} preview /></Screen> } }
 export const PlanShoppingList: Story = {
   render: (_, c) => { const locale = localeFromGlobal(c.globals.locale); return <Screen locale={locale}><PlanPage initialSegment="grocery" locale={locale} plan={storyPlan} preview /></Screen> },
 }

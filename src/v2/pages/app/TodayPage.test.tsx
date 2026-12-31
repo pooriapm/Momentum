@@ -45,20 +45,18 @@ describe('TodayPage inventory states', () => {
     vi.useRealTimers()
   })
 
-  it('TODAY-01 keeps one next action above the fold and a quiet check-in', () => {
+  it('TODAY-01 has one way into the workout, one next meal and one check-in', () => {
     renderToday()
-    expect(screen.getByText('Next action')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /start workout/i }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Day 11 of 30' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Go to workout' })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Go to workout' })).toHaveAttribute('href', '/en/app/workout?preview=1')
+    expect(document.querySelectorAll('.next-meal')).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: /daily check-in/i })).toHaveLength(1)
-    expect(screen.getByText('of 5')).toBeInTheDocument()
-    expect(screen.queryByText(/one next action above the fold/i)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /30-second check-in/i })).not.toBeInTheDocument()
   })
 
-  it('shows an empty recovery score as a check-in action', async () => {
-    renderToday({ plan: planFixture({ progress: { ...demoPlan.progress, recoveryScore: null } }) })
-    expect(screen.queryByText('of 5')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /not entered/i }))
+  it('opens the check-in from its one button', async () => {
+    renderToday()
+    fireEvent.click(screen.getByRole('button', { name: 'Daily check-in' }))
     // The check-in sheet is lazy-loaded; a busy machine can take longer than the 1s default.
     expect(await screen.findByRole('heading', { name: 'Daily check-in' }, { timeout: 5_000 })).toBeInTheDocument()
   })
@@ -68,19 +66,19 @@ describe('TodayPage inventory states', () => {
     expect(screen.getByLabelText('Loading today')).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByText('Setting up today…')).toBeInTheDocument()
     expect(document.querySelectorAll('.today-skeleton__block').length).toBeGreaterThan(5)
-    expect(screen.queryByRole('heading', { name: 'No active plan' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'No plan yet' })).not.toBeInTheDocument()
   })
 
   it('TODAY-02 renders a rest day without failure styling', () => {
     renderToday({ plan: planFixture({ workout: null }) })
-    expect(screen.getAllByText('Today is for recovery and adaptation').length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/skipping it is not a failure/i).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Rest day' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Go to workout' })).not.toBeInTheDocument()
     expect(screen.queryByText(/failed/i)).not.toBeInTheDocument()
   })
 
   it('TODAY-03 points a missing plan at setup', () => {
     renderToday({ plan: null })
-    expect(screen.getByRole('heading', { name: 'No active plan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No plan yet' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /build a plan/i })).toHaveAttribute('href', '/en/app/build-plan')
   })
 
@@ -96,35 +94,39 @@ describe('TodayPage inventory states', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('TODAY-05 and TODAY-06 complete a meal, update the next action, and allow undo', () => {
+  it('TODAY-05 and TODAY-06 complete a meal, move to the next one, and allow undo', () => {
     renderToday()
-    fireEvent.click(screen.getByRole('button', { name: /^complete$/i }))
-    expect(screen.getByRole('button', { name: /undo log/i })).toBeInTheDocument()
-    expect(screen.getByText(/is next|you completed today’s plan/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /undo log/i }))
-    expect(screen.queryByRole('button', { name: /undo log/i })).not.toBeInTheDocument()
+    const next = () => document.querySelector('.next-meal h3')?.textContent
+    const undo = () => screen.getAllByRole('button', { name: /^Undo / })
+    const before = next()
+    const settled = undo().length
+    fireEvent.click(screen.getByRole('button', { name: 'I ate this' }))
+    expect(next()).not.toBe(before)
+    expect(undo()).toHaveLength(settled + 1)
+    fireEvent.click(undo()[settled]!)
+    expect(next()).toBe(before)
   })
 
   it('TODAY-07 shows a cached offline plan with last-sync time and locked logging', () => {
     renderToday({ surface: 'offline', lastSyncedAt: '2026-08-17T08:42:00.000Z' })
     expect(screen.getByText(/you’re offline/i)).toBeInTheDocument()
     expect(screen.getByText(/last synced/i)).toBeInTheDocument()
-    expect(screen.getByText(/no health data is queued on this device/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^complete$/i })).toBeDisabled()
+    expect(screen.getByText(/logging opens again when you reconnect/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'I ate this' })).toBeDisabled()
     expect(screen.getAllByRole('button', { name: /daily check-in/i })[0]).toBeDisabled()
   })
 
   it('TODAY-08 disables mutations on stale plan data', () => {
     renderToday({ surface: 'stale' })
     expect(screen.getByText(/this copy may be out of date/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^complete$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'I ate this' })).toBeDisabled()
   })
 
   it('TODAY-09 keeps the stored plan safe on a recoverable load error', () => {
     const onRetry = vi.fn()
     renderToday({ surface: 'load-error', lastSyncedAt: '2026-08-17T08:42:00.000Z', onRetry })
     expect(screen.getByText(/your plan and entered values are kept/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^complete$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'I ate this' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     expect(onRetry).toHaveBeenCalled()
   })
@@ -140,8 +142,8 @@ describe('TodayPage inventory states', () => {
 
   it('TODAY-10 pauses training without streak pressure', () => {
     renderToday({ surface: 'safety' })
-    expect(screen.getAllByText(/today’s workout is paused/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/no pressure to keep a streak/i).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Rest today' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /go to workout/i })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /view safety guidance/i })).toHaveAttribute('href', '/en/safety')
   })
 
@@ -157,10 +159,10 @@ describe('TodayPage inventory states', () => {
   it('remembers today’s check-in and its safety answer after a reload', () => {
     const { unmount } = renderToday({ plan: planFixture({ checkInToday: { safetyLevel: 'normal' } }) })
     expect(screen.getByRole('button', { name: 'Check-in saved' })).toBeEnabled()
-    expect(screen.queryByText(/today’s workout is paused/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Rest today' })).not.toBeInTheDocument()
     unmount()
     renderToday({ plan: planFixture({ checkInToday: { safetyLevel: 'urgent' } }) })
-    expect(screen.getAllByText(/today’s workout is paused/i).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Rest today' })).toBeInTheDocument()
     // Training pauses; checking in again and logging water stay open.
     expect(screen.getByRole('button', { name: 'Check-in saved' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'One glass' })).toBeEnabled()
@@ -171,9 +173,10 @@ describe('TodayPage inventory states', () => {
     const strip = document.querySelector('.meal-option-strip')
     expect(strip).not.toBeNull()
     const options = within(strip as HTMLElement).getAllByRole('button')
+    const name = options[1]!.querySelector('strong')!.textContent!
     fireEvent.click(options[1]!)
-    expect(screen.getByText(/substitution saved\. this month’s plan is unchanged/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /details/i }))
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(document.getElementById('meal-detail-title')).toBeTruthy()
   })

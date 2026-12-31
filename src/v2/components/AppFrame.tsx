@@ -53,6 +53,8 @@ interface AppFrameProps {
   tab: AppTab
   /** The page shows its own content even before there is a plan. */
   ownContent?: boolean
+  /** One task fills the phone's screen, so the tab bar steps aside. */
+  focus?: boolean
   children: (context: AppFrameContentContext) => ReactNode
 }
 
@@ -120,7 +122,7 @@ function attachChromeMinimize(layout: HTMLElement, setMinimized: (value: boolean
   return () => roots.forEach((root) => root.removeEventListener('scroll', onScroll))
 }
 
-export function AppFrame({ locale, tab, ownContent = false, children }: AppFrameProps) {
+export function AppFrame({ locale, tab, ownContent = false, focus = false, children }: AppFrameProps) {
   const { t } = useTranslation()
   const { status, user } = useAuth()
   const search = useSearch()
@@ -206,7 +208,7 @@ export function AppFrame({ locale, tab, ownContent = false, children }: AppFrame
     // Glisse's Sidebar: a panel of glass floating over the workspace, which keeps its edge clear of it.
     // It is always open on wide screens (no collapse, no shortcut); below the tablet breakpoint the
     // CSS hides it and the bottom TabBar takes over, so Glisse's overlay mode is never used.
-    <SidebarProvider breakpoint={0} className="app-layout" ref={layoutRef} shortcut={false}>
+    <SidebarProvider breakpoint={0} className={`app-layout${focus ? ' is-focus' : ''}`} ref={layoutRef} shortcut={false}>
       <Sidebar className="app-sidebar" collapsible="none" value={tab}>
         <SidebarHeader>
           <Link className="app-sidebar__brand" href={localizedPath(locale)}><BrandLockup compact /></Link>
@@ -246,28 +248,33 @@ export function AppFrame({ locale, tab, ownContent = false, children }: AppFrame
         {offlineBanner.showBanner ? (
           <Notice className="app-offline-banner">
             <WifiOff size={16} />
-            <span>{locale === 'fa' ? 'Momentum آفلاین اجرا می‌شود' : 'Momentum is running offline'}</span>
+            <span>{locale === 'fa' ? 'اینترنت قطع است. برنامه را می‌بینی، ولی ثبت کار نمی‌کند' : 'You are offline. You can read the plan, but not log'}</span>
           </Notice>
         ) : null}
         {consentMigration?.required ? (
           <Notice tone="warning" className="app-consent-banner">
             <span>
               {locale === 'fa'
-                ? 'نسخه‌ی جدید اسناد حقوقی فعال است. برای ادامه‌ی شخصی‌سازی خودکار، رضایت‌ها را دوباره ثبت کن.'
-                : 'Updated legal documents are active. Re-confirm consent to keep automated personalization.'}
+                ? 'شرایط استفاده یا حریم خصوصی عوض شده است. برای ساخت برنامه‌ی بعدی، دوباره بپذیر.'
+                : 'The terms or privacy policy changed. Accept them again to build your next plan.'}
             </span>
-            <Link className="orbit-button orbit-button--secondary" href={localizedPath(locale, '/app/settings')}>
-              {locale === 'fa' ? 'باز کردن تنظیمات' : 'Open settings'}
+            <Link className="orbit-button orbit-button--secondary" href={`${localizedPath(locale, '/onboarding/consent')}?renew=1`}>
+              {locale === 'fa' ? 'دیدن و پذیرفتن' : 'Read and accept'}
             </Link>
           </Notice>
         ) : null}
-        {preview ? <p className="preview-notice">{t('app.previewNotice')}</p> : null}
-        {planQuery.isError && planQuery.data ? <div className="app-error-banner">{locale === 'fa' ? 'به‌روزرسانی برنامه انجام نشد؛ آخرین اطلاعات موجود نمایش داده می‌شود.' : 'The plan could not refresh. Showing the latest available data.'}</div> : null}
-        {!preview && plan?.contentLocale && plan.contentLocale !== locale ? <div className="app-content-language-note">{locale === 'fa' ? 'متن برنامه با زبان پروفایل هنگام ساخت تولید شده و با تغییر زبان رابط ترجمه نمی‌شود.' : 'Plan content is generated in the profile language and is not machine-translated when the interface language changes.'}</div> : null}
+        {preview ? (
+          <p className="preview-notice">
+            <span>{t('app.previewNotice')}</span>
+            <Link className="text-button" href={localizedPath(locale, user ? '/app/today' : '/auth/sign-up')}>{user ? t('app.previewBack') : t('app.previewStart')}</Link>
+          </p>
+        ) : null}
+        {planQuery.isError && planQuery.data ? <div className="app-error-banner">{locale === 'fa' ? 'تازه نشد؛ نسخه‌ی قبلی را می‌بینی' : 'Not refreshed; you are seeing the last copy'}</div> : null}
+        {!preview && plan?.contentLocale && plan.contentLocale !== locale ? <div className="app-content-language-note">{locale === 'fa' ? 'این برنامه به انگلیسی ساخته شده است. زبان برنامه‌ی بعدی را در «پاسخ‌های من» عوض کن.' : 'This plan was written in Persian. Change the language of the next one in My answers.'}</div> : null}
         <div className="app-content">{pageOwnsPlanQuery
           ? children(pageContext)
           : !preview && planQuery.isError && !planQuery.data
-          ? <div className="app-load-error" role="alert"><strong>{locale === 'fa' ? 'برنامه دریافت نشد' : 'Your plan could not be loaded'}</strong><p>{locale === 'fa' ? 'اتصال را بررسی کن و دوباره تلاش کن. اطلاعات حسابت حذف نشده است.' : 'Check your connection and try again. Your account data is safe.'}</p><Button onClick={() => void planQuery.refetch()} type="button">{locale === 'fa' ? 'تلاش دوباره' : 'Try again'}</Button></div>
+          ? <div className="app-load-error" role="alert"><strong>{locale === 'fa' ? 'برنامه‌ات باز نشد' : 'Your plan did not load'}</strong><p>{locale === 'fa' ? 'اینترنت را بررسی کن و دوباره امتحان کن. چیزی پاک نشده است.' : 'Check your connection and try again. Nothing was lost.'}</p><Button onClick={() => void planQuery.refetch()} type="button">{locale === 'fa' ? 'تلاش دوباره' : 'Try again'}</Button></div>
           : contentSurface === 'entitlement'
             ? <EntitlementGate locale={locale} snapshot={entitlement} />
             : contentSurface === 'preplan' && account

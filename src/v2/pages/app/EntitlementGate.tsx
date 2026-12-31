@@ -47,7 +47,7 @@ function gateCopy(id: ReturnType<typeof paywallInventoryId>, fa: boolean) {
   }
   if (id === 'LIFE-05') {
     return {
-      title: fa ? 'بودجه هدیه فعلاً تمام شده' : 'The gift budget is currently exhausted',
+      title: fa ? 'بودجه هدیه فعلا تمام شده' : 'The gift budget is currently exhausted',
       body: fa
         ? 'هدیه برنامه اول تضمینی یا دایمی نیست. برای ساخت برنامه، عضویت واحد لازم است. رزروهای قبلی باطل نمی‌شوند.'
         : 'The first-plan gift is not permanent or guaranteed. The single membership is required to create a plan. Earlier reservations are not revoked.',

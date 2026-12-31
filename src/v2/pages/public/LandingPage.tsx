@@ -16,7 +16,7 @@ const copy = {
   fa: {
     title: 'یک ماه غذا و تمرین،',
     accent: 'چیده‌شده برای خودت',
-    subtitle: 'هدف، غذاهای دلخواه و روزهای تمرینت را بگو. Momentum یک پرامپت آماده می‌دهد، هوش مصنوعی خودت برنامه را می‌چیند و همه‌ی وعده‌ها و تمرین‌های سی روز در حسابت می‌نشیند. رایگان.',
+    subtitle: 'هدف، غذاهای دلخواه و روزهای تمرینت را بگو. Momentum یک متن آماده می‌دهد، هوش مصنوعی خودت برنامه را می‌چیند و همه‌ی وعده‌ها و تمرین‌های سی روز در حسابت می‌نشیند. رایگان.',
     start: 'برنامه‌ام را بساز',
     sample: 'دیدن نمونه',
     preview: {
@@ -53,46 +53,38 @@ const copy = {
       },
       {
         title: 'برنامه سی‌روزه‌ات را بگیر',
-        body: 'پرامپت آماده‌ی Momentum را به هوش مصنوعی خودت بده و فایلش را برگردان. وعده‌ها، تمرین‌ها و فهرست خرید کل ماه ساخته می‌شود.',
+        body: 'متن آماده‌ی Momentum را به هوش مصنوعی خودت بده و فایلش را برگردان. وعده‌ها، تمرین‌ها و فهرست خرید کل ماه ساخته می‌شود.',
         image: '/landing/kettlebell.webp',
         alt: 'دستی که کتل‌بل را از زمین بلند می‌کند',
       },
       {
         title: 'هر روز دنبالش کن',
-        body: 'امروز را باز کن و وعده و تمرین بعدی را ببین. یک روز جا ماند؟ بقیه ماه سر جایش است.',
+        body: 'وعده بعدی و تمرین همان روز را می‌بینی، وزنه و تکرار را همان‌جا ثبت می‌کنی و هر هفته معلوم است چقدر پیش رفته‌ای.',
         image: '/landing/run.webp',
         alt: 'دویدن در نور طلایی آفتاب',
       },
-    ],
-    featuresTitle: 'هر چیزی که برای این ماه لازم داری',
-    features: [
-      ['امروز', 'وعده بعدی و تمرین همان روز، بدون اینکه هر روز از نو تصمیم بگیری.'],
-      ['تقویم ماه', 'روزهای تمرین و استراحت، برنامه غذایی و تمرینی، همه در یک تقویم.'],
-      ['ثبت تمرین', 'ست، وزنه، تکرار، شدت و استراحت را همان موقع تمرین ثبت کن.'],
-      ['فهرست خرید', 'مواد لازم برای وعده‌های ماه، آماده برای خرید.'],
-      ['روند پیشرفت', 'وزن، پایبندی، ریکاوری و گزارش هفتگی، هفته به هفته.'],
-      ['ماه بعد', 'وقتی دوره تمام شد، برنامه بعدی از همین ماه ساخته می‌شود؛ نه از صفر.'],
     ],
     faqTitle: 'پیش از شروع بدان',
     faq: [
       ['هزینه‌اش چقدر است؟', 'فعلا هیچ. برنامه را با هوش مصنوعی خودت می‌سازی و همه‌ی امکانات Momentum رایگان است.'],
       ['از کدام هوش مصنوعی می‌توانم استفاده کنم؟', 'ChatGPT، Claude، Gemini، DeepSeek یا هر ابزار دیگری که متن بلند می‌گیرد. اگر فایلش ایرادی داشته باشد، Momentum پیام اصلاح را آماده می‌کند تا برایش بفرستی. ساخت مستقیم برنامه با خود Momentum به زودی می‌آید.'],
-      ['دوره سی‌روزه از کی شروع می‌شود؟', 'از روزی که برنامه‌ات آماده شد، نه از اول ماه تقویمی. دوره دقیقاً سی روز ادامه دارد.'],
-      ['اگر یک وعده یا تمرین را جا بیندازم چه می‌شود؟', 'چیزی خط نمی‌خورد. بقیه ماه سر جایش می‌ماند و آنچه واقعاً اتفاق افتاد در برنامه ماه بعد لحاظ می‌شود.'],
+      ['بعد از سی روز چه می‌شود؟', 'متن ماه بعد نتیجه‌ی همین ماه را هم دارد: آن‌چه انجام دادی، انرژی و تغییر وزنت. از صفر شروع نمی‌کنی.'],
+      ['دوره سی‌روزه از کی شروع می‌شود؟', 'از روزی که برنامه‌ات آماده شد، نه از اول ماه تقویمی. دوره دقیقا سی روز ادامه دارد.'],
+      ['اگر یک وعده یا تمرین را جا بیندازم چه می‌شود؟', 'چیزی خط نمی‌خورد. بقیه ماه سر جایش می‌ماند و آنچه واقعا اتفاق افتاد در برنامه ماه بعد لحاظ می‌شود.'],
       ['می‌توانم زبان را عوض کنم؟', 'بله. Momentum فارسی و انگلیسی است و هر وقت بخواهی از بالای صفحه زبان را عوض می‌کنی. کشور تو دسترسی را محدود نمی‌کند.'],
-      ['با اطلاعات سلامتم چه می‌شود؟', 'در حساب خودت می‌ماند و برای تبلیغ فروخته نمی‌شود. Momentum آن را برای هیچ هوش مصنوعی نمی‌فرستد. پرامپت سن، قد، وزن و انتخاب‌هایت را دارد، نه نام و ایمیلت را، و خودت تصمیم می‌گیری آن را به کدام ابزار بدهی.'],
+      ['با اطلاعات سلامتم چه می‌شود؟', 'در حساب خودت می‌ماند و برای تبلیغ فروخته نمی‌شود. Momentum آن را برای هیچ هوش مصنوعی نمی‌فرستد. این متن سن، قد، وزن و انتخاب‌هایت را دارد، نه نام و ایمیلت را، و خودت تصمیم می‌گیری آن را به کدام ابزار بدهی.'],
     ],
     pricingLink: 'چه چیزی رایگان است؟',
     safety: 'Momentum پزشک یا متخصص تغذیه نیست و جای اورژانس را نمی‌گیرد. این برنامه برای سلامت عمومی بزرگسالان است.',
     safetyLink: 'مرز ایمنی',
     finalTitle: 'این ماه را با یک برنامه شروع کن',
-    finalBody: 'چند سوال درباره‌ی خودت، یک پرامپت آماده، و برنامه‌ی غذا و تمرین سی‌روزه‌ات. رایگان.',
+    finalBody: 'چند سوال درباره‌ی خودت، یک متن آماده، و برنامه‌ی غذا و تمرین سی‌روزه‌ات. رایگان.',
     top: 'بازگشت به بالا',
   },
   en: {
     title: 'A month of meals and workouts,',
     accent: 'planned around you',
-    subtitle: 'Tell Momentum your goal, the food you like, and the days you can train. It gives you a ready prompt, your own AI arranges the plan, and thirty days of meals and workouts land in your account. Free.',
+    subtitle: 'Tell Momentum your goal, the food you like, and the days you can train. It gives you a ready text, your own AI arranges the plan, and thirty days of meals and workouts land in your account. Free.',
     start: 'Build my plan',
     sample: 'See a sample',
     preview: {
@@ -129,40 +121,32 @@ const copy = {
       },
       {
         title: 'Get your thirty-day plan',
-        body: 'Give Momentum’s ready prompt to your own AI and bring its file back. Meals, workouts and the shopping list are built for the whole month.',
+        body: 'Give Momentum’s ready text to your own AI and bring its file back. Meals, workouts and the shopping list are built for the whole month.',
         image: '/landing/kettlebell.webp',
         alt: 'A hand lifting a kettlebell from the floor',
       },
       {
         title: 'Follow it day by day',
-        body: 'Open Today for the next meal and session. Missed a day? The rest of the month is still there.',
+        body: 'See the next meal and that day’s workout, log weight and reps as you go, and look back week by week.',
         image: '/landing/run.webp',
         alt: 'A runner in golden sunlight',
       },
-    ],
-    featuresTitle: 'Everything this month needs',
-    features: [
-      ['Today', 'The next meal and that day’s session, so you don’t redecide the day.'],
-      ['Month calendar', 'Training and rest days, nutrition and workouts, on one calendar.'],
-      ['Workout logging', 'Log sets, weight, reps, effort, and rest while you train.'],
-      ['Shopping list', 'What the month’s meals need, ready to shop.'],
-      ['Progress', 'Weight, consistency, recovery, and a weekly report, week by week.'],
-      ['Next month', 'When the period ends, the next plan builds on this one, not a blank page.'],
     ],
     faqTitle: 'Know before you start',
     faq: [
       ['What does it cost?', 'Nothing for now. You build the plan with your own AI, and every Momentum feature is free.'],
       ['Which AI can I use?', 'ChatGPT, Claude, Gemini, DeepSeek, or any other tool that accepts a long message. If its file has a problem, Momentum writes the fix message for you to send back. Plans built directly by Momentum are coming soon.'],
+      ['What happens after thirty days?', 'The text for next month includes how this one went: what you did, your energy and your weight. You do not start from zero.'],
       ['When does the thirty-day period start?', 'On the day your plan is ready, not on the first of the calendar month. It lasts exactly thirty days.'],
       ['What if I miss a meal or a workout?', 'Nothing gets crossed out. The rest of the month stays in place, and what actually happened shapes next month’s plan.'],
       ['Can I switch language?', 'Yes. Momentum works in Persian and English, and you can switch at any time from the top of the page. Your country never blocks access.'],
-      ['What happens to my health details?', 'They stay in your account and are never sold for ads. Momentum does not send them to any AI. The prompt has your age, height, weight and choices, but not your name or email, and you decide which tool gets it.'],
+      ['What happens to my health details?', 'They stay in your account and are never sold for ads. Momentum does not send them to any AI. That text has your age, height, weight and choices, but not your name or email, and you decide which tool gets it.'],
     ],
     pricingLink: 'See what is free',
     safety: 'Momentum is not a doctor or a dietitian, and it is not an emergency service. The plan is for adult general wellness.',
     safetyLink: 'Safety boundary',
     finalTitle: 'Start this month with a plan',
-    finalBody: 'A few questions about you, one ready prompt, and your thirty-day food and training plan. Free.',
+    finalBody: 'A few questions about you, one ready text, and your thirty-day food and training plan. Free.',
     top: 'Back to top',
   },
 } as const
@@ -280,15 +264,6 @@ export function LandingPage({ locale }: { locale: AppLocale }) {
               </Reveal>
             ))}
           </ol>
-        </section>
-
-        <section aria-labelledby="land-features" className="land-section">
-          <h2 id="land-features">{text.featuresTitle}</h2>
-          <ul className="land-features">
-            {text.features.map(([title, body]) => (
-              <li className="land-feature" key={title}><h3>{title}</h3><p>{body}</p></li>
-            ))}
-          </ul>
         </section>
 
         <section aria-labelledby="land-faq" className="land-section land-faq">

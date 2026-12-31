@@ -81,7 +81,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
   it('keeps auth copy keys in both locales, including resend interpolation', () => {
     const keys = [
       'offline', 'rateLimited', 'unverified', 'invalidLink', 'emailInvalid', 'passwordMismatch',
-      'termsRequired', 'privacyRequired', 'fixFields', 'recoverSent', 'passwordUpdated',
+      'passwordRequired', 'signUpLegalBefore', 'recoverSent', 'passwordUpdated',
       'verifyComplete', 'verifyWaiting', 'emailTaken', 'staleLink', 'sendingEmail', 'continueOnboarding', 'resendWait', 'resend',
       'resendSent', 'readDocument', 'requestNewLink', 'passwordConfirm',
     ] as const
@@ -103,14 +103,13 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
   })
 
   it('AUTH-02 keeps sign-in values while showing field-level validation', () => {
-    renderAuth('sign-in')
-    fillCredentials('not-an-email', 'short')
-    submitNamed('Sign in to Momentum')
-    expect(screen.getByText('Enter a valid email.')).toBeInTheDocument()
-    expect(screen.getByText('At least 8 characters')).toBeInTheDocument()
-    expect(screen.getByText('Correct the highlighted fields. Your values are still here.')).toBeInTheDocument()
+    const { auth } = renderAuth('sign-in')
+    fillCredentials('not-an-email', '')
+    submitNamed('Sign in')
+    expect(screen.getByText('Enter a full email address')).toBeInTheDocument()
+    expect(screen.getByText('Enter your password')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toHaveValue('not-an-email')
-    expect(screen.getByLabelText('Password')).toHaveValue('short')
+    expect(auth.signIn).not.toHaveBeenCalled()
   })
 
   it('AUTH-03 blocks duplicate sign-in while submitting', async () => {
@@ -118,8 +117,8 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const signIn = vi.fn(() => new Promise<void>((resolve) => { release = resolve }))
     renderAuth('sign-in', createAuth({ signIn }))
     fillCredentials()
-    submitNamed('Sign in to Momentum')
-    const submit = await screen.findByRole('button', { name: 'Sign in to Momentum' })
+    submitNamed('Sign in')
+    const submit = await screen.findByRole('button', { name: 'Sign in' })
     expect(submit).toBeDisabled()
     release()
     await waitFor(() => expect(signIn).toHaveBeenCalledWith('ava@example.com', 'password1'))
@@ -128,7 +127,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
   it('focuses the first invalid field and reveals passwords without submitting', async () => {
     const { auth } = renderAuth('sign-in')
     fillCredentials('invalid', 'short')
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     await waitFor(() => expect(screen.getByLabelText('Email')).toHaveFocus())
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
@@ -143,7 +142,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const signIn = vi.fn().mockRejectedValue({ code: 'invalid_credentials', message: 'Invalid login credentials' })
     renderAuth('sign-in', createAuth({ signIn }))
     fillCredentials()
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     expect(await screen.findByText('We could not sign you in. Check your details and try again.')).toBeInTheDocument()
     expect(screen.queryByText(/no account/i)).not.toBeInTheDocument()
   })
@@ -153,7 +152,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const auth = createAuth({ signIn })
     renderAuth('sign-in', auth)
     fillCredentials()
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     expect(await screen.findByText(/This email is not verified yet/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Resend confirmation link' }))
     await waitFor(() => expect(auth.resendConfirmation).toHaveBeenCalledWith('ava@example.com', 'en'))
@@ -165,7 +164,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const auth = createAuth({ signIn })
     renderAuth('sign-in', auth)
     fillCredentials('current@example.com')
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     fireEvent.click(await screen.findByRole('button', { name: 'Resend confirmation link' }))
     await waitFor(() => expect(auth.resendConfirmation).toHaveBeenCalledWith('current@example.com', 'en'))
   })
@@ -175,7 +174,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const auth = createAuth({ signIn })
     const view = renderAuth('sign-in', auth)
     fillCredentials()
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     expect(await screen.findByRole('button', { name: 'Resend confirmation link' })).toBeInTheDocument()
     online.mockReturnValue(false)
     view.rerender(
@@ -190,7 +189,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     renderAuth('sign-in', auth)
     expect(screen.getByText('You are offline. Try again when the connection returns.')).toBeInTheDocument()
     fillCredentials()
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     expect(screen.getAllByText('You are offline. Try again when the connection returns.').length).toBeGreaterThan(0)
     expect(auth.signIn).not.toHaveBeenCalled()
   })
@@ -199,28 +198,26 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const signIn = vi.fn().mockRejectedValue({ status: 429, message: 'rate limit' })
     renderAuth('sign-in', createAuth({ signIn }))
     fillCredentials()
-    submitNamed('Sign in to Momentum')
+    submitNamed('Sign in')
     expect(await screen.findByText('We cannot send another email yet. Wait and try again.')).toBeInTheDocument()
     expect(screen.queryByText('You are offline. Try again when the connection returns.')).not.toBeInTheDocument()
   })
 
-  it('AUTH-07 renders sign-up with versioned terms and privacy consent', () => {
+  it('AUTH-07 names the terms and privacy policy without asking for a tick', () => {
     renderAuth('sign-up')
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
-    expect(screen.getByText('I have read and accept the Terms of Use.')).toBeInTheDocument()
-    expect(screen.getByText('I accept the Privacy Policy and data-retention practices.')).toBeInTheDocument()
-    expect(screen.getAllByText(/2026-08-01-alpha/).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getByText(/By creating an account you accept the/)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Terms' })[0]).toHaveAttribute('href', '/en/terms')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
-  it('AUTH-08 keeps sign-up values when password and consent are missing', () => {
-    renderAuth('sign-up')
+  it('AUTH-08 keeps sign-up values when the password is too short', () => {
+    const { auth } = renderAuth('sign-up')
     fillCredentials('sara@example.com', 'short')
-    submitNamed('Create secure account')
-    expect(screen.getByText('Accept the Terms separately.')).toBeInTheDocument()
-    expect(screen.getByText('Accept the Privacy Policy separately.')).toBeInTheDocument()
+    submitNamed('Create account')
     expect(screen.getByLabelText('Email')).toHaveValue('sara@example.com')
     expect(screen.getByLabelText('Password')).toHaveValue('short')
+    expect(auth.signUp).not.toHaveBeenCalled()
   })
 
   it('AUTH-09 blocks duplicate sign-up while submitting', async () => {
@@ -228,10 +225,8 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const signUp = vi.fn(() => new Promise<'confirmation-required'>((resolve) => { release = () => resolve('confirmation-required') }))
     renderAuth('sign-up', createAuth({ signUp }))
     fillCredentials()
-    fireEvent.click(screen.getAllByRole('checkbox')[0]!)
-    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
-    submitNamed('Create secure account')
-    expect(await screen.findByRole('button', { name: 'Create secure account' })).toBeDisabled()
+    submitNamed('Create account')
+    expect(await screen.findByRole('button', { name: 'Create account' })).toBeDisabled()
     release()
     await waitFor(() => expect(signUp).toHaveBeenCalledWith('ava@example.com', 'password1', 'en'))
   })
@@ -240,9 +235,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     const signUp = vi.fn().mockRejectedValue({ code: 'user_already_exists', message: 'User already registered', status: 422 })
     renderAuth('sign-up', createAuth({ signUp }))
     fillCredentials()
-    fireEvent.click(screen.getAllByRole('checkbox')[0]!)
-    fireEvent.click(screen.getAllByRole('checkbox')[1]!)
-    submitNamed('Create secure account')
+    submitNamed('Create account')
     expect(await screen.findByText('This email already has an account. Sign in or reset your password.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Reset password' })).toHaveAttribute('href', '/en/auth/recover')
     expect(screen.getAllByRole('link', { name: 'Sign in' }).some((link) => link.getAttribute('href') === '/en/auth/sign-in')).toBe(true)
@@ -252,7 +245,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
   it('AUTH-11 and AUTH-12 show a durable verification wait with the pending email', () => {
     sessionStorage.setItem('momentum.pendingVerificationEmail', 'ava@example.com')
     renderAuth('verify')
-    expect(screen.getByText('Open the verification link from your email. You can leave this page and come back.')).toBeInTheDocument()
+    expect(screen.getByText(/Open the link in the email to activate/)).toBeInTheDocument()
     expect(screen.getByText('ava@example.com')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Sign in' }).some((link) => link.getAttribute('href') === '/en/auth/sign-in')).toBe(true)
   })
@@ -271,12 +264,12 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     window.history.replaceState(null, '', '/en/auth/verify#error=access_denied&error_code=otp_expired')
     const { auth } = renderAuth('verify')
     expect(screen.getByText(/This link no longer works/)).toBeInTheDocument()
-    expect(screen.queryByText(/You can leave this page/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Open the link in the email/)).not.toBeInTheDocument()
     const resend = screen.getByRole('button', { name: 'Resend confirmation link' })
     expect(resend).toBeDisabled()
     fillCredentials('not-an-email')
     fireEvent.click(resend)
-    expect(await screen.findByText('Enter a valid email.')).toBeInTheDocument()
+    expect(await screen.findByText('Enter a full email address')).toBeInTheDocument()
     expect(auth.resendConfirmation).not.toHaveBeenCalled()
     fillCredentials()
     fireEvent.click(resend)
@@ -304,8 +297,8 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
       status: 'authenticated',
       user: fakeUser({ email_confirmed_at: '2026-08-01T00:00:00.000Z' }),
     }))
-    expect(screen.getByText('Email verified. Your account is ready to continue.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Continue onboarding' })).toHaveAttribute('href', '/en/onboarding')
+    expect(screen.getByText('Your email is verified')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/en/onboarding')
   })
 
   it('AUTH-16 requests recovery without revealing whether the account exists', async () => {
@@ -332,7 +325,7 @@ describe('AuthPage screen states', { timeout: 15_000 }, () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password1' } })
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'password2' } })
     submitNamed('Save new password')
-    expect(screen.getByText('Both passwords must match.')).toBeInTheDocument()
+    expect(screen.getByText('The two passwords do not match')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toHaveValue('password1')
 
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'password1' } })

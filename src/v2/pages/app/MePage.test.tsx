@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import i18n from 'i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../../../platform/auth/auth-context'
@@ -7,6 +7,7 @@ import { I18nProvider } from '../../../platform/i18n/I18nProvider'
 import { demoPlan } from '../../data/demo'
 import { loadIsAdmin } from '../../data/admin'
 import { MePage } from './MePage'
+import { SUPPORT_ISSUE_CODES } from './me-state'
 
 vi.mock('../../data/admin', () => ({ loadIsAdmin: vi.fn(async () => false) }))
 
@@ -71,7 +72,7 @@ describe('MePage inventory states', () => {
   it('ME-01 keeps a minimal hub without a Private badge', () => {
     renderMe()
     expect(screen.getByRole('heading', { name: /ava/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /profile & preferences/i })).toHaveAttribute('href', '/en/app/settings')
+    expect(screen.getByRole('link', { name: /my answers/i })).toHaveAttribute('href', '/en/app/settings')
     expect(screen.getByRole('button', { name: /subscription/i })).toBeInTheDocument()
     expect(screen.queryByText(/private/i)).not.toBeInTheDocument()
   })
@@ -142,30 +143,26 @@ describe('MePage inventory states', () => {
       'href',
       'mailto:support@example.com?subject=Momentum%20support',
     )
-    expect(screen.getByRole('link', { name: 'PLAN-IMPORT-207' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: SUPPORT_ISSUE_CODES.find((issue) => issue.id === 'PLAN-IMPORT-207')!.en })).toHaveAttribute(
       'href',
       'mailto:support@example.com?subject=Momentum%20support%20PLAN-IMPORT-207',
     )
-    expect(screen.getByText(/do not send health details, passwords, or plan json/i)).toBeInTheDocument()
-    expect(screen.queryByText(/public invite waits until the operator sets the support address/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/do not send your password or health details/i)).toBeInTheDocument()
     expect(screen.getByText(/momentum is not an emergency service/i)).toBeInTheDocument()
   })
 
   it('does not invent a support mailbox when VITE_SUPPORT_EMAIL is empty', () => {
     renderMe({ panel: 'help' })
-    expect(screen.getByText(/public invite waits until the operator sets the support address/i)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /email support/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^mailto:/i })).not.toBeInTheDocument()
-    expect(screen.getByText('PLAN-IMPORT-207')).toBeInTheDocument()
+    expect(screen.queryByText(/PLAN-IMPORT-207/)).not.toBeInTheDocument()
     expect(screen.getByText(/momentum is not an emergency service/i)).toBeInTheDocument()
   })
 
-  it('keeps Persian support codes and emergency copy on the help panel', async () => {
+  it('keeps the emergency line in Persian on the help panel', async () => {
     await i18n.changeLanguage('fa')
     renderMe({ locale: 'fa', panel: 'help' })
-    expect(screen.getByRole('heading', { name: /راهنما، ایمنی و قوانین/ })).toBeInTheDocument()
-    expect(screen.getByText('PLAN-IMPORT-207')).toBeInTheDocument()
-    expect(screen.getByText(/ورود برنامه ناموفق/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'راهنما' })).toBeInTheDocument()
     expect(screen.getByText(/سرویس اورژانسی نیست/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /ایمیل پشتیبانی/ })).not.toBeInTheDocument()
   })
@@ -174,18 +171,18 @@ describe('MePage inventory states', () => {
     const signOut = vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(undefined)
     renderMe({ signOut })
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
-    expect(screen.getByRole('heading', { name: /where should we sign you out/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /sign out where/i })).toBeInTheDocument()
+    const confirm = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' })
     fireEvent.click(screen.getByRole('button', { name: /all devices/i }))
-    fireEvent.click(screen.getByRole('button', { name: /sign out selected devices/i }))
-    expect(await screen.findByText(/sign-out failed/i)).toBeInTheDocument()
-    expect(screen.getByText(/SIGNOUT-17/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /sign out selected devices/i }))
+    fireEvent.click(confirm())
+    expect(await screen.findByText(/still signed in\. try again \(code SIGNOUT-17\)/i)).toBeInTheDocument()
+    fireEvent.click(confirm())
     expect(signOut).toHaveBeenLastCalledWith({ scope: 'global' })
   })
 
   it('does not pressure a streak when training is paused', () => {
     renderMe({ plan: { ...demoPlan, progress: { ...demoPlan.progress, safetyPaused: true } } })
-    expect(screen.getByText(/there is no pressure to keep a streak/i)).toBeInTheDocument()
+    expect(screen.getByText(/training is paused until you feel better/i)).toBeInTheDocument()
     expect(screen.queryByText(/current streak|logged days/i)).not.toBeInTheDocument()
   })
 })

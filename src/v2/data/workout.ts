@@ -107,6 +107,58 @@ export async function loadWorkoutSession(localDate: string, workoutKey: string) 
   return data ? parseSession(data) : null
 }
 
+/** What was lifted last time, per exercise and set, so the next session starts from real numbers. */
+export type LastSets = Record<string, Array<{ weight: number | null; reps: number | null }>>
+
+const lastSetsSchema = z.array(z.object({
+  exercises: z.array(z.object({
+    exercise_id: z.string().nullable(),
+    planned_name: z.string(),
+    substitute_name: z.string().nullable(),
+    sets: z.array(z.object({
+      set_number: z.number(),
+      status: z.string(),
+      weight_kg: z.coerce.number().nullable(),
+      reps: z.number().nullable(),
+    })),
+  })),
+}))
+
+/** An exercise keeps its catalog id between plans; one without an id is matched by its name. */
+export function exerciseHistoryKey(exercise: { exercise_id: string | null; planned_name: string }) {
+  return exercise.exercise_id ?? exercise.planned_name.trim().toLowerCase()
+}
+
+export function lastSetsFrom(sessions: z.infer<typeof lastSetsSchema>): LastSets {
+  const last: LastSets = {}
+  for (const session of sessions) {
+    for (const exercise of session.exercises) {
+      const key = exerciseHistoryKey(exercise)
+      // Another movement was done in its place, so its weights say nothing about this one.
+      if (exercise.substitute_name || last[key]) continue
+      const sets = exercise.sets
+        .filter((set) => set.status === 'completed' && (set.weight_kg != null || set.reps != null))
+        .sort((left, right) => left.set_number - right.set_number)
+        .map((set) => ({ weight: set.weight_kg, reps: set.reps }))
+      if (sets.length) last[key] = sets
+    }
+  }
+  return last
+}
+
+/** The member's own earlier sessions, newest first. */
+export async function loadLastSets(beforeDate: string): Promise<LastSets> {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('workout_sessions')
+    .select('exercises:workout_exercise_logs(exercise_id,planned_name,substitute_name,sets:workout_set_logs(set_number,status,weight_kg,reps))')
+    .lt('local_date', beforeDate)
+    .order('local_date', { ascending: false })
+    .limit(12)
+  if (error) throw error
+  return lastSetsFrom(lastSetsSchema.parse(data))
+}
+
 export async function startWorkoutSession(localDate: string, workoutKey: string) {
   assertOnline()
   const client = requireSupabase()

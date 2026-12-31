@@ -20,13 +20,12 @@ describe('LandingPage', () => {
     expect(screen.getByRole('button', { name: /back to top/i })).toBeInTheDocument()
   })
 
-  it('explains the three steps and what the plan includes', () => {
+  it('explains the three steps', () => {
     render(<I18nProvider><LandingPage locale="en" /></I18nProvider>)
     expect(screen.getByRole('heading', { name: /tell us about your life/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /get your thirty-day plan/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /follow it day by day/i })).toBeInTheDocument()
     expect(document.querySelectorAll('.land-step img')).toHaveLength(3)
-    expect(document.querySelectorAll('.land-feature')).toHaveLength(6)
   })
 
   it('shows the chosen day when the line of the month is dragged', () => {
@@ -42,7 +41,7 @@ describe('LandingPage', () => {
 
   it('answers common questions in native disclosures without promising a gift or live payments', () => {
     render(<I18nProvider><LandingPage locale="en" /></I18nProvider>)
-    expect(document.querySelectorAll('.land-faq details')).toHaveLength(6)
+    expect(document.querySelectorAll('.land-faq details')).toHaveLength(7)
     const cost = screen.getByText('What does it cost?')
     fireEvent.click(cost)
     expect(cost.closest('details')).toHaveAttribute('open')

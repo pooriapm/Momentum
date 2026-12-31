@@ -66,6 +66,17 @@ describe('shopping ledger', () => {
     expect(line.toBuy).toBe(1050)
   })
 
+  it('counts a first purchase in full when it is made in the middle of the plan', () => {
+    const today = iso(10)
+    const bought = [purchase('ingredient:chicken', 'g', 1050, 'week', today)]
+    const line = shoppingLines(plan(), today, weekWindow(plan(), today, bought), bought).find((item) => item.itemKey === 'ingredient:chicken')!
+    expect(line.covered).toBe(true)
+    expect(line.coveredUntil).toBe(iso(16))
+    // Two days later, two days of it are eaten.
+    const later = iso(12)
+    expect(shoppingLines(plan(), later, weekWindow(plan(), later, bought), bought).find((item) => item.itemKey === 'ingredient:chicken')!.coveredUntil).toBe(iso(16))
+  })
+
   it('keeps the week anchored to a running weekly purchase and stops at the plan end', () => {
     const bought = [purchase('ingredient:chicken', 'g', 1050, 'week', iso(2))]
     expect(weekWindow(plan(), iso(5), bought)).toMatchObject({ start: iso(2), end: iso(8), days: 4 })

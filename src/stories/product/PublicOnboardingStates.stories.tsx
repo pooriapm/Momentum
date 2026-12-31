@@ -42,7 +42,7 @@ function LandingSpec({ locale }: { locale: SpecLocale }) {
         <SpecCard>
           <Dumbbell />
           <h2>{tx(locale, "تمرین قابل اجرا", "Practical training")}</h2>
-          <p>{tx(locale, "بر اساس زمان، محل و تجهیزاتی که واقعاً داری.", "Based on the time, place, and equipment you actually have.")}</p>
+          <p>{tx(locale, "بر اساس زمان، محل و تجهیزاتی که واقعا داری.", "Based on the time, place, and equipment you actually have.")}</p>
         </SpecCard>
         <SpecCard>
           <Salad />
@@ -325,7 +325,7 @@ function EntryResume({ locale, resume }: { locale: SpecLocale; resume: boolean }
         <SpecCard className="is-wide" tone="brand">
           <span className="mo-spec__state-icon mo-spec__state-icon--brand">{resume ? <RefreshCw /> : <Sparkles />}</span>
           <h2>{resume ? tx(locale, "۶ مرحله از ۸ مرحله ذخیره شده", "6 of 8 steps saved") : tx(locale, "حدود ۸ تا ۱۲ دقیقه", "About 8–12 minutes")}</h2>
-          <p>{resume ? tx(locale, "آخرین تغییر: امروز، ۱۲:۴۰ · مرحله تمرین", "Last updated today at 12:40 · Training step") : tx(locale, "هدف، سلامت، غذا، زمان تمرین و امکاناتت را می‌پرسیم. می‌توانی هر زمان توقف کنی و بعداً ادامه بدهی.", "We ask about goals, health, food, schedule, and equipment. You can stop and resume later.")}</p>
+          <p>{resume ? tx(locale, "آخرین تغییر: امروز، ۱۲:۴۰ · مرحله تمرین", "Last updated today at 12:40 · Training step") : tx(locale, "هدف، سلامت، غذا، زمان تمرین و امکاناتت را می‌پرسیم. می‌توانی هر زمان توقف کنی و بعدا ادامه بدهی.", "We ask about goals, health, food, schedule, and equipment. You can stop and resume later.")}</p>
           <SpecButton>{resume ? tx(locale, "ادامه راه‌اندازی", "Continue setup") : tx(locale, "شروع راه‌اندازی", "Start setup")}</SpecButton>
         </SpecCard>
         <SpecCard>
@@ -789,7 +789,7 @@ function AdditionalOnboardingScreen({ locale, state }: { locale: SpecLocale; sta
         ) : null}
         {state === "training-validation" ? (
           <>
-            <SpecField error={tx(locale, "سه روز انتخاب کرده‌ای؛ دقیقاً سه روز هفته را علامت بزن.", "You selected 3 days; choose exactly 3 weekdays.")} label={tx(locale, "روزهای تمرین", "Workout days")} value={tx(locale, "شنبه، دوشنبه", "Saturday, Monday")} />
+            <SpecField error={tx(locale, "سه روز انتخاب کرده‌ای؛ دقیقا سه روز هفته را علامت بزن.", "You selected 3 days; choose exactly 3 weekdays.")} label={tx(locale, "روزهای تمرین", "Workout days")} value={tx(locale, "شنبه، دوشنبه", "Saturday, Monday")} />
             <SpecField error={tx(locale, "مدت باید بین ۱۵ تا ۱۲۰ دقیقه باشد.", "Duration must be between 15 and 120 minutes.")} label={tx(locale, "مدت", "Duration")} value={tx(locale, "۱۴۰ دقیقه", "140 minutes")} />
           </>
         ) : null}

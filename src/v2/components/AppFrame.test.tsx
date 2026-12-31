@@ -101,12 +101,11 @@ describe('AppFrame live plan query surfaces', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('PLAN-08 shows the week-geometry skeleton instead of the generic app loader', async () => {
+  it('PLAN-08 shows a month-shaped skeleton instead of the generic app loader', async () => {
     loadDashboard.mockImplementation(() => new Promise(() => {}))
     renderLiveApp('plan')
     expect(await screen.findByLabelText('Loading plan')).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByText('Loading your week…')).toBeInTheDocument()
-    expect(document.querySelectorAll('.plan-skeleton-day').length).toBe(7)
+    expect(document.querySelectorAll('.plan-skeleton-day').length).toBe(28)
     expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument()
   })
@@ -124,15 +123,14 @@ describe('AppFrame live plan query surfaces', () => {
     loadDashboard.mockImplementation(() => new Promise(() => {}))
     renderLiveApp('progress')
     expect(await screen.findByLabelText('Loading progress')).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByText('Setting up this month’s progress…')).toBeInTheDocument()
     expect(document.querySelectorAll('.progress-skeleton__metric')).toHaveLength(4)
   })
 
   it('PLAN-10 retries a cold plan load error from the page, not app-load-error', async () => {
     loadDashboard.mockRejectedValue(new Error('plan unavailable'))
     renderLiveApp('plan')
-    expect(await screen.findByRole('heading', { name: /the latest plan could not be loaded/i })).toBeInTheDocument()
-    expect(screen.queryByText('Your plan could not be loaded')).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your plan did not load' })).toBeInTheDocument()
+    expect(document.querySelector('.app-load-error')).toBeNull()
     expect(loadDashboard).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await waitFor(() => expect(loadDashboard).toHaveBeenCalledTimes(2))
@@ -144,8 +142,8 @@ describe('AppFrame live plan query surfaces', () => {
     client.setQueryData(['active-plan', user.id, 'en'], dashboard())
     renderLiveApp('today', client)
     expect(await screen.findByText(/your plan and entered values are kept/i)).toBeInTheDocument()
-    expect(screen.getByText(/the plan could not refresh/i)).toBeInTheDocument()
-    expect(screen.queryByText('Your plan could not be loaded')).not.toBeInTheDocument()
+    expect(screen.getByText(/you are seeing the last copy/i)).toBeInTheDocument()
+    expect(screen.queryByText('Your plan did not load')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await waitFor(() => expect(loadDashboard).toHaveBeenCalled())
   })
@@ -153,7 +151,7 @@ describe('AppFrame live plan query surfaces', () => {
   it('keeps the Me tab on the generic load-error chrome', async () => {
     loadDashboard.mockRejectedValue(new Error('plan unavailable'))
     renderLiveApp('me')
-    expect(await screen.findByText('Your plan could not be loaded')).toBeInTheDocument()
+    expect(await screen.findByText('Your plan did not load')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await waitFor(() => expect(loadDashboard).toHaveBeenCalledTimes(2))

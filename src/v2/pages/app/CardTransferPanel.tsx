@@ -106,7 +106,7 @@ export function CardTransferPanel({
   }
 
   if (loadFailed) {
-    return <Notice tone="error">{fa ? 'پرداخت کارت به کارت الان در دسترس نیست. بعداً دوباره سر بزن.' : 'Card transfer is not available right now. Please check back later.'}</Notice>
+    return <Notice tone="error">{fa ? 'پرداخت کارت به کارت الان در دسترس نیست. بعدا دوباره سر بزن.' : 'Card transfer is not available right now. Please check back later.'}</Notice>
   }
   if (!details) return <div aria-busy="true" className="card-transfer card-transfer--loading" />
 

@@ -7,7 +7,7 @@ import { currentWeekStart, saveWeeklyCheckIn } from '../../checkins/repository'
 import { eventContext, trackProductEvent } from '../../analytics/events'
 import { LazyOverlay, WeeklyCheckInSheet } from '../../components/LazyOverlay'
 import { localize, type MomentumPlanView } from '../../data/types'
-import { formatNumber, formatPercent } from '../../lib/format'
+import { formatNumber } from '../../lib/format'
 import { localizedPath } from '../../router/route-utils'
 import { Button, ContentCard, StatusPill } from '../../ui/primitives'
 import { Textarea } from '../../ui/FormControls'
@@ -19,7 +19,6 @@ import {
   NEXT_CYCLE_NOTE_SOFT,
 } from './me-state'
 import { WeekStrokes, WeightChart } from './ProgressCharts'
-import { RecoveryValue } from './RecoveryValue'
 import { MemberFeatureLock } from './MemberFeatureLock'
 import { hasMemberFeatures, PAYMENTS_LIVE } from '../../entitlement'
 import {
@@ -27,11 +26,9 @@ import {
   deriveProgressSurface,
   formatLastSync,
   resolveWeeklySeries,
-  type ProgressChartView,
   type ProgressSurface,
 } from './progress-state'
 import { Page, PageHeader, SectionHeader } from '../../ui/layout'
-import { SegmentedControl } from '../../ui/SegmentedControl'
 import { Notice } from '../../ui/feedback'
 import '../../../styles/me.css'
 
@@ -60,7 +57,6 @@ export function ProgressPage({
   const [weeklyOpen, setWeeklyOpen] = useState(false)
   const [weeklySaved, setWeeklySaved] = useState(false)
   const [weeklyOutcome, setWeeklyOutcome] = useState<'normal' | 'caution' | 'referral' | null>(null)
-  const [chartView, setChartView] = useState<ProgressChartView>('chart')
   const [cycleNote, setCycleNote] = useState('')
   const [noteSaved, setNoteSaved] = useState(false)
   const [noteSaving, setNoteSaving] = useState(false)
@@ -117,8 +113,8 @@ export function ProgressPage({
     return (
       <Page name="progress">
         <ContentCard className="progress-status-card">
-          <h1>{fa ? 'پیشرفت دریافت نشد' : 'Progress could not be loaded'}</h1>
-          <p>{fa ? 'داده ذخیره‌شده حذف نشده است. اتصال را بررسی و دوباره تلاش کن.' : 'Saved data was not deleted. Check your connection and try again.'}</p>
+          <h1>{fa ? 'پیشرفتت باز نشد' : 'Your progress did not load'}</h1>
+          <p>{fa ? 'ثبت‌هایت سر جایش است. اینترنت را بررسی کن و دوباره امتحان کن.' : 'What you logged is safe. Check your connection and try again.'}</p>
           <Button onClick={() => (onRetry ? onRetry() : window.location.reload())}>{fa ? 'تلاش دوباره' : 'Try again'}</Button>
         </ContentCard>
       </Page>
@@ -129,22 +125,22 @@ export function ProgressPage({
     return (
       <Page name="progress">
         <PageHeader
-          title={fa ? 'هنوز داده‌ای ثبت نشده' : 'No progress data yet'}
-          description={fa ? 'روندها بعد از چند روز ثبت وعده یا تمرین دیده می‌شوند.' : 'Trends appear after a few days of logged meals or workouts.'}
+          title={fa ? 'هنوز چیزی ثبت نکرده‌ای' : 'Nothing logged yet'}
+          description={fa ? 'با اولین وعده یا تمرینی که ثبت کنی، این صفحه پر می‌شود' : 'This page fills in with the first meal or workout you log'}
         />
         <section className="progress-report">
           <div>
-            <h2>{fa ? 'اولین گزارش هفتگی را ثبت کن' : 'Save your first weekly report'}</h2>
-            <p>{fa ? 'انرژی، ریکاوری و درد این هفته را در یک دقیقه بنویس. اختیاری است.' : 'Note this week’s energy, recovery and pain in a minute. It is optional.'}</p>
+            <h2>{fa ? 'این هفته چطور بود؟' : 'How was this week?'}</h2>
+            <p>{fa ? 'انرژی، خستگی و درد؛ یک دقیقه وقت می‌برد' : 'Energy, recovery and pain; it takes a minute'}</p>
           </div>
-          <Button disabled={writesLocked} onClick={() => setWeeklyOpen(true)}>{fa ? 'شروع گزارش هفتگی' : 'Start weekly report'}</Button>
+          <Button disabled={writesLocked} onClick={() => setWeeklyOpen(true)}>{fa ? 'گزارش هفته' : 'Weekly report'}</Button>
         </section>
         {weeklyOpen ? <LazyOverlay><WeeklySheet locale={locale} onClose={() => setWeeklyOpen(false)} onOutcome={setWeeklyOutcome} onSaved={() => setWeeklySaved(true)} plan={plan} preview={preview} /></LazyOverlay> : null}
       </Page>
     )
   }
 
-  const weekIndex = currentWeekIndex(series)
+  const weekNumber = series[currentWeekIndex(series)]?.week ?? 1
   const change = plan ? plan.progress.currentWeight - plan.progress.startWeight : 0
   const usesUsCustomary = plan?.displayUnitSystem === 'us_customary'
   const currentWeight = plan
@@ -158,15 +154,15 @@ export function ProgressPage({
       {view === 'offline' || view === 'stale' || (view === 'load-error' && plan) ? (
         <Notice className="progress-banner" tone="warning">
           {view === 'load-error'
-            ? (fa ? 'به‌روزرسانی انجام نشد؛ خلاصه ذخیره‌شده نمایش داده می‌شود.' : 'Refresh failed; showing the saved summary.')
+            ? (fa ? 'تازه نشد؛ نسخه‌ی قبلی را می‌بینی' : 'Not refreshed; you are seeing the last copy')
             : view === 'offline'
-              ? (fa ? `نسخه ذخیره‌شده · آخرین همگام‌سازی ${formatLastSync(syncedAt, locale)}` : `Saved summary · last synced ${formatLastSync(syncedAt, locale)}`)
-              : (fa ? 'این خلاصه ممکن است کامل نباشد و تا اتصال دوباره فقط‌خواندنی است.' : 'This summary may be incomplete and stays read-only until reconnection.')}
+              ? (fa ? `اینترنت قطع است؛ نسخه‌ی ${formatLastSync(syncedAt, locale)} را می‌بینی` : `You are offline; this copy is from ${formatLastSync(syncedAt, locale)}`)
+              : (fa ? 'این نسخه‌ی قبلی است و شاید کامل نباشد' : 'This is an earlier copy and may be incomplete')}
         </Notice>
       ) : null}
       <PageHeader
         title={t('app.progressTitle')}
-        description={fa ? `هفته ${formatNumber(weekIndex + 1, locale)} از ${formatNumber(totalWeeks, locale)}` : `Week ${weekIndex + 1} of ${totalWeeks}`}
+        description={fa ? `هفته ${formatNumber(weekNumber, locale)} از ${formatNumber(totalWeeks, locale)}` : `Week ${weekNumber} of ${totalWeeks}`}
       />
       {plan ? (
         <section className="progress-weight">
@@ -178,25 +174,24 @@ export function ProgressPage({
           {showTrends ? <WeightChart locale={locale} plan={plan} /> : null}
         </section>
       ) : null}
-      {plan ? (
-        <dl className="progress-facts">
-          <div><dt>{t('app.consistency')}</dt><dd>{formatPercent(plan.progress.weeklyAdherence, locale)}</dd><dd>{fa ? 'میانگین ۷ روز اخیر' : 'Last 7-day average'}</dd></div>
-          <div><dt>{t('app.recovery')}</dt><dd><RecoveryValue locale={locale} score={plan.progress.recoveryScore} /></dd><dd>{fa ? 'از چک‌این روزانه' : 'From the daily check-in'}</dd></div>
-          <div><dt>{fa ? 'انرژی' : 'Energy'}</dt><dd>{plan.progress.energyScore ? formatNumber(plan.progress.energyScore, locale) : (fa ? 'ثبت نشده' : 'Not logged')}</dd><dd>{fa ? 'از چک‌این روزانه' : 'From the daily check-in'}</dd></div>
-        </dl>
-      ) : null}
+      {showTrends ? (
+        <section className="progress-weeks">
+          <SectionHeader title={fa ? 'هفته به هفته' : 'Week by week'} />
+          <WeekStrokes locale={locale} series={series} />
+        </section>
+      ) : plan ? <MemberFeatureLock feature="progress-trends" locale={locale} /> : null}
       <section className="progress-report">
         <div>
-          <h2>{weeklySaved ? (fa ? 'گزارش این هفته ذخیره شد' : 'This week’s report is saved') : (fa ? 'گزارش این هفته' : 'This week’s report')}</h2>
-          <p>{weeklySaved ? (fa ? 'برنامه‌ی این ماه تغییری نکرد.' : 'This month’s plan is unchanged.') : (fa ? 'انرژی، ریکاوری و درد این هفته را در یک دقیقه بنویس. اختیاری است.' : 'Note this week’s energy, recovery and pain in a minute. It is optional.')}</p>
+          <h2>{weeklySaved ? (fa ? 'گزارش این هفته ذخیره شد' : 'This week’s report is saved') : (fa ? 'این هفته چطور بود؟' : 'How was this week?')}</h2>
+          <p>{weeklySaved ? (fa ? 'برنامه‌ی این ماه همان است که بود' : 'This month’s plan stays as it was') : (fa ? 'انرژی، خستگی و درد؛ یک دقیقه وقت می‌برد' : 'Energy, recovery and pain; it takes a minute')}</p>
         </div>
-        <Button disabled={writesLocked} onClick={() => setWeeklyOpen(true)}>{weeklySaved ? (fa ? 'مشاهده نتیجه' : 'View result') : (fa ? 'ثبت گزارش هفتگی' : 'Save weekly report')}</Button>
+        <Button disabled={writesLocked} onClick={() => setWeeklyOpen(true)}>{weeklySaved ? (fa ? 'دیدن نتیجه' : 'See the result') : (fa ? 'گزارش هفته' : 'Weekly report')}</Button>
       </section>
       {weeklyOutcome ? <WeeklyOutcomeCard locale={locale} outcome={weeklyOutcome} /> : null}
       {monthEnding ? (
         <ContentCard className="progress-next-cycle">
           <h2>{fa ? 'این ماه رو به پایان است' : 'This month is almost over'}</h2>
-          <p>{fa ? 'پرامپت تازه، نتیجه‌ی همین ماه را هم در خود دارد؛ پایبندی، انرژی و تغییر وزنت.' : 'A fresh prompt includes how this month went: your consistency, energy and weight change.'}</p>
+          <p>{fa ? 'متن ماه بعد، نتیجه‌ی همین ماه را هم دارد: آن‌چه انجام دادی، انرژی و تغییر وزنت.' : 'Next month’s text includes how this one went: what you did, your energy and your weight.'}</p>
           <div className="progress-next-cycle__actions">
             <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/app/build-plan')}>{fa ? 'ساخت برنامه‌ی ماه بعد' : 'Build next month’s plan'}</Link>
           </div>
@@ -222,34 +217,10 @@ export function ProgressPage({
           </div>
         </ContentCard>
       ) : null}
-      {showTrends ? (
-        <section className="progress-weeks">
-          <SectionHeader
-            title={fa ? 'پایبندی، هفته به هفته' : 'Adherence, week by week'}
-            meta={<SegmentedControl
-              className="progress-chart-switch"
-              idPrefix="progress-chart"
-              items={[
-                { value: 'chart', label: fa ? 'نمودار' : 'Chart' },
-                { value: 'text', label: fa ? 'خلاصه متنی' : 'Text summary' },
-                { value: 'table', label: fa ? 'جدول' : 'Table' },
-              ]}
-              label={fa ? 'نمایش داده' : 'Show data as'}
-              onChange={setChartView}
-              value={chartView}
-            />}
-          />
-          <div className="progress-weeks__content" id={`progress-chart-panel-${chartView}`} key={chartView}>
-            {chartView === 'chart' ? <WeekStrokes locale={locale} series={series} /> : null}
-            {chartView === 'text' ? <p className="progress-weeks__text">{textSummary(series, locale)}</p> : null}
-            {chartView === 'table' ? <ProgressTable locale={locale} series={series} /> : null}
-          </div>
-        </section>
-      ) : plan ? <MemberFeatureLock feature="progress-trends" locale={locale} /> : null}
-      {plan ? (
+      {plan?.progress.recentCheckIns.length ? (
         <section className="progress-checkins">
-          <SectionHeader title={fa ? 'چک‌این‌های اخیر' : 'Recent check-ins'} />
-          <ul>{plan.progress.recentCheckIns.map((checkIn) => <li key={`${checkIn.date.en}-${checkIn.score}`}><span><strong>{localize(checkIn.date, locale)}</strong><small>{localize(checkIn.note, locale)}</small></span><span>{formatPercent(checkIn.score, locale)}</span></li>)}</ul>
+          <SectionHeader title={fa ? 'یادداشت روزها' : 'Notes on the days'} />
+          <ul>{plan.progress.recentCheckIns.map((checkIn) => <li key={`${checkIn.date.en}-${checkIn.score}`}><span><strong>{localize(checkIn.date, locale)}</strong><small>{localize(checkIn.note, locale)}</small></span>{checkIn.weight != null ? <span>{formatNumber(roundMeasurement(usesUsCustomary ? kilogramsToPounds(checkIn.weight) : checkIn.weight), locale)} {weightUnit}</span> : null}</li>)}</ul>
         </section>
       ) : null}
       {weeklyOpen ? <LazyOverlay><WeeklySheet locale={locale} onClose={() => setWeeklyOpen(false)} onOutcome={setWeeklyOutcome} onSaved={() => setWeeklySaved(true)} plan={plan} preview={preview} /></LazyOverlay> : null}
@@ -317,59 +288,21 @@ function WeeklyOutcomeCard({ locale, outcome }: { locale: AppLocale; outcome: 'n
   const fa = locale === 'fa'
   const copy = {
     normal: {
-      title: fa ? 'روندت پایدار است' : 'Your trend is steady',
-      body: fa ? 'برنامه فعلی بدون تغییر ادامه پیدا می‌کند. هوش مصنوعی صدا زده نشد.' : 'Your current plan continues unchanged. No AI was called.',
+      title: fa ? 'همه چیز رو به راه است' : 'You are on track',
+      body: fa ? 'با همین برنامه ادامه بده' : 'Carry on with the same plan',
     },
     caution: {
       title: fa ? 'این هفته کمی سبک‌تر پیش برو' : 'Take it a little easier this week',
-      body: fa ? 'گزارش ذخیره شد. برنامه ماه بازتولید نمی‌شود.' : 'The report is saved. The monthly plan is not regenerated.',
+      body: fa ? 'وزنه یا تعداد ست را کمتر کن و بیشتر بخواب' : 'Use less weight or fewer sets, and sleep more',
     },
     referral: {
-      title: fa ? 'پیش از ادامه با یک متخصص صحبت کن' : 'Talk with a qualified professional before continuing',
-      body: fa ? 'این تشخیص یا وضعیت فوری نیست. برنامه ماهانه بازتولید نمی‌شود.' : 'This is not a diagnosis or emergency. The monthly plan is not regenerated.',
+      title: fa ? 'پیش از ادامه با پزشک صحبت کن' : 'Talk to a doctor before continuing',
+      body: fa ? 'تمرین را نگه دار تا نظر پزشک یا فیزیوتراپ را بگیری' : 'Hold the training until a doctor or physiotherapist has had a look',
     },
   }[outcome]
   return (
     <Notice title={copy.title} tone={outcome === 'normal' ? 'success' : 'warning'}>{copy.body}</Notice>
   )
-}
-
-function ProgressTable({ locale, series }: { locale: AppLocale; series: ReturnType<typeof resolveWeeklySeries> }) {
-  const fa = locale === 'fa'
-  return (
-    <div className="progress-table" tabIndex={0} role="group" aria-label={fa ? 'جدول هفته‌ها' : 'Weeks table'}><table>
-      <caption>{fa ? 'این جدول دقیقاً همان داده نمودار را دارد' : 'This table contains exactly the chart data'}</caption>
-      <thead>
-        <tr>
-          <th>{fa ? 'هفته' : 'Week'}</th>
-          <th>{fa ? 'تمرین' : 'Workouts'}</th>
-          <th>{fa ? 'وعده‌ها' : 'Meals'}</th>
-          <th>{fa ? 'انرژی' : 'Energy'}</th>
-          <th>{fa ? 'پایبندی' : 'Adherence'}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {series.map((item) => (
-          <tr key={item.week}>
-            <td>{item.partial ? (fa ? `هفته ${formatNumber(item.week, locale)} · ناقص` : `Week ${item.week} · partial`) : (fa ? `هفته ${formatNumber(item.week, locale)}` : `Week ${item.week}`)}</td>
-            <td>{`${formatNumber(item.workoutsCompleted, locale)} / ${formatNumber(item.workoutsPlanned, locale)}`}</td>
-            <td>{`${formatNumber(item.mealsCompleted, locale)} / ${formatNumber(item.mealsPlanned, locale)}`}</td>
-            <td>{formatNumber(item.energy, locale, { maximumFractionDigits: 1 })}</td>
-            <td>{formatPercent(item.adherence, locale)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table></div>
-  )
-}
-
-function textSummary(series: ReturnType<typeof resolveWeeklySeries>, locale: AppLocale) {
-  const parts = series.map((item) => locale === 'fa'
-    ? `هفته ${formatNumber(item.week, locale)}${item.partial ? ' (ناقص)' : ''} ${formatNumber(item.adherence, locale)}٪`
-    : `week ${item.week}${item.partial ? ' (partial)' : ''} ${item.adherence}%`)
-  return locale === 'fa'
-    ? `پایبندی ${parts.join('، ')} است. مقدار ناقص صفر تفسیر نمی‌شود.`
-    : `Adherence is ${parts.join(', ')}. A partial week is neither omitted nor treated as zero.`
 }
 
 function ProgressLoadingSkeleton({ locale }: { locale: AppLocale }) {
@@ -385,7 +318,7 @@ function ProgressLoadingSkeleton({ locale }: { locale: AppLocale }) {
       <div className="progress-skeleton__metrics">
         {Array.from({ length: 4 }, (_, index) => <div className="progress-skeleton__block progress-skeleton__metric" key={index} />)}
       </div>
-      <p className="progress-skeleton__note">{fa ? 'در حال چیدن پیشرفت ماه…' : 'Setting up this month’s progress…'}</p>
+      <p className="progress-skeleton__note">{fa ? 'در حال باز کردن…' : 'Loading…'}</p>
     </Page>
   )
 }

@@ -82,7 +82,7 @@ export const PLAN_BUILD_STAGES: readonly PlanBuildStage[] = [
     },
     label: { fa: 'چیدمان هفته', en: 'Your week' },
     details: {
-      fa: ['روزهای شلوغ سبک‌تر می‌مونن', 'روز استراحت عمداً خالیه، جا نیفتاده', 'ترتیب هفته طوری است که بشه انجامش داد'],
+      fa: ['روزهای شلوغ سبک‌تر می‌مونن', 'روز استراحت عمدا خالیه، جا نیفتاده', 'ترتیب هفته طوری است که بشه انجامش داد'],
       en: ['Busy days stay lighter', 'Rest days are empty on purpose', 'The week is ordered so you can actually do it'],
     },
   },
@@ -113,10 +113,10 @@ export const PLAN_BUILD_STAGES: readonly PlanBuildStage[] = [
   {
     id: 'almost',
     title: {
-      fa: 'برنامه‌ی اختصاصی‌ات تقریباً آماده است',
+      fa: 'برنامه‌ی اختصاصی‌ات تقریبا آماده است',
       en: 'Your plan is almost ready',
     },
-    label: { fa: 'تقریباً آماده', en: 'Almost ready' },
+    label: { fa: 'تقریبا آماده', en: 'Almost ready' },
     details: {
       fa: ['آخرین هماهنگی غذا و تمرین', 'داریم نتیجه رو مرتب می‌کنیم', 'چند لحظه دیگه می‌تونی ببینی‌ش', 'هنوز روشیم؛ عجله‌ای در کار نیست'],
       en: ['One last pass on food and training', "We're tidying the result", "You'll see it in a moment", "Still on it — there's no rush"],
@@ -238,7 +238,7 @@ export function planBuildPace(locale: AppLocale, frame: PlanBuildFrame) {
       : 'Taking a little longer than usual. Still on it.'
   }
   if (frame.stageIndex === 0) {
-    return locale === 'fa' ? 'معمولاً یکی دو دقیقه طول می‌کشه.' : 'This usually takes a minute or two.'
+    return locale === 'fa' ? 'معمولا یکی دو دقیقه طول می‌کشه.' : 'This usually takes a minute or two.'
   }
   if (frame.stageIndex >= PLAN_BUILD_STAGES.length - 1) {
     return locale === 'fa' ? 'داریم آخرین هماهنگی‌ها رو انجام می‌دیم.' : "We're on the last pass."

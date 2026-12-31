@@ -21,6 +21,8 @@ for (const locale of ['fa', 'en'] as const) {
       `/${locale}/auth/sign-up`,
       `/${locale}/app/today?preview=1`,
       `/${locale}/app/plan?preview=1`,
+      `/${locale}/app/workout?preview=1`,
+      `/${locale}/app/build-plan?preview=1`,
       `/${locale}/app/progress?preview=1`,
       `/${locale}/app/me?preview=1`,
       `/${locale}/app/settings?preview=1`,
@@ -57,7 +59,7 @@ test('RTL/LTR, mixed text, keyboard focus, and compact reflow remain semantic', 
 test('the production PWA stays read-only offline and caches no API or health payload', async ({ context, page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'One production service-worker proof is sufficient; layout coverage runs in every browser.')
   await page.goto('/en/app/today?preview=1')
-  await expect(page.getByRole('heading', { name: /day 1 of 30/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /day 11 of 30/i })).toBeVisible()
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
 
   const cachedUrls = await page.evaluate(async () => {
@@ -74,21 +76,24 @@ test('the production PWA stays read-only offline and caches no API or health pay
       || url.hostname.endsWith('.supabase.co')
   })).toBe(false)
 
-  await page.getByRole('button', { name: /^start workout$/i }).last().click()
-  const reps = page.getByRole('spinbutton', { name: 'reps', exact: true }).first()
-  await reps.fill('8')
+  await page.getByRole('link', { name: 'Go to workout' }).click()
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  const reps = page.getByLabel('Reps', { exact: true })
+  await reps.fill('6')
   await context.setOffline(true)
   await expect(page.getByRole('button', { name: /^log set$/i }).first()).toBeDisabled()
-  await expect(reps).toHaveValue('8')
+  await expect(reps).toHaveValue('6')
   await context.setOffline(false)
   await expect(page.getByRole('button', { name: /^log set$/i }).first()).toBeEnabled()
-  await expect(reps).toHaveValue('8')
+  await expect(reps).toHaveValue('6')
 
+  await page.goto('/en/app/today?preview=1')
+  await expect(page.getByRole('heading', { name: /day 11 of 30/i })).toBeVisible()
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: /day 1 of 30/i })).toBeVisible()
-  await expect(page.getByText(/no health data is queued on this device/i)).toBeVisible()
-  await expect(page.getByRole('button', { name: /^complete$/i })).toBeDisabled()
+  await expect(page.getByRole('heading', { name: /day 11 of 30/i })).toBeVisible()
+  await expect(page.getByText(/logging opens again when you reconnect/i)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'I ate this' })).toBeDisabled()
   const storage = await page.evaluate(() => ({ ...localStorage, ...sessionStorage }))
   expect(Object.keys(storage)).not.toContain('momentum.progress.nextCycleNote')
   await context.setOffline(false)

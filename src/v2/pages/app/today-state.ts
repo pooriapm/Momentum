@@ -66,6 +66,11 @@ export function deriveTodaySurface(input: {
   return 'active'
 }
 
+/** Sets are only logged against today's fresh plan, and never after an answer that puts training on hold. */
+export function workoutIsLocked(view: TodaySurface) {
+  return view === 'offline' || view === 'stale' || view === 'load-error' || view === 'safety'
+}
+
 export function formatLastSync(iso: string | undefined, locale: AppLocale) {
   if (!iso) return locale === 'fa' ? 'نامشخص' : 'unknown'
   const parsed = new Date(iso)

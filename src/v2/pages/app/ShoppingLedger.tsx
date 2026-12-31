@@ -95,7 +95,7 @@ export function ShoppingLedger({
         setPurchases((current) => [...current, purchase])
       }
     } catch {
-      setError(fa ? 'خرید ذخیره نشد؛ اتصال را بررسی کن و دوباره تلاش کن.' : 'The purchase was not saved. Check your connection and try again.')
+      setError(fa ? 'خرید ذخیره نشد. دوباره بزن' : 'The purchase was not saved. Try again')
     } finally {
       setBusyKey('')
     }
@@ -116,7 +116,7 @@ export function ShoppingLedger({
   return (
     <div className="plan-grocery shopping-ledger" data-inventory="PLAN-04">
       <div className="plan-grocery__list">
-        <div className="shopping-ledger__head">
+        <div className="plan-grocery__head">
           <SegmentedControl
             className="shopping-ledger__scope"
             idPrefix="shopping-scope"
@@ -125,13 +125,14 @@ export function ShoppingLedger({
             onChange={setScope}
             value={scope}
           />
+          <Button disabled={!remaining} onClick={() => void share()} variant="secondary">{fa ? 'فرستادن فهرست' : 'Share list'}</Button>
           <p>{fa
-            ? `${formatNumber(range.days, locale)} روز، تا ${shortDate(range.end, locale)} · ${formatNumber(remaining, locale)} قلم مانده`
-            : `${range.days} days, until ${shortDate(range.end, locale)} · ${remaining} left to buy`}</p>
+            ? `${formatNumber(remaining, locale)} قلم مانده تا ${shortDate(range.end, locale)}، برای یک نفر`
+            : `${remaining} left to buy until ${shortDate(range.end, locale)}, for one person`}</p>
         </div>
         {loadFailed ? (
           <Notice>
-            {fa ? 'خریدهای قبلی بارگیری نشد.' : 'Your earlier purchases could not be loaded.'}
+            {fa ? 'خریدهای قبلی نرسید' : 'Your earlier purchases could not be loaded'}
             <Button onClick={() => void purchasesQuery.refetch()} variant="secondary">{fa ? 'دوباره' : 'Retry'}</Button>
           </Notice>
         ) : null}
@@ -160,15 +161,6 @@ export function ShoppingLedger({
           })}
         </ul>
       </div>
-      <section className="plan-grocery-share">
-        <div>
-          <h2>{fa ? 'اشتراک‌گذاری فهرست خرید' : 'Share the shopping list'}</h2>
-          <p>{fa
-            ? 'آنچه هنوز باید بخری را برای کسی بفرست. مقدارها برای یک نفر است. خریدهای تیک‌خورده در حسابت ذخیره می‌شوند تا روی همه دستگاه‌ها یکی باشند.'
-            : 'Send what is still left to buy. Quantities cover one person. Ticked purchases are saved to your account so every device shows the same stock.'}</p>
-        </div>
-        <Button onClick={() => void share()} variant="secondary">{fa ? 'اشتراک‌گذاری فهرست' : 'Share list'}</Button>
-      </section>
     </div>
   )
 }

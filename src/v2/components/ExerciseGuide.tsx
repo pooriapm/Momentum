@@ -12,7 +12,12 @@ import { ExerciseVideo } from './ExerciseVideo'
 import './ExerciseGuide.css'
 
 /** How to do one exercise: the looping video, the steps and a safety tip. */
-export function ExerciseGuide({ exercise, locale }: { exercise: WorkoutExerciseDetail; locale: AppLocale }) {
+export function ExerciseGuide({ exercise, locale, hideVideo = false }: {
+  exercise: WorkoutExerciseDetail
+  locale: AppLocale
+  /** The film already plays beside it. */
+  hideVideo?: boolean
+}) {
   const fa = locale === 'fa'
   const library = useExerciseLibrary()
   const english = useQuery({ queryKey: ['exercise-guide-en'], queryFn: loadEnglishGuides, enabled: !fa, staleTime: Infinity, gcTime: Infinity })
@@ -43,7 +48,7 @@ export function ExerciseGuide({ exercise, locale }: { exercise: WorkoutExerciseD
 
   return (
     <div className="exercise-guide">
-      <ExerciseVideo exerciseId={match.id} label={fa ? `نمایش حرکت ${name}` : `${name} demonstration`} />
+      {hideVideo ? null : <ExerciseVideo exerciseId={match.id} label={fa ? `نمایش حرکت ${name}` : `${name} demonstration`} />}
       <div className="exercise-guide__body">
         <p className="exercise-guide__meta">
           <strong>{fa ? 'عضلات: ' : 'Muscles: '}</strong>{text.muscles}

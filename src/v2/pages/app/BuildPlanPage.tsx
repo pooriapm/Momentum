@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Clipboard, Download, ExternalLink, FileUp } from 'lucide-react'
+import { Check, Clipboard, ClipboardPaste, ExternalLink, FileUp } from 'lucide-react'
 import { type ChangeEvent, type ReactNode, useRef, useState } from 'react'
 import { Link } from 'wouter'
 import type { AppLocale } from '../../../platform/i18n/catalog'
@@ -8,7 +8,7 @@ import { eventContext, trackProductEvent } from '../../analytics/events'
 import { formatNumber } from '../../lib/format'
 import { importOwnAiPlan, loadOwnAiPrompt, OwnAiError, type OwnAiImport } from '../../own-ai/own-ai-plan'
 import { localizedPath } from '../../router/route-utils'
-import { Checkbox, Textarea } from '../../ui/FormControls'
+import { Textarea } from '../../ui/FormControls'
 import { Notice } from '../../ui/feedback'
 import { Page, PageHeader } from '../../ui/layout'
 import { Button, PageSkeleton } from '../../ui/primitives'
@@ -34,7 +34,7 @@ function errorText(error: unknown, fa: boolean): string {
     case 'SAFETY_BLOCKED':
       return fa ? 'با شرایط سلامتی که ثبت کرده‌ای، برنامه‌ریزی خودکار برایت مناسب نیست.' : 'Automated planning is not suitable for the health details on your account.'
     case 'onboarding_incomplete':
-      return fa ? 'اول پرسش‌های شروع را کامل کن تا پرامپت مخصوص خودت ساخته شود.' : 'Finish the setup questions first, so the prompt can be made for you.'
+      return fa ? 'اول پرسش‌های شروع را کامل کن تا متن مخصوص خودت نوشته شود.' : 'Finish the setup questions first, so the text can be written for you.'
     case 'consent_update_required':
       return fa ? 'متن قوانین تازه شده است. از تنظیمات دوباره تایید کن و برگرد.' : 'The legal documents were updated. Confirm them in Settings, then come back.'
     case 'TARGETS_INPUT_MISSING':
@@ -57,7 +57,7 @@ function problemText(problem: ImportProblem, fa: boolean): string {
     case 'malformed':
       return fa ? 'ساختار فایل خراب است. پیام زیر را در همان گفتگو بفرست تا فایل را درست کند.' : 'The file is not readable. Send the message below in the same chat to get a clean one.'
     case 'outdated':
-      return fa ? 'این فایل با برنامه‌ی هفتگی فعلی‌ات جور نیست. یک پرامپت تازه بگیر و دوباره بساز.' : 'This file no longer fits your current week. Get a fresh prompt and build it again.'
+      return fa ? 'این فایل با برنامه‌ی هفتگی فعلی‌ات جور نیست. یک متن تازه بگیر و دوباره بساز.' : 'This file no longer fits your current week. Get a fresh text and build it again.'
     case 'needs_changes': {
       const labels = fa
         ? { food: 'غذا', training: 'تمرین', days: 'روزهای ماه', text: 'متن‌ها' }
@@ -70,14 +70,38 @@ function problemText(problem: ImportProblem, fa: boolean): string {
   }
 }
 
-function Step({ number, title, locale, children }: { number: number; title: string; locale: AppLocale; children: ReactNode }) {
+type StepNumber = 1 | 2 | 3
+
+/** Which step was reached, so coming back from the AI's tab lands on the right one. Nothing else is kept. */
+const STEP_KEY = 'momentum.build-plan.step'
+
+function readStep(): StepNumber {
+  try {
+    const value = Number(sessionStorage.getItem(STEP_KEY))
+    return value === 2 || value === 3 ? value : 1
+  } catch {
+    return 1
+  }
+}
+
+function Step({ number, current, title, locale, onOpen, children }: {
+  number: StepNumber
+  current: StepNumber
+  title: string
+  locale: AppLocale
+  onOpen: (step: StepNumber) => void
+  children: ReactNode
+}) {
+  const open = number === current
   return (
-    <li className="build-plan-step">
-      <span aria-hidden="true" className="build-plan-step__number">{formatNumber(number, locale)}</span>
-      <div className="build-plan-step__body">
-        <h2>{title}</h2>
-        {children}
-      </div>
+    <li aria-current={open ? 'step' : undefined} className="build-plan-step">
+      <h2>
+        <button aria-expanded={open} onClick={() => onOpen(number)} type="button">
+          <span className="build-plan-step__number">{number < current ? <Check aria-hidden="true" size={18} /> : formatNumber(number, locale)}</span>
+          <span>{title}</span>
+        </button>
+      </h2>
+      {open ? <div className="build-plan-step__body">{children}</div> : null}
     </li>
   )
 }
@@ -97,7 +121,8 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
     refetchOnWindowFocus: false,
     retry: (count, error) => count < 1 && !(error instanceof OwnAiError && error.code !== 'unknown'),
   })
-  const [accepted, setAccepted] = useState(false)
+  const [step, setStep] = useState<StepNumber>(readStep)
+  const [typing, setTyping] = useState(false)
   const [copied, setCopied] = useState<CopyTarget | null>(null)
   const [copyFailed, setCopyFailed] = useState(false)
   const [answer, setAnswer] = useState('')
@@ -109,11 +134,17 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
   const replacedPlan = useRef(hasPlan)
   const data = promptQuery.data
 
+  function openStep(next: StepNumber) {
+    setStep(next)
+    try { sessionStorage.setItem(STEP_KEY, String(next)) } catch { /* private mode */ }
+  }
+
   async function copy(target: CopyTarget, text: string) {
     setCopyFailed(false)
     try {
       await navigator.clipboard.writeText(text)
       setCopied(target)
+      if (target === 'prompt') openStep(2)
     } catch {
       setCopied(null)
       setCopyFailed(true)
@@ -127,6 +158,18 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
     link.download = 'momentum-prompt.txt'
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
+    openStep(2)
+  }
+
+  /** The answer is usually still on the clipboard; where the browser says no, there is a box to paste into. */
+  async function pasteAnswer() {
+    clearResult()
+    let text = ''
+    try { text = await navigator.clipboard.readText() } catch { /* not allowed or not supported */ }
+    if (!text.trim()) { setTyping(true); return }
+    setAnswer(text)
+    setFileName('')
+    await send(text)
   }
 
   function clearResult() {
@@ -165,6 +208,7 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
         return
       }
       setDone(true)
+      openStep(1)
       trackProductEvent({ ...eventContext(locale, undefined, 'external'), event_name: 'plan_activated', surface: 'onboarding', action_kind: 'plan', outcome: 'activated' })
       await queryClient.invalidateQueries({ queryKey: ['active-plan'] })
     } catch (reason) {
@@ -198,15 +242,15 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
     <Page name="build-plan">
       <PageHeader
         description={fa
-          ? 'هدف روزانه، غذاها و حرکت‌هایت حساب شده‌اند. هوش مصنوعی خودت آن‌ها را در سی روز می‌چیند و فایلش این‌جا به برنامه تبدیل می‌شود.'
-          : 'Your daily targets, foods and exercises are worked out. Your own AI arranges them over thirty days, and its file becomes your plan here.'}
-        title={fa ? 'ساخت برنامه با هوش مصنوعی خودت' : 'Build your plan with your own AI'}
+          ? 'Momentum یک متن آماده می‌دهد، هوش مصنوعی خودت سی روز را می‌چیند و جوابش این‌جا برنامه می‌شود. رایگان است.'
+          : 'Momentum gives you a ready text, your own AI arranges the thirty days, and its answer becomes your plan here. It is free.'}
+        title={fa ? 'برنامه‌ی سی روزت را بساز' : 'Build your thirty days'}
       />
       {hasPlan ? <Notice live={false}>{fa ? 'برنامه‌ی فعلی‌ات تا وقتی فایل تازه تایید نشود عوض نمی‌شود.' : 'Your current plan stays as it is until a new file is accepted.'}</Notice> : null}
-      {!online ? <Notice tone="warning">{fa ? 'آفلاین هستی. برای گرفتن پرامپت و فرستادن فایل به اینترنت وصل شو.' : 'You are offline. Connect to get the prompt and send the file.'}</Notice> : null}
+      {!online ? <Notice tone="warning">{fa ? 'اینترنت قطع است' : 'You are offline'}</Notice> : null}
       {preview ? (
         <Notice action={<Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/auth/sign-up')}>{fa ? 'ساخت حساب رایگان' : 'Create a free account'}</Link>} live={false}>
-          {fa ? 'پرامپت از روی پاسخ‌های خودت ساخته می‌شود، پس اول یک حساب لازم داری.' : 'The prompt is made from your own answers, so you need an account first.'}
+          {fa ? 'متن از روی پاسخ‌های خودت نوشته می‌شود، پس اول یک حساب لازم داری' : 'The text is written from your own answers, so you need an account first'}
         </Notice>
       ) : null}
       {promptQuery.isError ? (
@@ -217,62 +261,63 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
 
       {data ? (
         <ol className="build-plan-steps">
-          <Step locale={locale} number={1} title={fa ? 'پرامپت مخصوص خودت را بردار' : 'Take the prompt made for you'}>
+          <Step current={step} locale={locale} number={1} onOpen={openStep} title={fa ? 'متن آماده را کپی کن' : 'Copy the ready text'}>
             <ul className="build-plan-targets">
               <li><strong>{formatNumber(data.targets.calories, locale)}</strong> {fa ? 'کالری در روز' : 'kcal a day'}</li>
               <li><strong>{formatNumber(data.targets.protein_g, locale)}</strong> {fa ? 'گرم پروتیین' : 'g protein'}</li>
               <li><strong>{formatNumber(data.targets.meals_per_day, locale)}</strong> {fa ? 'وعده در روز' : 'meals a day'}</li>
               <li><strong>{formatNumber(data.targets.training_days_per_week, locale)}</strong> {fa ? 'روز تمرین در هفته' : 'training days a week'}</li>
             </ul>
-            <Checkbox
-              checked={accepted}
-              description={fa
-                ? 'سن، قد، وزن، هدف، غذاها و محدودیت‌های تمرینت در متن هست؛ نام و ایمیلت نیست. بعد از کپی، قوانین همان هوش مصنوعی درباره‌ی این متن اجرا می‌شود.'
-                : 'The text has your age, height, weight, goal, food choices and training limits, but not your name or email. Once you copy it, your AI tool’s own privacy policy applies.'}
-              label={fa ? 'می‌دانم این متن را خودم به یک ابزار بیرونی می‌دهم' : 'I understand I am sharing this text with an outside tool'}
-              onChange={(event) => setAccepted(event.target.checked)}
-            />
             <div className="build-plan-actions">
-              <Button disabled={!accepted} onClick={() => void copy('prompt', data.prompt)}>
-                {copied === 'prompt' ? <Check size={18} /> : <Clipboard size={18} />}{copied === 'prompt' ? (fa ? 'کپی شد' : 'Copied') : (fa ? 'کپی پرامپت' : 'Copy prompt')}
-              </Button>
-              <Button disabled={!accepted} onClick={() => download(data.prompt)} variant="secondary"><Download size={18} />{fa ? 'دانلود متن' : 'Download as text'}</Button>
+              <Button onClick={() => void copy('prompt', data.prompt)}><Clipboard size={18} />{fa ? 'کپی متن' : 'Copy the text'}</Button>
+              <Link className="text-button" href={localizedPath(locale, '/onboarding/review')}>{fa ? 'اول پاسخ‌هایم را ببینم' : 'Check my answers first'}</Link>
             </div>
-            {copyFailed ? <Notice tone="error">{fa ? 'مرورگر اجازه‌ی کپی نداد. از «دانلود متن» استفاده کن.' : 'The browser blocked copying. Use “Download as text” instead.'}</Notice> : null}
+            <p className="build-plan-hint">{fa
+              ? 'سن، قد، وزن، هدف، غذاها و محدودیت‌های تمرینت در متن هست و با کپی کردن، خودت آن را به یک ابزار بیرونی می‌دهی. نام و ایمیلت در آن نیست.'
+              : 'The text has your age, height, weight, goal, food choices and training limits, and by copying it you hand them to an outside tool yourself. Your name and email are not in it.'}</p>
+            {copyFailed ? <Notice action={<Button onClick={() => download(data.prompt)} variant="secondary">{fa ? 'دانلود متن' : 'Download the text'}</Button>} tone="error">{fa ? 'مرورگر اجازه‌ی کپی نداد' : 'The browser blocked copying'}</Notice> : null}
             <details className="build-plan-details">
-              <summary>{fa ? 'دیدن متن پرامپت' : 'See the prompt'}</summary>
+              <summary>{fa ? 'دیدن متن' : 'See the text'}</summary>
               <pre dir="ltr" tabIndex={0}>{data.prompt}</pre>
             </details>
           </Step>
 
-          <Step locale={locale} number={2} title={fa ? 'به هوش مصنوعی‌ات بده' : 'Give it to your AI'}>
-            <p>{fa
-              ? 'یک گفتگوی تازه باز کن، متن را بچسبان و بفرست. اگر خواسته‌ی خاصی داری، همان‌جا زیر متن بنویس. جواب باید یک فایل به نام momentum-plan.json یا یک متن کامل باشد و ممکن است چند دقیقه طول بکشد.'
-              : 'Open a new chat, paste the text and send it. Add any special wishes below it. The answer should be a file named momentum-plan.json, or one full block of text, and can take a few minutes.'}</p>
+          <Step current={step} locale={locale} number={2} onOpen={openStep} title={fa ? 'به هوش مصنوعی‌ات بده' : 'Give it to your AI'}>
+            <p>{copied === 'prompt' ? (fa ? 'متن کپی شد. ' : 'The text is copied. ') : ''}{fa
+              ? 'یکی را باز کن، متن را در یک گفتگوی تازه بچسبان و بفرست. جوابش چند دقیقه طول می‌کشد.'
+              : 'Open one of these, paste the text in a new chat and send it. The answer takes a few minutes.'}</p>
             <ul className="build-plan-assistants">
               {ASSISTANTS.map((assistant) => (
-                <li key={assistant.name}><a className="orbit-button orbit-button--secondary" href={assistant.url} rel="noreferrer noopener" target="_blank">{assistant.name}<ExternalLink aria-hidden="true" size={15} /></a></li>
+                <li key={assistant.name}><a className="orbit-button orbit-button--secondary" href={assistant.url} rel="noreferrer noopener" target="_blank">{assistant.name}<ExternalLink aria-hidden="true" size={16} /></a></li>
               ))}
             </ul>
-            <p className="build-plan-hint">{fa ? 'هر هوش مصنوعی دیگری هم می‌شود. اگر حالت «فکر کردن» دارد، روشنش کن تا برنامه دقیق‌تر شود.' : 'Any other AI works too. If it has a “thinking” mode, turn it on for a better plan.'}</p>
+            <p className="build-plan-hint">{fa ? 'هر هوش مصنوعی دیگری هم می‌شود. اگر غذای خاصی می‌خواهی، زیر متن بنویس.' : 'Any other AI works too. Want something special? Write it below the text.'}</p>
+            <Button onClick={() => openStep(3)}>{fa ? 'جواب را گرفتم' : 'I have the answer'}</Button>
           </Step>
 
-          <Step locale={locale} number={3} title={fa ? 'فایل را این‌جا بگذار' : 'Bring the file back'}>
-            <label className={`build-plan-file${sending ? ' is-busy' : ''}`}>
-              <FileUp aria-hidden="true" size={18} />
-              <strong>{fa ? 'انتخاب فایل برنامه' : 'Choose the plan file'}</strong>
-              <span><bdi>{fileName || data.file_name}</bdi></span>
-              <input accept=".json,.txt,.md,application/json,text/plain" disabled={sending || !online} onChange={(event) => void readFile(event)} type="file" />
-            </label>
-            <Textarea
-              dir="ltr"
-              disabled={sending}
-              label={fa ? 'یا کل جواب را این‌جا بچسبان' : 'Or paste the whole answer here'}
-              onChange={(event) => { setAnswer(event.target.value); setFileName(''); clearResult() }}
-              rows={4}
-              value={fileName ? '' : answer}
-            />
-            <Button disabled={!answer.trim() || !online} loading={sending} onClick={() => void send()}>{sending ? (fa ? 'در حال ساخت برنامه…' : 'Building your plan…') : (fa ? 'ساخت برنامه در حساب من' : 'Build it in my account')}</Button>
+          <Step current={step} locale={locale} number={3} onOpen={openStep} title={fa ? 'جواب را برگردان' : 'Bring the answer back'}>
+            <p>{fa ? 'کل جواب را کپی کن و این دکمه را بزن. اگر فایل داد، خود فایل را انتخاب کن.' : 'Copy the whole answer and press this button. If you got a file, choose the file.'}</p>
+            <div className="build-plan-actions">
+              <Button disabled={!online} loading={sending} onClick={() => void pasteAnswer()}><ClipboardPaste size={18} />{sending ? (fa ? 'در حال ساخت برنامه' : 'Building your plan') : (fa ? 'چسباندن جواب' : 'Paste the answer')}</Button>
+              <label className={`orbit-button orbit-button--secondary build-plan-file${sending ? ' is-busy' : ''}`}>
+                <FileUp aria-hidden="true" size={18} />{fa ? 'انتخاب فایل' : 'Choose a file'}
+                <input accept=".json,.txt,.md,application/json,text/plain" disabled={sending || !online} onChange={(event) => void readFile(event)} type="file" />
+              </label>
+            </div>
+            {fileName ? <p className="build-plan-hint"><bdi>{fileName}</bdi></p> : null}
+            {typing ? (
+              <>
+                <Textarea
+                  dir="ltr"
+                  disabled={sending}
+                  label={fa ? 'جواب را این‌جا بچسبان' : 'Paste the answer here'}
+                  onChange={(event) => { setAnswer(event.target.value); setFileName(''); clearResult() }}
+                  rows={5}
+                  value={fileName ? '' : answer}
+                />
+                <Button disabled={!answer.trim() || !online} loading={sending} onClick={() => void send()} variant="secondary">{fa ? 'ساخت برنامه' : 'Build the plan'}</Button>
+              </>
+            ) : <button className="text-button" onClick={() => setTyping(true)} type="button">{fa ? 'خودم می‌چسبانم' : 'Paste it by hand'}</button>}
             {error ? <Notice tone="error">{error}</Notice> : null}
             {problem ? (
               <div className="build-plan-problem">
@@ -280,7 +325,7 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
                 {problem.repair_prompt ? (
                   <>
                     <Button onClick={() => void copy('repair', problem.repair_prompt!)} variant="secondary">
-                      {copied === 'repair' ? <Check size={18} /> : <Clipboard size={18} />}{copied === 'repair' ? (fa ? 'کپی شد؛ در همان گفتگو بفرست' : 'Copied. Send it in the same chat') : (fa ? 'کپی پیام اصلاح' : 'Copy the fix message')}
+                      {copied === 'repair' ? <Check size={18} /> : <Clipboard size={18} />}{copied === 'repair' ? (fa ? 'کپی شد، در همان گفتگو بفرست' : 'Copied. Send it in the same chat') : (fa ? 'کپی پیام اصلاح' : 'Copy the fix message')}
                     </Button>
                     <details className="build-plan-details">
                       <summary>{fa ? 'دیدن پیام اصلاح' : 'See the fix message'}</summary>
@@ -288,7 +333,7 @@ export function BuildPlanPage({ locale, hasPlan = false, preview = false }: { lo
                     </details>
                   </>
                 ) : problem.reason === 'outdated' ? (
-                  <Button onClick={() => { clearResult(); setAnswer(''); setFileName(''); void promptQuery.refetch() }} variant="secondary">{fa ? 'گرفتن پرامپت تازه' : 'Get a fresh prompt'}</Button>
+                  <Button onClick={() => { clearResult(); setAnswer(''); setFileName(''); void promptQuery.refetch(); openStep(1) }} variant="secondary">{fa ? 'گرفتن متن تازه' : 'Get a fresh text'}</Button>
                 ) : null}
               </div>
             ) : null}

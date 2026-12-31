@@ -31,15 +31,14 @@ describe('ProgressPage inventory states', () => {
   it('shows a progress-shaped skeleton while the month is loading', () => {
     renderProgress({ plan: null, surface: 'loading' })
     expect(screen.getByLabelText('Loading progress')).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByText('Setting up this month’s progress…')).toBeInTheDocument()
     expect(document.querySelectorAll('.progress-skeleton__metric')).toHaveLength(4)
     expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
   })
 
   it('PROG-01 shows the available monthly-plan segments and a bold weekly report CTA', () => {
     renderProgress()
-    expect(screen.getByText(/week 4 of 5/i)).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /save weekly report/i }).length).toBeGreaterThan(0)
+    expect(screen.getByText(/week 2 of 5/i)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /weekly report/i }).length).toBeGreaterThan(0)
     expect(screen.queryByText(/current streak/i)).not.toBeInTheDocument()
   })
 
@@ -56,17 +55,14 @@ describe('ProgressPage inventory states', () => {
     }
     renderProgress({ plan: fifthWeekPlan })
     expect(screen.getByText(/week 5 of 5/i)).toBeInTheDocument()
-    expect(screen.getByText(/week 5 · partial/i)).toBeInTheDocument()
+    expect(screen.getByText('Still going')).toBeInTheDocument()
   })
 
-  it('PROG-02 keeps chart, text, and table alternatives of the same data', () => {
+  it('PROG-02 says each week in words beside its strokes', () => {
     renderProgress()
-    fireEvent.click(screen.getByRole('radio', { name: 'Text summary' }))
-    expect(screen.getByText(/adherence is week 1 62%/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: 'Table' }))
-    expect(screen.getByText(/this table contains exactly the chart data/i)).toBeInTheDocument()
-    expect(screen.getByText(/week 4 · partial/i)).toBeInTheDocument()
-    expect(screen.getByRole('row', { name: /week 4 · partial 1 \/ 3 5 \/ 28 7 18%/i })).toBeInTheDocument()
+    expect(screen.getByText('23 of 28 meals')).toBeInTheDocument()
+    expect(screen.getByText('1 of 3 workouts')).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('PROG-03 is an empty state without judgment and with a weekly CTA', () => {
@@ -74,24 +70,24 @@ describe('ProgressPage inventory states', () => {
       plan: { ...demoPlan, progress: { ...demoPlan.progress, weeklyAdherence: 0, recentCheckIns: [], weeklySeries: undefined } },
       surface: 'empty',
     })
-    expect(screen.getByRole('heading', { name: /no progress data yet/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /nothing logged yet/i })).toBeInTheDocument()
     expect(screen.queryByText(/failed|behind|streak/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /start weekly report/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /weekly report/i })).toBeInTheDocument()
   })
 
   it('PROG-04 shows a saved offline summary with last-sync time', () => {
     renderProgress({ surface: 'offline', lastSyncedAt: '2026-08-17T08:42:00.000Z' })
-    expect(screen.getByText(/saved summary · last synced/i)).toBeInTheDocument()
+    expect(screen.getByText(/you are offline; this copy is from/i)).toBeInTheDocument()
   })
 
   it('PROG-05 and PROG-06 open the weekly report and keep the month unchanged', async () => {
     renderProgress()
-    fireEvent.click(screen.getAllByRole('button', { name: /save weekly report/i })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: /weekly report/i })[0]!)
     // The weekly sheet is lazy-loaded; a busy machine can take longer than the 1s default.
     expect(await screen.findByRole('heading', { name: 'Weekly check-in' }, { timeout: 5_000 })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /save and calculate trend/i }))
     expect(await screen.findByText(/weekly check-in saved/i, {}, { timeout: 5_000 })).toBeInTheDocument()
-    expect(screen.getAllByText(/this month’s plan is unchanged|your current plan continues unchanged|no ai was called/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/this month’s plan stays as it was|carry on with the same plan/i).length).toBeGreaterThan(0)
   })
 
   it('PROG-07 leads to the next free plan in the last week, and only then', () => {
@@ -114,14 +110,9 @@ describe('ProgressPage inventory states', () => {
     expect(screen.getAllByText(/160\.5 lb/i).length).toBeGreaterThan(0)
     expect(demoPlan.progress.currentWeight).toBe(72.8)
   })
-  it('distinguishes weight loss and announces the selected chart view', () => {
+  it('says which way the weight moved', () => {
     renderProgress()
     expect(screen.getByText('3.4 kg down')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Chart' })).toHaveAttribute('aria-checked', 'true')
-    fireEvent.click(screen.getByRole('radio', { name: 'Table' }))
-    expect(screen.getByRole('radio', { name: 'Chart' })).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getByRole('radio', { name: 'Table' })).toHaveAttribute('aria-checked', 'true')
-    expect(document.getElementById('progress-chart-panel-table')).toBeInTheDocument()
   })
 
 })

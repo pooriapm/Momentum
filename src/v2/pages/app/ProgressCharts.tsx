@@ -1,40 +1,32 @@
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { localize, type MomentumPlanView, type WeeklyProgressPoint } from '../../data/types'
-import { formatNumber, formatPercent } from '../../lib/format'
+import { formatNumber } from '../../lib/format'
 import { kilogramsToPounds, roundMeasurement } from '../../settings/measurement-system'
 import { Strokes } from '../../ui/Strokes'
 import { strokesFor } from '../../ui/stroke-items'
-import { compareWeeks } from './progress-state'
-
-function deltaText(value: number | null, locale: AppLocale) {
-  if (value === null) return ''
-  if (value === 0) return locale === 'fa' ? 'بدون تغییر' : 'No change'
-  const amount = formatPercent(Math.abs(value), locale)
-  if (locale === 'fa') return value > 0 ? `${amount} بیشتر از هفته قبل` : `${amount} کمتر از هفته قبل`
-  return `${amount} ${value > 0 ? 'up on' : 'down on'} the week before`
-}
 
 /** Each week as it was lived: one stroke per meal, one tall stroke per workout. */
 export function WeekStrokes({ locale, series }: { locale: AppLocale; series: WeeklyProgressPoint[] }) {
   const fa = locale === 'fa'
-  const rows = compareWeeks(series)
+  const count = (done: number, planned: number) => fa
+    ? `${formatNumber(done, locale)} از ${formatNumber(planned, locale)}`
+    : `${done} of ${planned}`
   return (
-    <div className="week-strokes">
-      <ol>
-        {rows.map((row) => (
-          <li className={row.partial ? 'is-partial' : ''} key={row.week}>
-            <span className="week-strokes__name">{fa ? `هفته ${formatNumber(row.week, locale)}` : `Week ${row.week}`}{row.partial ? (fa ? ' · ناقص' : ' · partial') : ''}</span>
-            <strong>{formatPercent(row.adherence, locale)}</strong>
-            <div aria-hidden="true" className="week-strokes__line">
-              <Strokes items={strokesFor(row.mealsCompleted, row.mealsPlanned)} />
-              <Strokes items={strokesFor(row.workoutsCompleted, row.workoutsPlanned).map((item) => ({ ...item, tall: true }))} />
-            </div>
-            <small>{row.partial ? (fa ? 'این هفته هنوز باز است' : 'This week is still open') : deltaText(row.adherenceDelta, locale)}</small>
-          </li>
-        ))}
-      </ol>
-      <p>{fa ? 'هر خط کوتاه یک وعده است و هر خط بلند یک تمرین.' : 'Each short stroke is a meal, each tall one a workout.'}</p>
-    </div>
+    <ol className="week-strokes">
+      {series.map((row) => (
+        <li className={row.partial ? 'is-partial' : ''} key={row.week}>
+          <strong>{fa ? `هفته‌ی ${formatNumber(row.week, locale)}` : `Week ${row.week}`}{row.partial ? <small>{fa ? 'هنوز ادامه دارد' : 'Still going'}</small> : null}</strong>
+          <div aria-hidden="true" className="week-strokes__line">
+            <Strokes items={strokesFor(row.mealsCompleted, row.mealsPlanned)} />
+            <Strokes items={strokesFor(row.workoutsCompleted, row.workoutsPlanned).map((item) => ({ ...item, tall: true }))} />
+          </div>
+          <p>
+            <span>{count(row.mealsCompleted, row.mealsPlanned)} {fa ? 'وعده' : 'meals'}</span>
+            {row.workoutsPlanned ? <span>{count(row.workoutsCompleted, row.workoutsPlanned)} {fa ? 'تمرین' : 'workouts'}</span> : null}
+          </p>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -48,7 +40,7 @@ export function WeightChart({ locale, plan }: { locale: AppLocale; plan: Momentu
     : [...plan.progress.recentCheckIns].reverse().flatMap((item) => item.weight == null ? [] : [{ date: item.date, weightKg: item.weight }])
   const display = (kg: number) => roundMeasurement(usesUs ? kilogramsToPounds(kg) : kg)
   if (history.length < 2) {
-    return <p className="weight-chart__empty">{fa ? 'با دو بار ثبت وزن، خط روند همین‌جا کشیده می‌شود.' : 'Log your weight twice and the line will draw itself here.'}</p>
+    return <p className="weight-chart__empty">{fa ? 'وزنت را دو بار که ثبت کنی، خطش این‌جا کشیده می‌شود' : 'Log your weight twice and the line appears here'}</p>
   }
   const values = history.map((point) => display(point.weightKg))
   const goals = [display(plan.progress.startWeight), display(plan.progress.targetWeight)]

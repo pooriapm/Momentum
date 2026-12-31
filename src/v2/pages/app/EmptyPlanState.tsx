@@ -18,9 +18,9 @@ export function EmptyPlanState({ locale }: { locale: AppLocale }) {
       className="empty-plan-state"
       data-inventory="PLAN-07"
       icon={<Strokes items={strokesFor(0, 30)} size="md" />}
-      title={fa ? 'هنوز برنامه‌ای فعال نیست' : 'No active plan'}
+      title={fa ? 'هنوز برنامه‌ای نداری' : 'No plan yet'}
     >
-      {fa ? 'پرامپت آماده را به هوش مصنوعی خودت بده و فایلش را برگردان تا برنامه‌ی سی‌روزه‌ات ساخته شود. رایگان است.' : 'Give the ready prompt to your own AI and bring its file back to get your thirty-day plan. It is free.'}
+      {fa ? 'وعده‌ها، تمرین‌ها و فهرست خرید سی روز این‌جا می‌آید' : 'Thirty days of meals, workouts and shopping will be here'}
     </EmptyState>
   )
 }

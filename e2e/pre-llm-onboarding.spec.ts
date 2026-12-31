@@ -30,9 +30,10 @@ type MockState = {
 }
 
 const basicsPayload = {
-  firstName: 'Audit', birthDate: '1990-05-15', adultConfirmed: 'yes', sex: 'undisclosed',
+  firstName: 'Audit', birthDate: '1990-05-15', sex: 'undisclosed',
   heightCm: '175', weightKg: '75.5', country: 'US', locale: 'en-US', timezone: 'UTC',
 }
+const consentPayload = { termsAccepted: 'yes', privacyAccepted: 'yes', healthDataConsent: 'yes' }
 const healthPayload = {
   pregnancyOrBreastfeeding: 'no', eatingDisorderHistory: 'no', highRiskCondition: 'no',
   urgentSymptoms: 'no', injuryLimitation: 'no',
@@ -133,12 +134,12 @@ async function signIn(page: Page) {
   await page.goto('/en/auth/sign-in')
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password', { exact: true }).fill('Audit-only-pass1!')
-  await page.getByRole('button', { name: 'Sign in to Momentum' }).click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.waitForURL(/\/en\/(onboarding|app)/)
 }
 
-async function choose(page: Page, label: string, option: string) {
-  await page.getByRole('combobox', { name: label, exact: true }).selectOption({ label: option })
+async function choose(page: Page, label: string | RegExp, option: string) {
+  await page.getByRole('radiogroup', { name: label }).getByText(option, { exact: true }).click()
 }
 
 async function continueStep(page: Page, expected: string) {
@@ -158,25 +159,21 @@ async function fillPersianJourney(page: Page) {
   await page.getByRole('combobox', { name: 'سال', exact: true }).click()
   await page.getByRole('option').filter({ hasText: '۱۳۶۹' }).click()
   await page.locator('.localized-date-grid button:not(:disabled)').filter({ visible: true }).first().click()
-  await page.locator('select').nth(0).selectOption('yes')
-  await page.locator('select').nth(1).selectOption('undisclosed')
+  await page.getByText('نمی‌خواهم بگویم', { exact: true }).click()
   await page.getByLabel('قد (سانتی‌متر)', { exact: true }).fill('۱۷۵٫۵')
   await page.getByLabel('وزن فعلی (کیلوگرم)', { exact: true }).fill('۷۵٫۵')
-  await page.getByRole('combobox', { name: 'کشور محل استفاده' }).click()
-  await page.getByRole('option', { name: /ایران/ }).click()
-  await continueFa(page, 'health')
-  for (const select of await page.locator('select').all()) await select.selectOption('no')
+  await expect(page.getByRole('combobox', { name: 'کجا زندگی می‌کنی؟' })).toHaveValue('ایران')
   await continueFa(page, 'consent')
   for (const checkbox of await page.locator('.onboarding-checkbox input').all()) await checkbox.check({ force: true })
+  await continueFa(page, 'health')
+  for (const no of await page.getByText('نه', { exact: true }).all()) await no.click()
   await continueFa(page, 'goal')
-  await page.locator('select').selectOption('maintenance')
+  await page.getByText('همین وزن، بدن آماده‌تر', { exact: true }).click()
   await continueFa(page, 'food')
-  await page.locator('select').first().selectOption('omnivore')
+  await page.getByText('همه چیز', { exact: true }).click()
   await continueFa(page, 'training')
-  await page.getByLabel('برنامه کاری و محدودیت‌های آشپزی', { exact: true }).fill('شنبه تا چهارشنبه')
-  await continueFa(page, 'body')
-  await page.getByRole('button', { name: 'رد کردن این مرحله' }).click()
-  await expect(page).toHaveURL(/\/fa\/onboarding\/review$/)
+  await page.getByText('فعلا تمرین نمی‌کنم', { exact: true }).click()
+  await continueFa(page, 'review')
 }
 
 async function fillFullJourney(page: Page, activeTraining = false) {
@@ -186,42 +183,33 @@ async function fillFullJourney(page: Page, activeTraining = false) {
   await page.getByRole('combobox', { name: 'Year', exact: true }).click()
   await page.getByRole('option', { name: '1990', exact: true }).click()
   await page.locator('.localized-date-grid button:not(:disabled)').filter({ visible: true }).first().click()
-  await choose(page, 'I confirm I am 18 or older', 'Yes')
-  await choose(page, 'Sex used for physiological calculations', 'Prefer not to say')
+  await choose(page, 'Sex', 'Prefer not to say')
   await page.getByLabel('Height (cm)', { exact: true }).fill('175')
   await page.getByLabel('Current weight (kg)', { exact: true }).fill('75.5')
-  await continueStep(page, 'health')
-
-  for (const label of [
-    'Pregnant or breastfeeding', 'Current or previous eating-disorder concern',
-    'Diabetes, kidney, liver, heart condition, or weight-affecting medication',
-    'Severe or sudden symptoms that need urgent help', 'Injury or movement limitation',
-  ]) await choose(page, label, 'No')
   await continueStep(page, 'consent')
   for (const checkbox of await page.locator('.onboarding-checkbox input').all()) await checkbox.check({ force: true })
+  await continueStep(page, 'health')
+  for (const label of [/pregnant/, /eating disorder/, /diabetes/, /severe or sudden/, /injury/]) await choose(page, label, 'No')
   await continueStep(page, 'goal')
-  await choose(page, 'Primary goal', 'Maintain & perform')
+  await choose(page, 'What are you after?', 'Same weight, fitter')
   await continueStep(page, 'food')
-  await choose(page, 'Diet style', 'Omnivore')
+  await choose(page, 'What do you eat?', 'Everything')
   await continueStep(page, 'training')
+  const days = page.getByRole('group', { name: 'Which days do you train?' })
   if (activeTraining) {
-    await page.getByRole('button', { name: 'Increase' }).click()
-    await page.getByRole('button', { name: 'Increase' }).click()
-    await choose(page, 'Primary activity', 'Strength training')
-    await choose(page, 'Session duration', '45 minutes')
-    await choose(page, 'Experience level', 'Beginner')
-    await choose(page, 'Training location', 'Home')
-    await page.getByRole('group', { name: 'Exact training days' }).getByText('Monday', { exact: true }).click()
-    await page.getByRole('group', { name: 'Exact training days' }).getByText('Wednesday', { exact: true }).click()
-    await page.getByRole('combobox', { name: /Usual training start time/ }).click()
+    await days.getByText('Monday', { exact: true }).click()
+    await days.getByText('Wednesday', { exact: true }).click()
+    await choose(page, 'Mostly what kind of training?', 'Strength')
+    await choose(page, 'Where do you train?', 'Home')
+    await page.getByLabel(/What equipment do you have/).fill('Dumbbells')
+    await choose(page, 'How long have you trained?', 'Just starting')
+    await choose(page, 'How long is a session?', '45 minutes')
+    await page.getByRole('combobox', { name: /What time, usually/ }).click()
     await page.getByRole('listbox', { name: 'Hour' }).getByRole('option', { name: '18', exact: true }).click()
-    await page.getByLabel('Time constraints and fallback training days', { exact: true }).fill('Monday and Wednesday evenings')
-    await page.getByLabel('Available equipment', { exact: true }).fill('Dumbbells')
+  } else {
+    await days.getByText('Not training for now', { exact: true }).click()
   }
-  await page.getByLabel('Work schedule and cooking limitations', { exact: true }).fill('Weekdays 9–5')
-  await continueStep(page, 'body')
-  await page.getByRole('button', { name: 'Skip this step' }).click()
-  await expect(page).toHaveURL(/\/en\/onboarding\/review$/)
+  await continueStep(page, 'review')
 }
 
 function expectNoProviderTraffic(state: MockState) {
@@ -234,8 +222,7 @@ test('sign-up reaches the durable verification page without touching a live back
   await page.getByRole('link', { name: 'Build my plan' }).first().click()
   await page.getByLabel('Email', { exact: true }).fill('new.audit@example.test')
   await page.getByLabel('Password', { exact: true }).fill('Audit-only-pass1!')
-  for (const checkbox of await page.locator('.auth-legal-stack input').all()) await checkbox.check({ force: true })
-  await page.getByRole('button', { name: /create secure account/i }).click()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page).toHaveURL(/\/en\/auth\/verify/)
   await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible()
   expectNoProviderTraffic(state)
@@ -267,7 +254,7 @@ test('refresh resumes at the server-owned current step with saved answers', asyn
   })
   await signIn(page)
   await page.goto('/en/onboarding')
-  await page.getByRole('link', { name: 'Continue setup' }).click()
+  await page.getByRole('link', { name: 'Continue the questions' }).click()
   await expect(page).toHaveURL(/\/en\/onboarding\/goal$/)
   await page.reload()
   await expect(page).toHaveURL(/\/en\/onboarding\/goal$/)
@@ -276,12 +263,12 @@ test('refresh resumes at the server-owned current step with saved answers', asyn
 })
 
 test('urgent answer stops optional collection immediately and offers safety guidance', async ({ context, page }) => {
-  const state = await installMocks(context, { current_step: 'health', payload: basicsPayload })
+  const state = await installMocks(context, { current_step: 'health', payload: { ...basicsPayload, ...consentPayload } })
   await signIn(page)
   await page.goto('/en/onboarding/health')
-  await choose(page, 'Severe or sudden symptoms that need urgent help', 'Yes')
-  await expect(page.getByText('Get urgent help before continuing')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'View safety guidance' })).toBeVisible()
+  await choose(page, /severe or sudden symptoms/, 'Yes')
+  await expect(page.getByRole('heading', { name: 'Get help first' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Safety guidance' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0)
   expectNoProviderTraffic(state)
 })
@@ -292,7 +279,7 @@ test('offline review preserves the draft and never attempts completion', async (
   await fillFullJourney(page)
   const savesBeforeOffline = state.calls.filter((call) => call.includes('onboarding_drafts')).length
   await context.setOffline(true)
-  await expect(page.getByText(/Final review is preserved on this device/)).toBeVisible()
+  await expect(page.getByText(/Your answers are still here/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirm and continue' })).toBeDisabled()
   expect(state.actions).not.toContain('complete-onboarding')
   expect(state.calls.filter((call) => call.includes('onboarding_drafts'))).toHaveLength(savesBeforeOffline)
@@ -321,13 +308,13 @@ test('open date, country, and time controls have no axe violations', async ({ co
   await page.getByRole('combobox', { name: /Date of birth/ }).click()
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
   await page.keyboard.press('Escape')
-  await page.getByRole('combobox', { name: 'Country of use' }).click()
+  await page.getByRole('combobox', { name: 'Where do you live?' }).click()
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
   await page.keyboard.press('Escape')
   state.draft = { current_step: 'training', payload: { ...basicsPayload, ...healthPayload, termsAccepted: 'yes', privacyAccepted: 'yes', healthDataConsent: 'yes', goalType: 'maintenance', dietStyle: 'omnivore', trainingDays: '1', trainingDurationPreset: '45', trainingDuration: '45', primaryActivity: 'strength', trainingExperience: 'beginner', trainingLocation: 'home', trainingWeekdays: '1', trainingStartTime: '18:00', trainingAvailability: 'Evenings' } }
   await page.goto('/en/onboarding/training')
   await page.reload()
-  await page.getByRole('combobox', { name: /Usual training start time/ }).click()
+  await page.getByRole('combobox', { name: /What time, usually/ }).click()
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
   expectNoProviderTraffic(state)
 })
@@ -340,7 +327,7 @@ test('Persian 320px review completes the same journey before any provider call',
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
-  await page.screenshot({ path: '/tmp/momentum-final-fa-review.png', fullPage: true })
+  await page.screenshot({ path: test.info().outputPath('fa-review.png'), fullPage: true })
   await page.getByRole('button', { name: 'تایید و ادامه' }).click()
   await expect(page).toHaveURL(/\/fa\/app\/today/)
   expect(state.actions).toContain('complete-onboarding')

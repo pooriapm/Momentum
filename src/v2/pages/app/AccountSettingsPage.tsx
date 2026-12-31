@@ -1,27 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  TriangleAlert,
-  Bell,
-  ChevronLeft,
-  LockKeyhole,
-  ShieldOff,
-} from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
 import type { AppLocale } from "../../../platform/i18n/catalog";
 import { useOnlineStatus } from "../../../platform/pwa/network";
-import { applyUiTheme, updateUiState } from "../../../lib/ui-state";
+import { sanitizeLocalizedNumberInput, showNumberInput } from "../../../lib/numbers/localized-number";
 import {
   accountSettingsUpdateSchema,
   type AccountSettings,
   type AccountSettingsUpdate,
 } from "../../settings/contracts";
-import {
-  loadAccountSettings,
-  setAnalyticsConsent,
-  updateAccountSettings,
-  withdrawHealthConsent,
-} from "../../settings/repository";
+import { loadAccountSettings, updateAccountSettings } from "../../settings/repository";
 import {
   centimetersToInches,
   inchesToCentimeters,
@@ -30,20 +20,13 @@ import {
   resolveUnitSystem,
   roundMeasurement,
 } from "../../settings/measurement-system";
-import { countryName } from "../../onboarding/countries";
+import { ALLERGEN_CATALOG, UNMAPPED_ALLERGEN } from "../../onboarding/schema";
 import { localizedPath } from "../../router/route-utils";
-import { Input, Select, Switch, Textarea } from "../../ui/FormControls";
-import { FieldReveal } from "../../ui/FieldReveal";
+import { ChoiceField, MultiChoiceField } from "../../ui/ChoiceField";
+import { Input, Select, Textarea } from "../../ui/FormControls";
 import { LocalizedTimePicker } from "../../ui/LocalizedTimePicker";
-import { Button, ContentCard } from "../../ui/primitives";
-import {
-  notificationPermission,
-  productVersionCopy,
-  readMePreferences,
-  writeMePreferences,
-  type MePreferences,
-} from "./me-state";
-import { Page, PageHeader, SectionHeader } from "../../ui/layout";
+import { Button } from "../../ui/primitives";
+import { Page, PageHeader } from "../../ui/layout";
 import { Notice } from "../../ui/feedback";
 import "../../../styles/me.css";
 
@@ -102,10 +85,6 @@ const previewSettings = (fa: boolean): AccountSettings => ({
   ],
 });
 
-/** A version code reads left to right, also inside a Persian sentence. */
-function isolate(code: string | null | undefined) {
-  return `\u2066${code ?? "—"}\u2069`;
-}
 function listText(values: string[], fa: boolean) {
   return values.join(fa ? "، " : ", ");
 }
@@ -152,869 +131,311 @@ function initialForm(settings: AccountSettings): AccountSettingsUpdate {
   };
 }
 
-export function AccountSettingsPage({
-  locale,
-  preview,
-}: {
+const knownAllergens: readonly string[] = ALLERGEN_CATALOG
+  .map((option) => option.value)
+  .filter((value) => value !== UNMAPPED_ALLERGEN);
+
+/** A number that can be cleared and typed again, in either set of digits. */
+function NumberInput({ label, locale, onChange, value }: {
+  label: string;
   locale: AppLocale;
-  preview: boolean;
+  onChange: (value: number) => void;
+  value: number;
 }) {
+  const [text, setText] = useState(String(value));
+  return (
+    <Input
+      inputMode="decimal"
+      label={label}
+      onChange={(event) => {
+        const next = sanitizeLocalizedNumberInput(event.target.value, true, 3);
+        setText(next);
+        onChange(next ? Number(next) : Number.NaN);
+      }}
+      required
+      type="text"
+      value={showNumberInput(text, locale)}
+    />
+  );
+}
+
+/** The answers the next plan is built from. */
+export function AccountSettingsPage({ locale, preview }: { locale: AppLocale; preview: boolean }) {
   const fa = locale === "fa";
-  const online = useOnlineStatus();
-  const queryClient = useQueryClient();
+  const [sample] = useState(() => previewSettings(fa));
   const query = useQuery({
     queryKey: ["account-settings"],
     queryFn: loadAccountSettings,
     enabled: !preview,
   });
-  const [sample] = useState(() => previewSettings(fa));
   const settings = preview ? sample : query.data;
-  const [form, setForm] = useState<AccountSettingsUpdate | null>(
-    preview ? initialForm(sample) : null,
-  );
-  const [favoriteFoods, setFavoriteFoods] = useState<string | null>(
-    preview ? listText(sample.dietary?.favorite_foods ?? [], fa) : null,
-  );
-  const [allergies, setAllergies] = useState<string | null>(
-    preview ? "" : null,
-  );
-  const [equipment, setEquipment] = useState<string | null>(
-    preview
-      ? listText(sample.dietary?.available_equipment ?? [], fa)
-      : null,
-  );
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
-  const [withdrawn, setWithdrawn] = useState(false);
-  const [analyticsOverride, setAnalyticsOverride] = useState<boolean | null>(
-    null,
-  );
-  const [analyticsSaving, setAnalyticsSaving] = useState(false);
-  const [prefs, setPrefs] = useState<MePreferences>(() =>
-    readMePreferences(locale),
-  );
-  const permission = notificationPermission();
-  const firstWeekday = prefs.weekStart === "saturday" ? 6 : prefs.weekStart === "monday" ? 1 : 0;
-
-  if (!settings) {
-    return (
-      <Page name="account-settings">
-        <p>
-          {query.isError
-            ? fa
-              ? "تنظیمات دریافت نشد."
-              : "Settings could not be loaded."
-            : fa
-              ? "در حال دریافت تنظیمات…"
-              : "Loading settings…"}
-        </p>
-      </Page>
-    );
-  }
-  const activeForm = form ?? initialForm(settings);
-  const resolvedUnitSystem = resolveUnitSystem(
-    activeForm.unitSystem,
-    settings.profile.country_code,
-  );
-  const usesUsCustomary = resolvedUnitSystem === "us_customary";
-  const displayedHeight = usesUsCustomary
-    ? roundMeasurement(centimetersToInches(activeForm.heightCm))
-    : activeForm.heightCm;
-  const displayedTargetWeight = usesUsCustomary
-    ? roundMeasurement(kilogramsToPounds(activeForm.targetWeightKg))
-    : activeForm.targetWeightKg;
-  const favoriteFoodsValue =
-    favoriteFoods ?? listText(settings.dietary?.favorite_foods ?? [], fa);
-  const allergiesValue =
-    allergies ?? listText(settings.dietary?.allergies ?? [], fa);
-  const equipmentValue =
-    equipment ?? listText(settings.dietary?.available_equipment ?? [], fa);
-  const analyticsEnabled =
-    analyticsOverride ?? Boolean(settings.profile.analytics_consent_at);
-
-  function update<K extends keyof AccountSettingsUpdate>(
-    key: K,
-    value: AccountSettingsUpdate[K],
-  ) {
-    setForm((current) => ({ ...(current ?? activeForm), [key]: value }));
-  }
-
-  function toggleDay(weekday: number) {
-    const existing = activeForm.schedule.find(
-      (item) => item.weekday === weekday,
-    );
-    update(
-      "schedule",
-      existing
-        ? activeForm.schedule.filter((item) => item.weekday !== weekday)
-        : [
-            ...activeForm.schedule,
-            {
-              weekday,
-              activityType: "strength" as const,
-              localStartTime: "18:00",
-              durationMinutes: 60,
-            },
-          ].sort((a, b) => a.weekday - b.weekday),
-    );
-  }
-
-  function updateDay(
-    weekday: number,
-    patch: Partial<AccountSettingsUpdate["schedule"][number]>,
-  ) {
-    update(
-      "schedule",
-      activeForm.schedule.map((item) =>
-        item.weekday === weekday ? { ...item, ...patch } : item,
-      ),
-    );
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = accountSettingsUpdateSchema.safeParse({
-      ...activeForm,
-      favoriteFoods: parseList(favoriteFoodsValue),
-      allergies: parseList(allergiesValue),
-      availableEquipment: parseList(equipmentValue),
-    });
-    if (!parsed.success) {
-      setError(
-        fa
-          ? "فیلدها را بررسی کن؛ مقدار نامعتبر یا تکراری وجود دارد."
-          : "Check the fields; one or more values are invalid or duplicated.",
-      );
-      return;
-    }
-    setSaving(true);
-    setError("");
-    setNotice("");
-    try {
-      const result = preview
-        ? {
-            updated: true as const,
-            plan_review_required: true,
-            changed_sections: ["preview"],
-          }
-        : await updateAccountSettings(parsed.data);
-      setForm(parsed.data);
-      setNotice(
-        result.plan_review_required
-          ? fa
-            ? "تنظیمات ذخیره شد. برنامه فعلی برای بازبینی علامت خورد تا تغییرها بدون بررسی وارد برنامه نشوند."
-            : "Settings saved. Your current plan was marked for review so changes are not applied without validation."
-          : fa
-            ? "تنظیمات ذخیره شد."
-            : "Settings saved.",
-      );
-      if (!preview)
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["account-settings"] }),
-          queryClient.invalidateQueries({ queryKey: ["active-plan"] }),
-        ]);
-    } catch {
-      setError(
-        fa
-          ? "تنظیمات ذخیره نشد. اتصال را بررسی و دوباره تلاش کن."
-          : "Settings were not saved. Check your connection and try again.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function withdraw() {
-    setSaving(true);
-    setError("");
-    try {
-      if (!preview) await withdrawHealthConsent();
-      setWithdrawn(true);
-      setConfirmWithdrawal(false);
-      setNotice(
-        fa
-          ? "رضایت پردازش داده سلامت پس گرفته شد. شخصی‌سازی خودکار متوقف و برنامه برای بازبینی علامت خورد."
-          : "Health-data consent was withdrawn. Automated personalization stopped and your plan was marked for review.",
-      );
-      if (!preview)
-        await queryClient.invalidateQueries({ queryKey: ["active-plan"] });
-    } catch {
-      setError(
-        fa ? "پس‌گرفتن رضایت انجام نشد." : "Consent could not be withdrawn.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function toggleAnalytics(enabled: boolean) {
-    setAnalyticsSaving(true);
-    setError("");
-    setNotice("");
-    try {
-      if (!preview) await setAnalyticsConsent(enabled);
-      setAnalyticsOverride(enabled);
-      setNotice(
-        enabled
-          ? fa
-            ? "تحلیل اختیاری محصول فعال شد."
-            : "Optional product analytics enabled."
-          : fa
-            ? "تحلیل اختیاری محصول غیرفعال شد."
-            : "Optional product analytics disabled.",
-      );
-      if (!preview)
-        await queryClient.invalidateQueries({ queryKey: ["account-settings"] });
-    } catch {
-      setError(
-        fa
-          ? "تنظیم تحلیل محصول ذخیره نشد."
-          : "The product analytics preference could not be saved.",
-      );
-    } finally {
-      setAnalyticsSaving(false);
-    }
-  }
-
-  function updatePrefs(patch: Partial<MePreferences>) {
-    const next = {
-      ...prefs,
-      ...patch,
-      notifications: { ...prefs.notifications, ...(patch.notifications ?? {}) },
-    };
-    setPrefs(next);
-    writeMePreferences(next);
-  }
+  const suffix = preview ? "?preview=1" : "";
 
   return (
     <Page name="account-settings">
       <PageHeader
-        title={fa ? "پروفایل و ترجیحات" : "Profile and preferences"}
-        description={fa ? "تغییرات اثرگذار روی برنامه قبل از استفاده دوباره بازبینی می‌شوند." : "Changes that affect plan content are marked for review before reuse."}
-        actions={<><Link className="orbit-button orbit-button--secondary" href={`${localizedPath(locale, "/app/me")}${preview ? "?preview=1" : ""}`}><ChevronLeft className="directional-icon" size={17} />{fa ? "حساب من" : "Back to Me"}</Link></>}
+        title={fa ? "پاسخ‌های من" : "My answers"}
+        description={fa ? "برنامه‌ی بعدی از روی همین‌ها ساخته می‌شود. برنامه‌ی این ماه عوض نمی‌شود." : "Your next plan is built from these. This month’s plan stays as it is."}
+        actions={<Link className="orbit-button orbit-button--secondary" href={`${localizedPath(locale, "/app/me")}${suffix}`}><ChevronLeft className="directional-icon" size={18} />{fa ? "حساب من" : "Back to Me"}</Link>}
       />
-      <form className="account-settings-form" onSubmit={submit}>
-        <Notice role="note">
-          {fa
-            ? "تغییر پروفایل، غذا و تمرین برای چرخه بعد ذخیره می‌شود. برنامه جاری بازتولید نمی‌شود و فراخوانی هوش مصنوعی ساخته نمی‌شود."
-            : "Profile, food, and training changes are saved for the next cycle. The current plan is not regenerated and no AI call is created."}
+      {settings ? (
+        <AnswersForm locale={locale} preview={preview} settings={settings} />
+      ) : query.isError ? (
+        <Notice action={<Button onClick={() => void query.refetch()} variant="secondary">{fa ? "دوباره امتحان کن" : "Try again"}</Button>} tone="error">
+          {fa ? "پاسخ‌هایت باز نشد" : "Your answers did not load"}
         </Notice>
-        <ContentCard className="account-settings-section">
-          <SectionHeader title={fa ? "پروفایل" : "Profile"} />
-          <div className="account-settings-grid">
-            <Input
-              label={fa ? "نام نمایشی" : "Display name"}
-              maxLength={120}
-              onChange={(e) => update("displayName", e.target.value)}
-              required
-              value={activeForm.displayName}
-            />
-            <Select
-              label={fa ? "جنسیت برای محاسبات" : "Sex used for calculations"}
-              onChange={(e) =>
-                update("sex", e.target.value as AccountSettingsUpdate["sex"])
-              }
-              required
-              value={activeForm.sex}
-            >
-              <option value="female">{fa ? "زن" : "Female"}</option>
-              <option value="male">{fa ? "مرد" : "Male"}</option>
-              <option value="other">{fa ? "سایر" : "Other"}</option>
-              <option value="prefer_not_to_say">
-                {fa ? "ترجیح می‌دهم نگویم" : "Prefer not to say"}
-              </option>
-            </Select>
-            <Input
-              inputMode="decimal"
-              label={
-                usesUsCustomary
-                  ? fa
-                    ? "قد (اینچ)"
-                    : "Height (in)"
-                  : fa
-                    ? "قد (سانتی‌متر)"
-                    : "Height (cm)"
-              }
-              max={
-                usesUsCustomary
-                  ? roundMeasurement(centimetersToInches(250))
-                  : 250
-              }
-              min={
-                usesUsCustomary
-                  ? roundMeasurement(centimetersToInches(100))
-                  : 100
-              }
-              onChange={(e) =>
-                update(
-                  "heightCm",
-                  usesUsCustomary
-                    ? inchesToCentimeters(Number(e.target.value))
-                    : Number(e.target.value),
-                )
-              }
-              required
-              step="0.1"
-              type="number"
-              value={displayedHeight}
-            />
-            <Select
-              label={fa ? "زبان برنامه‌های بعدی" : "Language for future plans"}
-              onChange={(e) =>
-                update(
-                  "locale",
-                  e.target.value as AccountSettingsUpdate["locale"],
-                )
-              }
-              required
-              value={activeForm.locale}
-            >
-              <option value="fa-IR">فارسی</option>
-              <option value="en-US">English</option>
-            </Select>
-            <Select
-              hint={
-                activeForm.unitSystem === "auto"
-                  ? fa
-                    ? `بر اساس کشور: ${usesUsCustomary ? "آمریکایی" : "متریک"}`
-                    : `Based on country: ${usesUsCustomary ? "US customary" : "Metric"}`
-                  : fa
-                    ? "این انتخاب را هر زمان می‌توانی تغییر بدهی."
-                    : "You can change this preference at any time."
-              }
-              label={fa ? "واحد نمایش" : "Display units"}
-              onChange={(e) =>
-                update(
-                  "unitSystem",
-                  e.target.value as AccountSettingsUpdate["unitSystem"],
-                )
-              }
-              required
-              value={activeForm.unitSystem}
-            >
-              <option value="auto">
-                {fa ? "خودکار (بر اساس کشور)" : "Auto (based on country)"}
-              </option>
-              <option value="metric">{fa ? "متریک" : "Metric"}</option>
-              <option value="us_customary">
-                {fa ? "آمریکایی" : "US customary"}
-              </option>
-            </Select>
-            <Input
-              disabled
-              label={
-                fa ? "کشور پرداخت (فقط خواندنی)" : "Payment country (read only)"
-              }
-              value={
-                settings.profile.country_code
-                  ? countryName(settings.profile.country_code, locale)
-                  : "—"
-              }
-            />
-            <Input
-              disabled
-              hint={
-                fa
-                  ? "کشور فقط درگاه و ارز پرداخت را تعیین می‌کند؛ زبان را محدود نمی‌کند."
-                  : "Country selects the payment gateway and currency; it never restricts language."
-              }
-              label={fa ? "مسیر پرداخت" : "Payment route"}
-              value={productVersionCopy(
-                settings.profile.product_region,
-                locale,
-              )}
-            />
-          </div>
-          <div className="protected-setting-note">
-            <LockKeyhole size={18} />
-            <p>
-              {fa
-                ? "کشور پرداخت و تاریخ تولد از مسیر تاییدشده تغییر می‌کنند. کشور جلوی استفاده از هیچ بخشی را نمی‌گیرد و زبان همیشه قابل‌تغییر است."
-                : "Payment country and date of birth use a verified change workflow. Country never blocks product access or generation, and language remains editable."}
-            </p>
-          </div>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>{fa ? "هدف" : "Goal"}</h2>
-          <div className="account-settings-grid">
-            <Select
-              label={fa ? "نوع هدف" : "Goal type"}
-              onChange={(e) =>
-                update(
-                  "goalType",
-                  e.target.value as AccountSettingsUpdate["goalType"],
-                )
-              }
-              required
-              value={activeForm.goalType}
-            >
-              <option value="fat_loss">{fa ? "کاهش چربی" : "Fat loss"}</option>
-              <option value="muscle_gain">
-                {fa ? "افزایش عضله" : "Muscle gain"}
-              </option>
-              <option value="maintenance">
-                {fa ? "حفظ وزن" : "Maintenance"}
-              </option>
-              <option value="performance">
-                {fa ? "عملکرد" : "Performance"}
-              </option>
-              <option value="custom">{fa ? "هدف شخصی" : "Custom"}</option>
-            </Select>
-            <Input
-              inputMode="decimal"
-              label={
-                usesUsCustomary
-                  ? fa
-                    ? "وزن هدف (پوند)"
-                    : "Target weight (lb)"
-                  : fa
-                    ? "وزن هدف (کیلوگرم)"
-                    : "Target weight (kg)"
-              }
-              max={
-                usesUsCustomary ? roundMeasurement(kilogramsToPounds(350)) : 350
-              }
-              min={
-                usesUsCustomary ? roundMeasurement(kilogramsToPounds(35)) : 35
-              }
-              onChange={(e) =>
-                update(
-                  "targetWeightKg",
-                  usesUsCustomary
-                    ? poundsToKilograms(Number(e.target.value))
-                    : Number(e.target.value),
-                )
-              }
-              required
-              step="0.1"
-              type="number"
-              value={displayedTargetWeight}
-            />
-            {activeForm.goalType === "custom" ? (
-              <Textarea
-                label={fa ? "شرح هدف" : "Describe your goal"}
-                maxLength={1000}
-                onChange={(e) => update("customGoal", e.target.value)}
-                required
-                value={activeForm.customGoal ?? ""}
-              />
-            ) : null}
-          </div>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>{fa ? "غذا و تجهیزات" : "Food and equipment"}</h2>
-          <div className="account-settings-grid">
-            <Select
-              label={fa ? "الگوی غذایی" : "Dietary pattern"}
-              onChange={(e) => update("dietaryPattern", e.target.value)}
-              required
-              value={activeForm.dietaryPattern}
-            >
-              <option value="omnivore">
-                {fa ? "همه‌چیزخوار" : "Omnivore"}
-              </option>
-              <option value="vegetarian">
-                {fa ? "گیاه‌خوار" : "Vegetarian"}
-              </option>
-              <option value="vegan">{fa ? "وگان" : "Vegan"}</option>
-              <option value="pescatarian">
-                {fa ? "پسکترین" : "Pescatarian"}
-              </option>
-            </Select>
-            <Select
-              label={fa ? "فرهنگ غذایی" : "Cuisine preference"}
-              onChange={(e) =>
-                update(
-                  "cuisineRegion",
-                  e.target.value as AccountSettingsUpdate["cuisineRegion"],
-                )
-              }
-              required
-              value={activeForm.cuisineRegion}
-            >
-              <option value="iran">{fa ? "ایرانی" : "Iranian"}</option>
-              <option value="middle_east">
-                {fa ? "خاورمیانه" : "Middle Eastern"}
-              </option>
-              <option value="international">
-                {fa ? "بین‌المللی" : "International"}
-              </option>
-            </Select>
-            <Textarea
-              label={
-                fa
-                  ? "غذاهای مورد علاقه؛ با ویرگول جدا کن"
-                  : "Favorite foods; separate with commas"
-              }
-              maxLength={4000}
-              onChange={(e) => setFavoriteFoods(e.target.value)}
-              value={favoriteFoodsValue}
-            />
-            <Textarea
-              label={
-                fa
-                  ? "آلرژی‌ها و عدم تحمل‌ها؛ با ویرگول جدا کن"
-                  : "Allergies and intolerances; separate with commas"
-              }
-              maxLength={4000}
-              onChange={(e) => setAllergies(e.target.value)}
-              value={allergiesValue}
-            />
-            <Textarea
-              label={
-                fa
-                  ? "تجهیزات در دسترس؛ با ویرگول جدا کن"
-                  : "Available equipment; separate with commas"
-              }
-              maxLength={4000}
-              onChange={(e) => setEquipment(e.target.value)}
-              value={equipmentValue}
-            />
-            <Textarea
-              label={
-                fa
-                  ? "برنامه کاری و محدودیت‌ها"
-                  : "Work schedule and constraints"
-              }
-              maxLength={1000}
-              onChange={(e) => update("workSchedule", e.target.value)}
-              value={activeForm.workSchedule}
-            />
-          </div>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>{fa ? "برنامه تمرین" : "Training schedule"}</h2>
-          <div className="schedule-editor">
-            {[...weekdays.slice(firstWeekday), ...weekdays.slice(0, firstWeekday)].map((day) => {
-              const item = activeForm.schedule.find(
-                (entry) => entry.weekday === day.value,
-              );
-              return (
-                <div className={item ? "is-selected" : ""} key={day.value}>
-                  <label>
-                    <input
-                      checked={Boolean(item)}
-                      onChange={() => toggleDay(day.value)}
-                      type="checkbox"
-                    />
-                    <strong>{fa ? day.fa : day.en}</strong>
-                  </label>
-                  <FieldReveal className="schedule-editor__reveal" open={Boolean(item)}>
-                    {item ? (
-                      <div className="schedule-editor__fields">
-                        <Select
-                          label={fa ? "نوع" : "Type"}
-                          onChange={(e) =>
-                            updateDay(day.value, {
-                              activityType: e.target
-                                .value as typeof item.activityType,
-                            })
-                          }
-                          required
-                          value={item.activityType}
-                        >
-                          <option value="strength">
-                            {fa ? "قدرتی" : "Strength"}
-                          </option>
-                          <option value="crossfit">CrossFit</option>
-                          <option value="full_body">
-                            {fa ? "ترکیبی" : "Full body"}
-                          </option>
-                          <option value="cardio">
-                            {fa ? "هوازی" : "Cardio"}
-                          </option>
-                          <option value="walk">
-                            {fa ? "پیاده‌روی" : "Walk"}
-                          </option>
-                          <option value="mobility">
-                            {fa ? "موبیلیتی" : "Mobility"}
-                          </option>
-                          <option value="other">
-                            {fa ? "سایر" : "Other"}
-                          </option>
-                        </Select>
-                        <LocalizedTimePicker
-                          label={fa ? "شروع" : "Start"}
-                          locale={locale}
-                          onChange={(value) =>
-                            updateDay(day.value, { localStartTime: value })
-                          }
-                          required
-                          value={item.localStartTime}
-                        />
-                        <Input
-                          label={fa ? "دقیقه" : "Minutes"}
-                          max={300}
-                          min={10}
-                          onChange={(e) =>
-                            updateDay(day.value, {
-                              durationMinutes: Number(e.target.value),
-                            })
-                          }
-                          required
-                          type="number"
-                          value={item.durationMinutes}
-                        />
-                      </div>
-                    ) : null}
-                  </FieldReveal>
-                </div>
-              );
-            })}
-          </div>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>
-            {fa ? "ظاهر، تقویم و واحدها" : "Appearance, calendar & units"}
-          </h2>
-          <p>
-            {fa
-              ? "زبان اختیاری و قابل‌تغییر است. تقویم و واحدها نیز تنظیمات جداگانه‌اند."
-              : "Language is optional and editable. Calendar and units remain separate preferences."}
-          </p>
-          <div className="account-settings-grid">
-            <Select
-              label={fa ? "ظاهر" : "Appearance"}
-              onChange={(e) => {
-                const theme = e.target.value === "light" ? "light" : "dark";
-                applyUiTheme(theme);
-                updateUiState({ theme });
-              }}
-              required
-              value={
-                document.documentElement.classList.contains("light")
-                  ? "light"
-                  : "dark"
-              }
-            >
-              <option value="dark">{fa ? "تیره" : "Dark"}</option>
-              <option value="light">{fa ? "روشن" : "Light"}</option>
-            </Select>
-            <Select
-              label={fa ? "نمایش تاریخ" : "Date display"}
-              onChange={(e) =>
-                updatePrefs({
-                  calendar: e.target.value as MePreferences["calendar"],
-                })
-              }
-              required
-              value={prefs.calendar}
-            >
-              <option value="jalali">{fa ? "هجری شمسی" : "Jalali"}</option>
-              <option value="gregorian">{fa ? "میلادی" : "Gregorian"}</option>
-            </Select>
-            <Select
-              label={fa ? "آغاز هفته" : "First day of week"}
-              onChange={(e) =>
-                updatePrefs({
-                  weekStart: e.target.value as MePreferences["weekStart"],
-                })
-              }
-              required
-              value={prefs.weekStart}
-            >
-              <option value="saturday">{fa ? "شنبه" : "Saturday"}</option>
-              <option value="sunday">{fa ? "یکشنبه" : "Sunday"}</option>
-              <option value="monday">{fa ? "دوشنبه" : "Monday"}</option>
-            </Select>
-          </div>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>{fa ? "اعلان‌ها" : "Notifications"}</h2>
-          {permission === "denied" ? (
-            <Notice tone="warning">
-              <Bell size={18} />
-              {fa
-                ? "اجازه اعلان در مرورگر رد شده است. انتخاب کانال‌ها حفظ شده، اما اعلان دستگاه تا فعال‌کردن مجوز ارسال نمی‌شود."
-                : "Browser notification permission is denied. Channel choices are preserved, but device notifications cannot be delivered until permission is enabled."}
-            </Notice>
-          ) : null}
-          {permission === "unsupported" ? (
-            <Notice>
-              {fa
-                ? "این محیط از اعلان دستگاه پشتیبانی نمی‌کند. انتخاب کانال‌ها ذخیره می‌شود."
-                : "This environment does not support device notifications. Channel choices are still saved."}
-            </Notice>
-          ) : null}
-          <div className="me-prefs-stack">
-            <Switch
-              checked={prefs.notifications.planReady}
-              description={fa ? "پس از ورود موفق برنامه" : "After successful plan import"}
-              label={fa ? "آماده‌شدن برنامه" : "Plan ready"}
-              onChange={(e) =>
-                updatePrefs({ notifications: { ...prefs.notifications, planReady: e.target.checked } })
-              }
-            />
-            <Switch
-              checked={prefs.notifications.weeklyReport}
-              description={fa ? "پایان هر هفته" : "End of each week"}
-              label={fa ? "گزارش هفتگی" : "Weekly report"}
-              onChange={(e) =>
-                updatePrefs({ notifications: { ...prefs.notifications, weeklyReport: e.target.checked } })
-              }
-            />
-            <Switch
-              checked={prefs.notifications.workoutReminder}
-              description={fa ? "۲ ساعت پیش از زمان انتخابی" : "2 hours before the selected time"}
-              label={fa ? "یادآوری تمرین" : "Workout reminder"}
-              onChange={(e) =>
-                updatePrefs({ notifications: { ...prefs.notifications, workoutReminder: e.target.checked } })
-              }
-            />
-            <Switch
-              checked={prefs.notifications.dailyCheckIn}
-              description={fa ? "اختیاری" : "Optional"}
-              label={fa ? "چک‌این روزانه" : "Daily check-in"}
-              onChange={(e) =>
-                updatePrefs({ notifications: { ...prefs.notifications, dailyCheckIn: e.target.checked } })
-              }
-            />
-          </div>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>{fa ? "تحلیل اختیاری محصول" : "Optional product analytics"}</h2>
-          <Switch
-            checked={analyticsEnabled}
-            description={fa
-                  ? "فقط رویدادهای دسته‌بندی‌شده ثبت می‌شوند؛ نه مقادیر خام سلامت، متن آزاد، ایمیل یا شناسه حساب. این گزینه پیش‌فرض خاموش است و هر زمان می‌توانی غیرفعالش کنی."
-                  : "Only categorical events are recorded—never raw health values, free text, email, or account identifiers. This is off by default and can be disabled at any time."}
-            disabled={analyticsSaving || (!preview && !online)}
-            label={fa
-                  ? "کمک به بهبود فعال‌سازی و پایبندی"
-                  : "Help improve activation and adherence"}
-            onChange={(event) => void toggleAnalytics(event.target.checked)}
-          />
-          <p>
-            {fa
-              ? "ثبت‌های ضروری عملیاتی و امنیتی مستقل از این انتخاب باقی می‌مانند."
-              : "Required operational and security records remain independent of this choice."}
-          </p>
-        </ContentCard>
-
-        <ContentCard className="account-settings-section">
-          <h2>{fa ? "دسترس‌پذیری" : "Accessibility"}</h2>
-          <div className="account-settings-grid">
-            <Select
-              label={fa ? "حرکت کمتر" : "Reduce motion"}
-              onChange={(e) =>
-                updatePrefs({
-                  reduceMotion: e.target.value as MePreferences["reduceMotion"],
-                })
-              }
-              value={prefs.reduceMotion}
-            >
-              <option value="system">
-                {fa ? "پیروی از دستگاه" : "Follow device"}
-              </option>
-              <option value="on">{fa ? "روشن" : "On"}</option>
-              <option value="off">{fa ? "خاموش" : "Off"}</option>
-            </Select>
-            <Select
-              label={fa ? "شفافیت کمتر" : "Reduce transparency"}
-              onChange={(e) =>
-                updatePrefs({
-                  reduceTransparency: e.target
-                    .value as MePreferences["reduceTransparency"],
-                })
-              }
-              value={prefs.reduceTransparency}
-            >
-              <option value="system">
-                {fa ? "پیروی از دستگاه" : "Follow device"}
-              </option>
-              <option value="on">{fa ? "روشن" : "On"}</option>
-              <option value="off">{fa ? "خاموش" : "Off"}</option>
-            </Select>
-          </div>
-        </ContentCard>
-
-        {notice ? (
-          <Notice tone="success">
-            {notice}
-          </Notice>
-        ) : null}
-        {error ? (
-          <Notice tone="error">
-            <TriangleAlert size={18} />
-            {error}
-          </Notice>
-        ) : null}
-        <Button disabled={!preview && !online} loading={saving} type="submit">
-          {fa ? "ذخیره تنظیمات" : "Save settings"}
-        </Button>
-
-        <ContentCard className="account-settings-section account-settings-consent">
-          <div>
-            <ShieldOff size={22} />
-            <span>
-              <h2>
-                {fa
-                  ? "رضایت پردازش داده سلامت"
-                  : "Health-data processing consent"}
-              </h2>
-              <p>
-                {withdrawn || !settings.profile.health_data_consent_at
-                  ? fa
-                    ? "رضایت فعال نیست و شخصی‌سازی خودکار متوقف است."
-                    : "Consent is not active and automated personalization is stopped."
-                  : fa
-                    ? `نسخه فعال: ${isolate(settings.profile.health_consent_version)}`
-                    : `Active version: ${isolate(settings.profile.health_consent_version)}`}
-              </p>
-              {settings.profile.terms_version ||
-              settings.profile.privacy_version ? (
-                <p>
-                  {fa
-                    ? `شرایط ${isolate(settings.profile.terms_version)} · حریم خصوصی ${isolate(settings.profile.privacy_version)}`
-                    : `Terms ${isolate(settings.profile.terms_version)} · Privacy ${isolate(settings.profile.privacy_version)}`}
-                </p>
-              ) : null}
-            </span>
-          </div>
-          {confirmWithdrawal ? (
-            <div className="consent-withdraw-confirm">
-              <p>
-                {fa
-                  ? "با پس‌گرفتن رضایت، شخصی‌سازی خودکار متوقف می‌شود. داده‌های موجود طبق سیاست نگهداری باقی می‌مانند و از صفحه داده‌ها می‌توانی خروجی بگیری یا حساب را حذف کنی."
-                  : "Withdrawing consent stops automated personalization. Existing data follows the retention policy; you can export or delete your account from Data controls."}
-              </p>
-              <Button
-                disabled={withdrawn || (!preview && !online)}
-                loading={saving}
-                onClick={() => void withdraw()}
-                type="button"
-                variant="danger"
-              >
-                {fa ? "تایید پس‌گرفتن رضایت" : "Confirm withdrawal"}
-              </Button>
-              <Button
-                onClick={() => setConfirmWithdrawal(false)}
-                type="button"
-                variant="ghost"
-              >
-                {fa ? "انصراف" : "Cancel"}
-              </Button>
-            </div>
-          ) : (
-            <Button
-              disabled={withdrawn || !settings.profile.health_data_consent_at}
-              onClick={() => setConfirmWithdrawal(true)}
-              type="button"
-              variant="danger"
-            >
-              {fa ? "پس‌گرفتن رضایت" : "Withdraw consent"}
-            </Button>
-          )}
-        </ContentCard>
-      </form>
+      ) : (
+        <p role="status">{fa ? "در حال باز کردن…" : "Loading…"}</p>
+      )}
     </Page>
+  );
+}
+
+function AnswersForm({ locale, preview, settings }: { locale: AppLocale; preview: boolean; settings: AccountSettings }) {
+  const { t } = useTranslation();
+  const fa = locale === "fa";
+  const online = useOnlineStatus();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState(() => initialForm(settings));
+  const [favoriteFoods, setFavoriteFoods] = useState(() => listText(form.favoriteFoods, fa));
+  const [equipment, setEquipment] = useState(() => listText(form.availableEquipment, fa));
+  const [otherAllergies, setOtherAllergies] = useState(() => listText(form.allergies.filter((item) => !knownAllergens.includes(item)), fa));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  const payload: AccountSettingsUpdate = {
+    ...form,
+    favoriteFoods: parseList(favoriteFoods),
+    availableEquipment: parseList(equipment),
+    allergies: [...form.allergies.filter((item) => knownAllergens.includes(item)), ...parseList(otherAllergies)],
+  };
+  const signature = JSON.stringify(payload);
+  const [baseline, setBaseline] = useState(signature);
+  const changed = signature !== baseline;
+  const us = resolveUnitSystem(form.unitSystem, settings.profile.country_code) === "us_customary";
+  const firstWeekday = fa ? 6 : 1;
+  const week = [...weekdays.slice(firstWeekday), ...weekdays.slice(0, firstWeekday)];
+
+  function update<K extends keyof AccountSettingsUpdate>(key: K, value: AccountSettingsUpdate[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function chooseDays(days: string[]) {
+    const last = form.schedule.at(-1);
+    update("schedule", days.map(Number).sort((a, b) => a - b).map((weekday) =>
+      form.schedule.find((item) => item.weekday === weekday) ?? {
+        weekday,
+        activityType: last?.activityType ?? ("strength" as const),
+        localStartTime: last?.localStartTime ?? "18:00",
+        durationMinutes: last?.durationMinutes ?? 60,
+      }));
+  }
+
+  function updateDay(weekday: number, patch: Partial<AccountSettingsUpdate["schedule"][number]>) {
+    update("schedule", form.schedule.map((item) => item.weekday === weekday ? { ...item, ...patch } : item));
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+    setError("");
+    const parsed = accountSettingsUpdateSchema.safeParse(payload);
+    if (!parsed.success) {
+      const field = parsed.error.issues[0]?.path[0];
+      setError(field === "heightCm"
+        ? (fa ? "قد را بین ۱۰۰ تا ۲۵۰ سانتی‌متر بنویس" : "Height must be between 100 and 250 cm")
+        : field === "targetWeightKg"
+          ? (fa ? "وزن هدف را بین ۳۵ تا ۳۵۰ کیلوگرم بنویس" : "Target weight must be between 35 and 350 kg")
+          : field === "displayName"
+            ? (fa ? "نامت را بنویس" : "Enter your name")
+            : field === "customGoal"
+              ? (fa ? "هدفت را بنویس" : "Describe your goal")
+              : field === "schedule"
+                ? (fa ? "مدت هر تمرین را بررسی کن" : "Check the length of each session")
+                : (fa ? "یکی از پاسخ‌ها درست نیست" : "One of the answers is not valid"));
+      return;
+    }
+    setSaving(true);
+    try {
+      if (!preview) await updateAccountSettings(parsed.data);
+      setBaseline(signature);
+      setSaved(true);
+      if (!preview) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["account-settings"] }),
+          queryClient.invalidateQueries({ queryKey: ["active-plan"] }),
+        ]);
+      }
+    } catch {
+      setError(fa ? "ذخیره نشد. اینترنت را بررسی کن و دوباره بزن." : "Not saved. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const activityOptions = [
+    { value: "strength", label: fa ? "قدرتی" : "Strength" },
+    { value: "crossfit", label: fa ? "کراس‌فیت" : "CrossFit" },
+    { value: "full_body", label: fa ? "ترکیبی" : "Full body" },
+    { value: "cardio", label: fa ? "هوازی" : "Cardio" },
+    { value: "walk", label: fa ? "پیاده‌روی" : "Walk" },
+    { value: "mobility", label: fa ? "کششی" : "Mobility" },
+    { value: "other", label: fa ? "چیز دیگر" : "Other" },
+  ];
+
+  return (
+    <form className="account-settings-form" noValidate onSubmit={submit}>
+      <section className="account-settings-section">
+        <h2>{fa ? "درباره‌ی تو" : "About you"}</h2>
+        <div className="account-settings-grid">
+          <Input label={fa ? "نام" : "Name"} maxLength={120} onChange={(event) => update("displayName", event.target.value)} required value={form.displayName} />
+          <NumberInput
+            locale={locale}
+            key={us ? "in" : "cm"}
+            label={us ? (fa ? "قد (اینچ)" : "Height (in)") : (fa ? "قد (سانتی‌متر)" : "Height (cm)")}
+            onChange={(value) => update("heightCm", us ? inchesToCentimeters(value) : value)}
+            value={us ? roundMeasurement(centimetersToInches(form.heightCm)) : form.heightCm}
+          />
+        </div>
+        <ChoiceField
+          label={fa ? "جنسیت" : "Sex"}
+          onChange={(value) => update("sex", value as AccountSettingsUpdate["sex"])}
+          options={[
+            { value: "female", label: fa ? "زن" : "Female" },
+            { value: "male", label: fa ? "مرد" : "Male" },
+            ...(form.sex === "other" ? [{ value: "other", label: fa ? "چیز دیگر" : "Other" }] : []),
+            { value: "prefer_not_to_say", label: fa ? "نمی‌خواهم بگویم" : "Prefer not to say" },
+          ]}
+          value={form.sex}
+        />
+        <ChoiceField
+          label={fa ? "برنامه به چه زبانی باشد؟" : "Language of the plan"}
+          onChange={(value) => update("locale", value as AccountSettingsUpdate["locale"])}
+          options={[{ value: "fa-IR", label: "فارسی" }, { value: "en-US", label: "English" }]}
+          value={form.locale}
+        />
+        {!fa || form.unitSystem !== "auto" ? (
+          <ChoiceField
+            label={fa ? "واحد اندازه‌گیری" : "Units"}
+            onChange={(value) => update("unitSystem", value as AccountSettingsUpdate["unitSystem"])}
+            options={[
+              { value: "auto", label: fa ? "بر اساس کشور" : "Match my country" },
+              { value: "metric", label: fa ? "کیلوگرم و سانتی‌متر" : "Kilograms and centimetres" },
+              { value: "us_customary", label: fa ? "پوند و اینچ" : "Pounds and inches" },
+            ]}
+            value={form.unitSystem}
+          />
+        ) : null}
+      </section>
+
+      <section className="account-settings-section">
+        <h2>{fa ? "هدف" : "Goal"}</h2>
+        <ChoiceField
+          label={fa ? "می‌خواهی به کجا برسی؟" : "What are you after?"}
+          onChange={(value) => update("goalType", value as AccountSettingsUpdate["goalType"])}
+          options={[
+            { value: "fat_loss", label: t("onboarding.loss") },
+            { value: "muscle_gain", label: t("onboarding.gain") },
+            { value: "maintenance", label: t("onboarding.maintain") },
+            { value: "performance", label: fa ? "عملکرد بهتر" : "Perform better" },
+            { value: "custom", label: fa ? "چیز دیگر" : "Something else" },
+          ]}
+          value={form.goalType}
+        />
+        {form.goalType === "custom" ? (
+          <Textarea label={fa ? "هدفت را بنویس" : "Describe it"} maxLength={1000} onChange={(event) => update("customGoal", event.target.value)} required rows={2} value={form.customGoal ?? ""} />
+        ) : null}
+        {form.goalType !== "maintenance" ? (
+          <NumberInput
+            locale={locale}
+            key={us ? "lb" : "kg"}
+            label={us ? (fa ? "وزن هدف (پوند)" : "Target weight (lb)") : (fa ? "وزن هدف (کیلوگرم)" : "Target weight (kg)")}
+            onChange={(value) => update("targetWeightKg", us ? poundsToKilograms(value) : value)}
+            value={us ? roundMeasurement(kilogramsToPounds(form.targetWeightKg)) : form.targetWeightKg}
+          />
+        ) : null}
+      </section>
+
+      <section className="account-settings-section">
+        <h2>{fa ? "غذا" : "Food"}</h2>
+        <ChoiceField
+          label={fa ? "چه می‌خوری؟" : "What do you eat?"}
+          onChange={(value) => update("dietaryPattern", value)}
+          options={[
+            { value: "omnivore", label: t("onboarding.omnivore") },
+            { value: "vegetarian", label: t("onboarding.vegetarian") },
+            { value: "vegan", label: fa ? "وگان" : "Vegan" },
+            { value: "pescatarian", label: fa ? "گیاهی با ماهی" : "Pescatarian" },
+          ]}
+          value={form.dietaryPattern}
+        />
+        <ChoiceField
+          label={fa ? "بیشتر چه غذایی؟" : "Mostly which cuisine?"}
+          onChange={(value) => update("cuisineRegion", value as AccountSettingsUpdate["cuisineRegion"])}
+          options={[
+            { value: "iran", label: fa ? "ایرانی" : "Iranian" },
+            { value: "middle_east", label: fa ? "خاورمیانه" : "Middle Eastern" },
+            { value: "international", label: fa ? "بین‌المللی" : "International" },
+          ]}
+          value={form.cuisineRegion}
+        />
+        <MultiChoiceField
+          label={fa ? "به چه چیزی حساسیت داری؟" : "Are you allergic to anything?"}
+          onChange={(values) => update("allergies", values)}
+          options={ALLERGEN_CATALOG.filter((option) => option.value !== UNMAPPED_ALLERGEN).map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+          values={form.allergies.filter((item) => knownAllergens.includes(item))}
+        />
+        {otherAllergies || form.allergies.some((item) => !knownAllergens.includes(item)) ? (
+          <Input label={fa ? "حساسیت‌های دیگر" : "Other allergies"} maxLength={1000} onChange={(event) => setOtherAllergies(event.target.value)} value={otherAllergies} />
+        ) : null}
+        <Textarea hint={fa ? "با ویرگول جدا کن" : "Separate with commas"} label={fa ? "غذاهایی که دوست داری" : "Foods you like"} maxLength={4000} onChange={(event) => setFavoriteFoods(event.target.value)} rows={2} value={favoriteFoods} />
+      </section>
+
+      <section className="account-settings-section">
+        <h2>{fa ? "تمرین" : "Training"}</h2>
+        <MultiChoiceField
+          label={fa ? "کدام روزها تمرین می‌کنی؟" : "Which days do you train?"}
+          noneLabel={fa ? "فعلا تمرین نمی‌کنم" : "Not training for now"}
+          noneSelected={form.schedule.length === 0}
+          onChange={chooseDays}
+          onNone={() => update("schedule", [])}
+          options={week.map((day) => ({ value: String(day.value), label: fa ? day.fa : day.en }))}
+          values={form.schedule.map((item) => String(item.weekday))}
+        />
+        {form.schedule.length ? (
+          <ul className="schedule-editor">
+            {week.flatMap((day) => {
+              const item = form.schedule.find((entry) => entry.weekday === day.value);
+              return item ? [(
+                <li key={day.value}>
+                  <strong>{fa ? day.fa : day.en}</strong>
+                  <div className="schedule-editor__fields">
+                    <Select label={fa ? "نوع" : "Type"} onChange={(event) => updateDay(day.value, { activityType: event.target.value as typeof item.activityType })} value={item.activityType}>
+                      {activityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </Select>
+                    <LocalizedTimePicker label={fa ? "شروع" : "Start"} locale={locale} onChange={(value) => updateDay(day.value, { localStartTime: value })} value={item.localStartTime} />
+                    <NumberInput locale={locale} label={fa ? "دقیقه" : "Minutes"} onChange={(value) => updateDay(day.value, { durationMinutes: value })} value={item.durationMinutes} />
+                  </div>
+                </li>
+              )] : [];
+            })}
+          </ul>
+        ) : null}
+        <Textarea hint={fa ? "با ویرگول جدا کن" : "Separate with commas"} label={fa ? "چه وسیله‌ای داری؟" : "What equipment do you have?"} maxLength={4000} onChange={(event) => setEquipment(event.target.value)} rows={2} value={equipment} />
+        <Textarea label={fa ? "ساعت‌های کار" : "Working hours"} maxLength={1000} onChange={(event) => update("workSchedule", event.target.value)} rows={2} value={form.workSchedule} />
+      </section>
+
+      {changed || saving || error ? (
+        <div className="account-settings-save">
+          {error ? <p role="alert">{error}</p> : <p>{!preview && !online ? (fa ? "وصل که شدی ذخیره کن" : "Save when you are back online") : (fa ? "تغییرها ذخیره نشده" : "Unsaved changes")}</p>}
+          <Button disabled={!preview && !online} loading={saving} type="submit">{fa ? "ذخیره" : "Save"}</Button>
+        </div>
+      ) : saved ? (
+        <Notice action={<Link className="text-button" href={`${localizedPath(locale, "/app/build-plan")}${preview ? "?preview=1" : ""}`}>{fa ? "ساخت برنامه‌ی تازه" : "Build a new plan"}</Link>} tone="success">
+          {fa ? "ذخیره شد و در برنامه‌ی بعدی می‌آید" : "Saved, and used in your next plan"}
+        </Notice>
+      ) : null}
+    </form>
   );
 }

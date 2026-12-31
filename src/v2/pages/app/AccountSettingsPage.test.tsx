@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import i18n from 'i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../../platform/i18n/I18nProvider'
@@ -26,42 +26,39 @@ describe('AccountSettingsPage inventory states', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('ME-02 saves preferences for the next cycle without regenerating this month', () => {
+  it('ME-02 says the answers are for the next plan and saves only when something changed', async () => {
     renderSettings()
-    expect(screen.getByRole('heading', { name: /profile and preferences/i })).toBeInTheDocument()
-    expect(screen.getByText(/the current plan is not regenerated and no ai call is created/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My answers' })).toBeInTheDocument()
+    expect(screen.getByText(/this month’s plan stays as it is/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Vegetarian' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/used in your next plan/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
 
-  it('ME-03 keeps payment country read-only while language, calendar, and units stay independent', () => {
+  it('keeps the training days and gives each its own time', () => {
     renderSettings()
-    expect(screen.getByLabelText(/payment country/i)).toHaveAttribute('disabled')
-    expect(screen.getByLabelText(/payment route/i)).toHaveValue('International payment · USD')
-    expect(screen.getByLabelText(/language for future plans/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/date display/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/appearance/i)).toBeInTheDocument()
-    expect(screen.queryByText(/rtl|ltr/i)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Friday' }))
+    const days = [...document.querySelectorAll('.schedule-editor > li > strong')].map((day) => day.textContent)
+    expect(days).toEqual(['Monday', 'Friday'])
+    fireEvent.click(screen.getByRole('checkbox', { name: /not training/i }))
+    expect(document.querySelector('.schedule-editor')).toBeNull()
   })
 
-  it('ME-04 shows notification channels and denied-permission recovery', () => {
+  it('names the answer that needs fixing', () => {
     renderSettings()
-    expect(screen.getByRole('heading', { name: 'Notifications' })).toBeInTheDocument()
-    expect(screen.getByText(/plan ready/i)).toBeInTheDocument()
-    expect(screen.getByText(/weekly report/i)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Accessibility' })).toBeInTheDocument()
-  })
-
-  it('keeps optional analytics off by default and explains the filtered payload', () => {
-    renderSettings()
-    expect(screen.getByRole('switch', { name: /help improve activation and adherence/i })).not.toBeChecked()
-    expect(screen.getByText(/never raw health values, free text, email, or account identifiers/i)).toBeInTheDocument()
-    expect(screen.getByText(/required operational and security records remain independent/i)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your name')
   })
 
   it('shows a Persian sample in Persian, with the week starting on Saturday', async () => {
     await i18n.changeLanguage('fa')
     renderSettings('fa')
     expect(screen.getByDisplayValue('برنج، مرغ')).toBeInTheDocument()
-    const days = screen.getAllByText(/^(شنبه|یکشنبه)$/, { selector: 'strong' })
-    expect(days.map((day) => day.textContent)).toEqual(['شنبه', 'یکشنبه'])
+    expect(screen.getByLabelText(/قد/)).toHaveValue('۱۷۰')
+    const days = screen.getAllByRole('checkbox', { name: /شنبه$/ })
+    expect(days[0]).toHaveAccessibleName('شنبه')
   })
 })

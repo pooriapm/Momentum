@@ -13,6 +13,7 @@ import { RouteScrollManager } from './RouteScrollManager'
 const AppFrame = lazy(async () => ({ default: (await import('../components/AppFrame')).AppFrame }))
 const AccountBoundary = lazy(async () => ({ default: (await import('../components/AccountBoundary')).AccountBoundary }))
 const TodayPage = lazy(async () => ({ default: (await import('../pages/app/TodayPage')).TodayPage }))
+const WorkoutPage = lazy(async () => ({ default: (await import('../pages/app/WorkoutPage')).WorkoutPage }))
 const PlanPage = lazy(async () => ({ default: (await import('../pages/app/PlanPage')).PlanPage }))
 const BuildPlanPage = lazy(async () => ({ default: (await import('../pages/app/BuildPlanPage')).BuildPlanPage }))
 const ProgressPage = lazy(async () => ({ default: (await import('../pages/app/ProgressPage')).ProgressPage }))
@@ -82,6 +83,13 @@ export function MomentumRouter() {
         {(params) => withLocale(params.locale, (locale) => (
           <AccountBoundary><AppFrame locale={locale} tab="me">
             {({ preview }) => <AccountSettingsPage locale={locale} preview={preview} />}
+          </AppFrame></AccountBoundary>
+        ))}
+      </Route>
+      <Route path="/:locale/app/workout">
+        {(params) => withLocale(params.locale, (locale) => (
+          <AccountBoundary><AppFrame focus locale={locale} tab="today">
+            {({ plan, preview, loading, loadError }) => <WorkoutPage loadError={loadError} loading={loading} locale={locale} plan={plan} preview={preview} />}
           </AppFrame></AccountBoundary>
         ))}
       </Route>

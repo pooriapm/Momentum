@@ -1,30 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  AlertOctagon,
-  ArrowRight,
-  ChevronLeft,
-  FileCheck2,
-  HeartPulse,
-  LockKeyhole,
-  ShieldCheck,
-  UploadCloud,
-  WifiOff,
-} from 'lucide-react'
-import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertOctagon, ArrowRight, ChevronLeft } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'wouter'
-import {
-  FALLBACK_LEGAL_DOCUMENT_VERSIONS,
-  loadLegalDocumentVersions,
-  type LegalDocumentVersions,
-} from '../../../config/legal'
 import type { AppLocale } from '../../../platform/i18n/catalog'
 import { useAuth } from '../../../platform/auth/auth-context'
-import { sanitizeLocalizedNumberInput } from '../../../lib/numbers/localized-number'
+import { sanitizeLocalizedNumberInput, showNumberInput } from '../../../lib/numbers/localized-number'
 import { localizedPath } from '../../router/route-utils'
 import { eventContext, trackProductEvent } from '../../analytics/events'
 import { postOnboardingPath, reviewInventoryIds } from '../../entitlement'
-import { Checkbox, Input, NumberStepper, RequiredMark, Select, Textarea } from '../../ui/FormControls'
+import { ChoiceField, MultiChoiceField } from '../../ui/ChoiceField'
+import { Checkbox, Input, NumberStepper, Textarea } from '../../ui/FormControls'
 import { APP_CONFIG } from '../../../config/app'
 import { CountryCombobox } from '../../ui/CountryCombobox'
 import { LocalizedDatePicker } from '../../ui/LocalizedDatePicker'
@@ -32,7 +18,6 @@ import { formatLocalizedDate } from '../../ui/localized-date'
 import { LocalizedTimePicker } from '../../ui/LocalizedTimePicker'
 import { BrandLockup } from '../../ui/OrbitMark'
 import './onboarding.css'
-import { FieldReveal } from '../../ui/FieldReveal'
 import { Button, PageSkeleton } from '../../ui/primitives'
 import { Strokes } from '../../ui/Strokes'
 import {
@@ -41,7 +26,6 @@ import {
   discardBodyReport,
   saveOnboardingDraft,
   saveOnboardingBodyMeasurements,
-  uploadBodyReport,
 } from '../../onboarding/repository'
 import {
   isFieldRequired,
@@ -70,13 +54,17 @@ import {
 import { countryName } from '../../onboarding/countries'
 import { formatNumber } from '../../lib/format'
 import { useOnlineStatus } from '../../../platform/pwa/network'
-import { FieldGuide } from './FieldGuide'
-import { foodGuide } from './food-guides'
 import { Notice } from '../../ui/feedback'
 
 interface OnboardingPageProps {
   locale: AppLocale
   step: OnboardingStepKey
+}
+
+/** After the legal text changes, the boxes ticked for the old text start empty again. */
+function renewedConsent(step: OnboardingStepKey): Record<string, string> {
+  if (step !== 'consent' || new URLSearchParams(window.location.search).get('renew') !== '1') return {}
+  return { termsAccepted: '', privacyAccepted: '', healthDataConsent: '' }
 }
 
 export function OnboardingPage({ locale, step }: OnboardingPageProps) {
@@ -89,17 +77,14 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
   const section = onboardingSections[currentIndex]
   const unsavedQueryKey = useMemo(() => ['onboarding-unsaved', user?.id, step] as const, [step, user?.id])
   const [valueEdits, setValueEdits] = useState<Record<string, string>>(
-    () => queryClient.getQueryData<Record<string, string>>(unsavedQueryKey) ?? {},
+    () => queryClient.getQueryData<Record<string, string>>(unsavedQueryKey) ?? renewedConsent(step),
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [pageError, setPageError] = useState('')
-  const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'error' | 'success'>('idle')
-  const [reportName, setReportName] = useState('')
+  const [extrasOpen, setExtrasOpen] = useState<boolean | null>(null)
   const flowIdRef = useRef(crypto.randomUUID())
   const unsavedIdentityRef = useRef(user ? `${user.id}:${step}` : '')
-  const uploadCancelled = useRef(false)
-  const activeUpload = useRef(0)
   const cardRef = useRef<HTMLDivElement>(null)
 
   const draftQuery = useQuery({
@@ -107,14 +92,6 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     queryFn: () => loadOnboardingDraft(user!.id),
     enabled: Boolean(user),
   })
-
-  const legalQuery = useQuery({
-    queryKey: ['legal-document-versions'],
-    queryFn: loadLegalDocumentVersions,
-    staleTime: 5 * 60 * 1000,
-    placeholderData: FALLBACK_LEGAL_DOCUMENT_VERSIONS,
-  })
-  const legalVersions = legalQuery.data ?? FALLBACK_LEGAL_DOCUMENT_VERSIONS
 
   const values = useMemo<Record<string, string>>(
     () => ({
@@ -149,12 +126,12 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     }
   }, [draftQuery.isSuccess, locale, navigate, resumeStep, step, user, values])
 
-  const visibleFields = section.fields.filter((field) => {
-    if (section.key === 'health' && isHealthCollectingStopped(values) && ['medications', 'medicalNotes', 'supplements'].includes(field.key)) {
-      return false
-    }
-    return isFieldVisible(field, values)
-  })
+  const healthStopped = section.key === 'health' && isHealthCollectingStopped(values)
+  const visibleFields = section.fields.filter((field) => isFieldVisible(field, values) && !(healthStopped && field.extra))
+  const mainFields = visibleFields.filter((field) => !field.extra && field.key !== 'trainingDays')
+  const extraFields = visibleFields.filter((field) => field.extra)
+  const extrasAnswered = extraFields.some((field) => (values[field.key] ?? '') !== (field.defaultValue ?? ''))
+  const extrasShown = (extrasOpen ?? extrasAnswered) || extraFields.some((field) => errors[field.key])
 
   if (status === 'loading' || draftQuery.isLoading) {
     return <PageSkeleton />
@@ -172,7 +149,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     return (
       <main className="guard-page screen-enter">
         <BrandLockup />
-        <p>{locale === 'fa' ? 'اطلاعات ذخیره‌شده خوانده نشد؛ برای جلوگیری از بازنویسی با فرم خالی، دوباره تلاش کن.' : 'Saved answers could not be loaded. Retry so an empty form never overwrites them.'}</p>
+        <p>{locale === 'fa' ? 'پاسخ‌هایت باز نشد. اینترنت را بررسی کن و دوباره امتحان کن.' : 'Your answers did not load. Check your connection and try again.'}</p>
         <Button onClick={() => void draftQuery.refetch()}>{locale === 'fa' ? 'تلاش دوباره' : 'Retry'}</Button>
       </main>
     )
@@ -182,13 +159,19 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     const nextValue = field.kind === 'number' ? sanitizeLocalizedNumberInput(value, field.step !== 1, field.maxDigits) : value
     const changes: Record<string, string> = { [field.key]: nextValue }
     if (field.key === 'allergies' && !selectedValues(nextValue).includes(UNMAPPED_ALLERGEN)) changes.otherAllergy = ''
-    if (field.key === 'bodyFatPercent' || field.key === 'waistCm' || field.key === 'bodySource') changes.bodySkipped = ''
+    if (field.key === 'trainingWeekdays') changes.trainingDays = nextValue ? String(selectedValues(nextValue).length) : ''
     setValueEdits((current) => ({ ...current, ...changes }))
     setErrors((current) => {
       const next = { ...current }
       delete next[field.key]
+      if (field.key === 'trainingWeekdays') delete next.trainingDays
       return next
     })
+  }
+
+  function chooseNoTraining() {
+    setValueEdits((current) => ({ ...current, trainingDays: '0', trainingWeekdays: '' }))
+    setErrors({})
   }
 
   async function persist(nextStep: OnboardingStepKey, extra: Record<string, string> = {}) {
@@ -216,7 +199,7 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
 
   async function next() {
     if (saving || !online) return
-    if (section.key === 'health' && isHealthCollectingStopped(values)) return
+    if (healthStopped) return
     const nextErrors = validateSection(section, values, locale)
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
@@ -233,85 +216,6 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     if (await persist(previousStep)) navigate(localizedPath(locale, `/onboarding/${previousStep}`))
   }
 
-  async function skipBody() {
-    if (saving || !online) return
-    if (await persist('review', { bodySkipped: 'yes' })) {
-      setValueEdits((current) => ({ ...current, bodySkipped: 'yes' }))
-      navigate(localizedPath(locale, '/onboarding/review'))
-    }
-  }
-
-  async function handleReportChange(event: ChangeEvent<HTMLInputElement>) {
-    if (saving || !online) return
-    const file = event.target.files?.[0]
-    setPageError('')
-    setUploadState('idle')
-    if (!file) return
-    if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-      setUploadState('error')
-      setPageError(locale === 'fa' ? 'فایل باید PDF، JPG، PNG یا WebP و کوچک‌تر از ۱۰ مگابایت باشد.' : 'Use a PDF, JPG, PNG, or WebP file under 10 MB.')
-      return
-    }
-    const uploadToken = activeUpload.current + 1
-    activeUpload.current = uploadToken
-    uploadCancelled.current = false
-    setReportName(file.name)
-    setUploadState('uploading')
-    setSaving(true)
-    try {
-      const uploaded = await uploadBodyReport(user!.id, file, values.bodyReportDate)
-      if (uploadCancelled.current || activeUpload.current !== uploadToken) {
-        await discardBodyReport(user!.id, uploaded.id, uploaded.path)
-        setUploadState('idle')
-        setReportName('')
-        return
-      }
-      const previousReport = values.bodyReportId && values.bodyReportPath
-        ? { id: values.bodyReportId, path: values.bodyReportPath }
-        : null
-      const uploadedValues = {
-        bodyReportId: uploaded.id,
-        bodyReportPath: uploaded.path,
-        bodySource: 'report',
-        bodySkipped: '',
-      }
-      try {
-        const savedValues = {
-          ...values,
-          ...uploadedValues,
-          onboardingFlowId,
-          locale: locale === 'fa' ? 'fa-IR' : 'en-US',
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-        }
-        await saveOnboardingDraft(user!.id, 'body', savedValues)
-        queryClient.setQueryData(['onboarding-draft', user!.id], { currentStep: 'body', values: savedValues })
-      } catch (error) {
-        await discardBodyReport(user!.id, uploaded.id, uploaded.path)
-        throw error
-      }
-      setValueEdits((current) => ({ ...current, ...uploadedValues }))
-      setUploadState('success')
-      if (previousReport && previousReport.id !== uploaded.id) {
-        try {
-          await discardBodyReport(user!.id, previousReport.id, previousReport.path)
-        } catch {
-          setPageError(locale === 'fa'
-            ? 'گزارش جدید ذخیره شد، اما پاک‌سازی فایل قبلی تایید نشد. بعداً دوباره تلاش کن.'
-            : 'The new report was saved, but cleanup of the previous file could not be confirmed. Try again later.')
-        }
-      }
-    } catch {
-      setUploadState('error')
-      setPageError(t('onboarding.uploadError'))
-    } finally {
-      if (activeUpload.current === uploadToken) setSaving(false)
-    }
-  }
-
-  async function cancelUpload() {
-    uploadCancelled.current = true
-  }
-
   async function removeReport() {
     if (saving || !online) return
     setSaving(true)
@@ -320,25 +224,23 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
       ...values,
       bodyReportId: '',
       bodyReportPath: '',
-      bodySource: values.bodySource === 'report' ? 'manual' : values.bodySource,
+      bodySource: '',
     }
     if (values.bodyReportId && values.bodyReportPath) {
       try {
-        await saveOnboardingDraft(user!.id, 'body', clearedValues)
+        await saveOnboardingDraft(user!.id, 'goal', clearedValues)
         await discardBodyReport(user!.id, values.bodyReportId, values.bodyReportPath)
       } catch {
-        await saveOnboardingDraft(user!.id, 'body', values).catch(() => undefined)
+        await saveOnboardingDraft(user!.id, 'goal', values).catch(() => undefined)
         setPageError(locale === 'fa'
-          ? 'حذف فایل تایید نشد. مرجع آن برای تلاش دوباره حفظ شده است؛ ممکن است فایل از فضای ذخیره‌سازی پاک شده باشد. اتصال را بررسی و دوباره تلاش کن.'
-          : 'File removal could not be confirmed. Its reference was kept for retry; the stored file may already be gone. Check your connection and try again.')
+          ? 'فایل پاک نشد. اینترنت را بررسی کن و دوباره امتحان کن.'
+          : 'The file was not removed. Check your connection and try again.')
         setSaving(false)
         return
       }
     }
-    queryClient.setQueryData(['onboarding-draft', user!.id], { currentStep: 'body', values: clearedValues })
-    setValueEdits((current) => ({ ...current, bodyReportId: '', bodyReportPath: '', bodySource: clearedValues.bodySource }))
-    setUploadState('idle')
-    setReportName('')
+    queryClient.setQueryData(['onboarding-draft', user!.id], { currentStep: 'goal', values: clearedValues })
+    setValueEdits((current) => ({ ...current, bodyReportId: '', bodyReportPath: '', bodySource: '' }))
     setPageError('')
     setSaving(false)
   }
@@ -353,12 +255,8 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
       setPageError(t('onboarding.offlineReview'))
       return
     }
-    const completionErrors = onboardingSections.reduce<Record<string, string>>((all, item) => {
-      if (item.key === 'body' && values.bodySkipped === 'yes') return all
-      return { ...all, ...validateSection(item, values, locale) }
-    }, {})
-    if (Object.keys(completionErrors).length > 0) {
-      setPageError(locale === 'fa' ? 'بعضی پاسخ‌های ضروری کامل نیستند. با پیوندهای ویرایش آن‌ها را بررسی کن.' : 'Some required answers are incomplete. Review them with the edit links below.')
+    if (onboardingSections.some((item) => Object.keys(validateSection(item, values, locale)).length > 0)) {
+      setPageError(locale === 'fa' ? 'یکی از پاسخ‌های لازم خالی مانده. بخش ناقص را باز کن و کاملش کن.' : 'One of the needed answers is missing. Open that section and fill it in.')
       return
     }
     if (blockedReason) {
@@ -381,15 +279,15 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
         await saveOnboardingBodyMeasurements(user!.id, onboardingFlowId, values)
       } catch {
         setPageError(locale === 'fa'
-          ? 'اندازه‌های بدن ذخیره نشدند. اتصال را بررسی کن و دوباره تایید کن؛ تکمیل حساب انجام نشده است.'
-          : 'Your body measurements could not be saved. Check your connection and confirm again; setup was not completed.')
+          ? 'اندازه‌های بدن ذخیره نشد. اینترنت را بررسی کن و دوباره بزن.'
+          : 'Your body measurements were not saved. Check your connection and try again.')
         return
       }
       const completion = await completeOnboarding(`${onboardingFlowId}:complete:${completionFingerprint(payload)}`)
       if (completion.status === 'automation_blocked') {
         setPageError(blockedReason || (locale === 'fa'
-          ? 'اطلاعات حساب ذخیره شد، اما برنامه‌ریزی خودکار برای شرایط انتخاب‌شده مناسب نیست.'
-          : 'Your account was saved, but automated planning is not appropriate for the selected health context.'))
+          ? 'پاسخ‌هایت ذخیره شد، اما برنامه‌ی خودکار برای شرایطت مناسب نیست.'
+          : 'Your answers are saved, but an automatic plan does not suit your situation.'))
         return
       }
       await queryClient.invalidateQueries({ queryKey: ['active-plan'] })
@@ -402,7 +300,6 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     }
   }
 
-  const healthStopped = section.key === 'health' && isHealthCollectingStopped(values)
   const showContinue = section.key !== 'review' && !healthStopped
   const productRegion = values.country
     ? values.country === 'IR' ? 'ir' : 'intl'
@@ -414,18 +311,34 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
     productRegion,
   })
 
+  const fieldProps = (field: OnboardingField) => ({
+    error: errors[field.key] ?? (field.key === 'trainingWeekdays' ? errors.trainingDays : undefined),
+    field,
+    locale,
+    noTraining: values.trainingDays === '0',
+    onChange: (value: string) => updateValue(field, value),
+    onNoTraining: chooseNoTraining,
+    placeholder: fieldPlaceholder(field.key, values.trainingLocation, t),
+    required: isFieldRequired(field, values),
+    value: values[field.key] ?? '',
+  })
+  const lead = section.key === 'review' || healthStopped ? '' : t(`onboarding.lead.${section.key}`, { defaultValue: '' })
+  const backButton = currentIndex === 0 ? <span /> : (
+    <Button disabled={!online || saving} onClick={previous} variant="ghost"><ChevronLeft className="directional-icon" size={18} />{t('common.back')}</Button>
+  )
+
   return (
     <div className="onboarding-page screen-enter">
       <header className="onboarding-header">
         <Link href={localizedPath(locale)}><BrandLockup compact /></Link>
-        <span><LockKeyhole size={16} />{locale === 'fa' ? 'ذخیره‌ی امن در حساب' : 'Secure account storage'}</span>
+        <Link className="text-button" href={localizedPath(locale, '/app/today')}>{t('onboarding.finishLater')}</Link>
       </header>
       <main className="onboarding-layout">
         <aside className="onboarding-sidebar">
           <h1>{t('onboarding.title')}</h1>
           <p>{t('onboarding.subtitle')}</p>
           <OnboardingProgress current={currentIndex} locale={locale} percent={onboardingProgressPercent(step)} title={t(section.titleKey)} total={onboardingSections.length} />
-          <ol aria-label={locale === 'fa' ? 'مسیر راه‌اندازی' : 'Setup path'} className="onboarding-path">
+          <ol aria-label={locale === 'fa' ? 'بخش‌های پرسش‌ها' : 'Question sections'} className="onboarding-path">
             {onboardingSections.map((item, index) => (
               <li
                 aria-current={index === currentIndex ? 'step' : undefined}
@@ -439,118 +352,50 @@ export function OnboardingPage({ locale, step }: OnboardingPageProps) {
           </ol>
         </aside>
         <div className="onboarding-card" ref={cardRef}>
-          <h2 className="onboarding-card__title">{t(section.titleKey)}</h2>
-          {!online && section.key !== 'review' ? <Notice tone="warning"><WifiOff size={18} />{locale === 'fa' ? 'آفلاین هستید. پاسخ‌هایتان در این صفحه باقی می‌ماند؛ برای ذخیره و ادامه دوباره وصل شوید.' : 'You’re offline. Your answers remain on this page; reconnect to save and continue.'}</Notice> : null}
-          {section.key === 'basics' ? <Notice live={false}><ShieldCheck size={18} />{t('onboarding.adultGateCopy')}</Notice> : null}
-          {section.key === 'consent' ? <Notice live={false} className="onboarding-lead-note"><LockKeyhole size={18} />{locale === 'fa' ? 'هر رضایت مستقل و نسخه‌دار است. بازکردن یک سند دو مورد دیگر را تغییر نمی‌دهد.' : 'Each consent is independent and versioned. Opening one document never changes the other two.'}</Notice> : null}
-          {section.key === 'food' ? <Notice live={false} tone="success" className="onboarding-lead-note"><ShieldCheck size={18} />{t('onboarding.allergenCopy')}</Notice> : null}
-          {visibleFields.length > 0 && section.key !== 'body' ? (
-            <div className="onboarding-fields">
-              <OnboardingFields
-                fields={section.fields}
-                healthStopped={healthStopped}
-                visibleFields={visibleFields}
-                training={section.key === 'training'}
-                locale={locale}
-                renderField={(field) => (
-                  <DynamicField
-                    error={errors[field.key]}
-                    field={field}
-                    key={field.key}
-                    legalVersions={legalVersions}
-                    locale={locale}
-                    onChange={(value) => updateValue(field, value)}
-                    placeholder={fieldPlaceholder(field.key, values.trainingLocation, t)}
-                    required={isFieldRequired(field, values)}
-                    value={values[field.key] ?? ''}
-                  />
-                )}
-              />
+          <div className="onboarding-card__head">
+            <h2 className="onboarding-card__title">{t(section.titleKey)}</h2>
+            {lead ? <p>{lead}</p> : null}
+          </div>
+          {!online ? <Notice tone="warning">{section.key === 'review' ? t('onboarding.offlineReview') : (locale === 'fa' ? 'اینترنت قطع است. پاسخ‌هایت همین‌جا می‌ماند؛ وصل که شدی ادامه بده.' : 'You are offline. Your answers stay on this page; continue when you are back.')}</Notice> : null}
+          {mainFields.length > 0 ? (
+            <div className={`onboarding-fields onboarding-fields--${section.key}`}>
+              {mainFields.map((field) => <DynamicField key={field.key} {...fieldProps(field)} />)}
             </div>
           ) : null}
-          {section.key === 'health' ? (
-            <FieldReveal className="onboarding-reveal" key={healthOutcome} open={healthOutcome !== 'incomplete'}>
-              <HealthOutcome outcome={healthOutcome} />
-            </FieldReveal>
+          {section.key === 'goal' && values.bodyReportPath ? (
+            <Notice live={false} action={<Button disabled={saving || !online} onClick={() => void removeReport()} variant="ghost">{t('onboarding.removeFile')}</Button>}>{t('onboarding.reportAttached')}</Notice>
           ) : null}
-          {section.key === 'food' ? (
-            <FieldReveal className="onboarding-reveal" open={values.allergies?.includes(UNMAPPED_ALLERGEN)}>
-              <Notice tone="warning">{t('onboarding.allergenOtherBlock')}</Notice>
-            </FieldReveal>
-          ) : null}
-          {section.key === 'training' ? (
-            <FieldReveal className="onboarding-reveal" open={values.trainingLocation === 'outdoor'}>
-              <Notice live={false}>{t('onboarding.outdoorEquipmentHidden')}</Notice>
-            </FieldReveal>
-          ) : null}
-          {section.key === 'body' ? (
-            <BodyStep
-              detail={values.bodyDetail === 'detailed' ? 'detailed' : values.bodyDetail === 'simple' ? 'simple' : ''}
-              heightCm={values.heightCm ?? ''}
-              locale={locale}
-              onCancelUpload={() => void cancelUpload()}
-              onDetail={(next) => setValueEdits((current) => ({ ...current, bodyDetail: next, bodySkipped: '' }))}
-              onField={(key, next) => {
-                const field = section.fields.find((item) => item.key === key)
-                if (field) updateValue(field, next)
-              }}
-              onRemove={() => void removeReport()}
-              onReportChange={handleReportChange}
-              onSkip={() => void skipBody()}
-              onSource={(next) => {
-                const field = section.fields.find((item) => item.key === 'bodySource')
-                if (field) updateValue(field, next)
-                if (next === 'manual') setValueEdits((current) => ({ ...current, bodyDetail: current.bodyDetail || 'simple' }))
-              }}
-              online={online}
-              reportName={reportName}
-              saving={saving}
-              skipped={values.bodySkipped === 'yes'}
-              source={values.bodySource === 'report' ? 'report' : values.bodySource === 'manual' ? 'manual' : ''}
-              uploadState={values.bodyReportPath ? 'success' : uploadState}
-              waistCm={values.waistCm ?? ''}
-              weightKg={values.weightKg ?? ''}
-              bodyFatPercent={values.bodyFatPercent ?? ''}
-            />
+          {section.key === 'food' && values.allergies?.includes(UNMAPPED_ALLERGEN) ? <Notice tone="warning">{blockedReason}</Notice> : null}
+          {section.key === 'health' ? <HealthOutcome outcome={healthOutcome} /> : null}
+          {extraFields.length > 0 ? (
+            <details className="onboarding-extra" onToggle={(event) => setExtrasOpen(event.currentTarget.open)} open={extrasShown}>
+              <summary>{t(`onboarding.extra.${section.key}`)}</summary>
+              <div className="onboarding-fields">
+                {extraFields.map((field) => <DynamicField key={field.key} {...fieldProps(field)} />)}
+              </div>
+            </details>
           ) : null}
           {section.key === 'review' ? (
             <div className="onboarding-review" data-inventory={reviewIds.join(' ')}>
-              <p>{locale === 'fa' ? 'پاسخ‌هایت را بررسی کن. بعد از ذخیره، پرامپت مخصوص خودت را می‌گیری و برنامه را رایگان با هوش مصنوعی خودت می‌سازی.' : 'Check your answers. Once they are saved, you get a prompt made for you and build your plan with your own AI, for free.'}</p>
+              <p>{t('onboarding.reviewCopy')}</p>
               <ReviewGrid locale={locale} values={prepareCompletionValues(values)} />
-              {blockedReason ? <Notice live={false} tone="warning"><HeartPulse size={18} />{blockedReason}</Notice> : null}
-              {!online ? <Notice live={false}><WifiOff size={18} />{t('onboarding.offlineReview')}</Notice> : null}
-              <Button block disabled={!online || Boolean(blockedReason) || saving} loading={saving} onClick={finishSetup}>{t('onboarding.reviewFinish')}</Button>
-              <Link className="orbit-button orbit-button--ghost orbit-button--block" href={localizedPath(locale, '/app/today?preview=1')}>{t('common.preview')}</Link>
+              {blockedReason ? <Notice live={false} tone="warning">{blockedReason}</Notice> : null}
             </div>
           ) : null}
           {pageError ? <Notice tone="error">{pageError}</Notice> : null}
-          {healthStopped ? (
-            <FieldReveal className="onboarding-reveal" key={`health-actions-${healthOutcome}`} open>
-              <div className="onboarding-actions">
-                <Button disabled={!online} loading={saving} onClick={previous} variant="ghost"><ChevronLeft className="directional-icon" size={18} />{t('common.back')}</Button>
-                <div className="onboarding-actions__stop">
-                  <Button disabled={!online || saving} onClick={() => void saveAndExitHealth()} variant="secondary">{t('onboarding.saveAndExit')}</Button>
-                  <Link className="orbit-button orbit-button--danger" href={localizedPath(locale, '/safety')}>{t('onboarding.safetyGuidance')}</Link>
-                </div>
+          <div className="onboarding-actions">
+            {backButton}
+            {healthStopped ? (
+              <div className="onboarding-actions__stop">
+                <Button disabled={!online} loading={saving} onClick={() => void saveAndExitHealth()} variant="secondary">{t('onboarding.saveAndExit')}</Button>
+                <Link className="orbit-button orbit-button--primary" href={localizedPath(locale, '/safety')}>{t('onboarding.safetyGuidance')}</Link>
               </div>
-            </FieldReveal>
-          ) : showContinue ? (
-            section.key === 'health' ? (
-              <FieldReveal className="onboarding-reveal" key="health-actions-continue" open>
-                <div className="onboarding-actions">
-                  <Button disabled={currentIndex === 0 || !online} loading={saving} onClick={previous} variant="ghost"><ChevronLeft className="directional-icon" size={18} />{t('common.back')}</Button>
-                  <Button disabled={!online} loading={saving} onClick={next}>{t('common.continue')}<ArrowRight className="directional-icon" size={18} /></Button>
-                </div>
-              </FieldReveal>
+            ) : showContinue ? (
+              <Button disabled={!online} loading={saving} onClick={next}>{t('common.continue')}<ArrowRight className="directional-icon" size={18} /></Button>
             ) : (
-              <div className="onboarding-actions">
-                <Button disabled={currentIndex === 0 || !online} loading={saving} onClick={previous} variant="ghost"><ChevronLeft className="directional-icon" size={18} />{t('common.back')}</Button>
-                <Button disabled={!online} loading={saving} onClick={next}>{t('common.continue')}<ArrowRight className="directional-icon" size={18} /></Button>
-              </div>
-            )
-          ) : (
-            <div className="onboarding-actions"><Button disabled={!online} loading={saving} onClick={previous} variant="ghost"><ChevronLeft className="directional-icon" size={18} />{t('common.back')}</Button></div>
-          )}
+              <Button disabled={!online || Boolean(blockedReason)} loading={saving} onClick={finishSetup}>{t('onboarding.reviewFinish')}<ArrowRight className="directional-icon" size={18} /></Button>
+            )}
+          </div>
         </div>
       </main>
     </div>
@@ -577,7 +422,7 @@ function fieldPlaceholder(fieldKey: string, trainingLocation: string | undefined
   return undefined
 }
 
-/** Eight strokes, one per section: the same line the finished month is drawn with. */
+/** One stroke per section: the same line the finished month is drawn with. */
 function OnboardingProgress({
   current,
   locale,
@@ -612,16 +457,12 @@ function OnboardingProgress({
 
 function HealthOutcome({ outcome }: { outcome: ReturnType<typeof healthScreeningOutcome> }) {
   const { t } = useTranslation()
-  if (outcome === 'eligible') {
-    return <Notice tone="success"><ShieldCheck size={18} /><span><strong>{t('onboarding.healthEligible')}</strong><br />{t('onboarding.healthEligibleCopy')}</span></Notice>
-  }
   if (outcome === 'blocked') {
     return (
       <div className="onboarding-stop" role="alert">
         <AlertOctagon size={18} />
         <h3>{t('onboarding.healthBlocked')}</h3>
         <p>{t('onboarding.healthBlockedCopy')}</p>
-        <p>{t('onboarding.noMedicalClaim')}</p>
       </div>
     )
   }
@@ -637,195 +478,14 @@ function HealthOutcome({ outcome }: { outcome: ReturnType<typeof healthScreening
   return null
 }
 
-function bodyMassIndex(heightCm: string, weightKg: string) {
-  const height = Number(heightCm) / 100
-  const weight = Number(weightKg)
-  if (!Number.isFinite(height) || height <= 0 || !Number.isFinite(weight) || weight <= 0) return null
-  return Math.round((weight / (height * height)) * 10) / 10
-}
-
-function BodyStep({
-  locale,
-  skipped,
-  uploadState,
-  reportName,
-  saving,
-  online,
-  source,
-  detail,
-  heightCm,
-  weightKg,
-  waistCm,
-  bodyFatPercent,
-  onReportChange,
-  onSkip,
-  onCancelUpload,
-  onRemove,
-  onSource,
-  onDetail,
-  onField,
-}: {
-  locale: AppLocale
-  skipped: boolean
-  uploadState: 'idle' | 'uploading' | 'error' | 'success'
-  reportName: string
-  saving: boolean
-  online: boolean
-  source: '' | 'manual' | 'report'
-  detail: '' | 'simple' | 'detailed'
-  heightCm: string
-  weightKg: string
-  waistCm: string
-  bodyFatPercent: string
-  onReportChange: (event: ChangeEvent<HTMLInputElement>) => void
-  onSkip: () => void
-  onCancelUpload: () => void
-  onRemove: () => void
-  onSource: (value: 'manual' | 'report') => void
-  onDetail: (value: 'simple' | 'detailed') => void
-  onField: (key: 'waistCm' | 'bodyFatPercent', value: string) => void
-}) {
-  const { t } = useTranslation()
-  const fa = locale === 'fa'
-  const bmi = bodyMassIndex(heightCm, weightKg)
-  return (
-    <div className="body-upload-step">
-      <p>{t('onboarding.bodyManualCopy')}</p>
-      {skipped ? <Notice live={false}>{t('onboarding.bodySkipConfirm')}</Notice> : null}
-      <div className="body-path body-path--sub" role="group" aria-label={fa ? 'روش ثبت ترکیب بدن' : 'How to record body composition'}>
-        <button aria-pressed={source === 'manual'} className={`body-path__choice${source === 'manual' ? ' is-selected' : ''}`} onClick={() => onSource('manual')} type="button">
-          <strong>{t('onboarding.sourceManual')}</strong>
-          <small>{fa ? 'قد و وزن، یا جزییات بیشتر' : 'Height and weight, or more detail'}</small>
-        </button>
-        <button aria-pressed={source === 'report'} className={`body-path__choice${source === 'report' ? ' is-selected' : ''}`} onClick={() => onSource('report')} type="button">
-          <strong>{t('onboarding.sourceReport')}</strong>
-          <small>{fa ? 'فایل گزارش را پیوست کن' : 'Attach a report file'}</small>
-        </button>
-      </div>
-      <FieldReveal className="onboarding-reveal" open={source === 'manual'}>
-        <div className="body-path body-path--sub" role="group" aria-label={fa ? 'میزان جزییات' : 'Level of detail'}>
-          <button aria-pressed={detail === 'simple'} className={`body-path__choice${detail === 'simple' ? ' is-selected' : ''}`} onClick={() => onDetail('simple')} type="button">
-            <strong>{fa ? 'فقط قد و وزن' : 'Height and weight only'}</strong>
-            <small>{fa ? 'شاخص توده بدنی از همین دو عدد' : 'BMI from those two numbers'}</small>
-          </button>
-          <button aria-pressed={detail === 'detailed'} className={`body-path__choice${detail === 'detailed' ? ' is-selected' : ''}`} onClick={() => onDetail('detailed')} type="button">
-            <strong>{fa ? 'با جزییات' : 'With details'}</strong>
-            <small>{fa ? 'دور کمر و درصد چربی' : 'Waist and body fat'}</small>
-          </button>
-        </div>
-      </FieldReveal>
-      <FieldReveal className="onboarding-reveal" open={source === 'manual' && detail === 'simple'}>
-        <div className="body-bmi">
-          <span>{fa ? 'شاخص توده بدنی' : 'Body mass index'}</span>
-          <strong>{bmi == null ? '—' : formatNumber(bmi, locale, { maximumFractionDigits: 1 })}</strong>
-          <p>{bmi == null
-            ? (fa ? 'قد و وزن مرحله‌ی قبل لازم است.' : 'Height and weight from the earlier step are needed.')
-            : (fa
-              ? `از قد ${formatNumber(Number(heightCm), locale, { maximumFractionDigits: 1 })} سانتی‌متر و وزن ${formatNumber(Number(weightKg), locale, { maximumFractionDigits: 1 })} کیلوگرم.`
-              : `From ${formatNumber(Number(heightCm), locale, { maximumFractionDigits: 1 })} cm and ${formatNumber(Number(weightKg), locale, { maximumFractionDigits: 1 })} kg.`)}</p>
-        </div>
-      </FieldReveal>
-      <FieldReveal className="onboarding-reveal" open={source === 'manual' && detail === 'detailed'}>
-        <div className="onboarding-fields body-path__fields">
-          <Input label={t('onboarding.waist')} max={200} min={40} onChange={(event) => onField('waistCm', event.target.value)} step={0.1} type="text" inputMode="decimal" value={waistCm} />
-          <Input label={t('onboarding.bodyFat')} max={60} min={3} onChange={(event) => onField('bodyFatPercent', event.target.value)} step={0.1} type="text" inputMode="decimal" value={bodyFatPercent} />
-        </div>
-      </FieldReveal>
-      <FieldReveal className="onboarding-reveal" open={source === 'report'}>
-        <div className="body-report">
-          {uploadState === 'uploading' ? (
-            <Notice>
-              {t('onboarding.uploadProgress')}
-              <Button disabled={!online} onClick={onCancelUpload} variant="ghost">{t('onboarding.uploadCancel')}</Button>
-            </Notice>
-          ) : null}
-          {uploadState === 'error' ? (
-            <Notice tone="error">
-              {t('onboarding.uploadError')}
-              <Button onClick={onRemove} variant="ghost">{t('onboarding.removeFile')}</Button>
-            </Notice>
-          ) : null}
-          <label className={`body-upload body-upload--bold${uploadState === 'success' ? ' body-upload--success' : ''}`}>
-            {uploadState === 'success' ? <FileCheck2 size={18} /> : <UploadCloud size={18} />}
-            <span>{uploadState === 'success' ? (fa ? 'گزارش امن آپلود شد' : 'Report uploaded securely') : reportName || t('onboarding.upload')}</span>
-            <input accept=".pdf,image/jpeg,image/png,image/webp" disabled={saving || !online || uploadState === 'uploading'} onChange={onReportChange} type="file" />
-          </label>
-          <small>{fa ? 'گزارش آپلودشده خودکار خوانده نمی‌شود.' : 'An uploaded report is not read automatically.'}</small>
-        </div>
-      </FieldReveal>
-      <small>{t('onboarding.noMedicalClaim')}</small>
-      <div className="onboarding-body-actions">
-        {uploadState === 'success' && source === 'report' ? <Button disabled={saving || !online} onClick={onRemove} variant="ghost">{t('onboarding.removeFile')}</Button> : null}
-        <Button disabled={saving || !online} onClick={onSkip} variant="secondary">{t('onboarding.skipConfirm')}</Button>
-      </div>
-    </div>
-  )
-}
-
-function OnboardingFields({ fields, healthStopped, visibleFields, training, locale, renderField }: {
-  fields: readonly OnboardingField[]
-  healthStopped: boolean
-  visibleFields: OnboardingField[]
-  training: boolean
-  locale: AppLocale
-  renderField: (field: OnboardingField) => ReactNode
-}) {
-  const trainingDetails = fields.filter((field) => !['trainingDays', 'equipment', 'workSchedule'].includes(field.key))
-  const render = (field: OnboardingField) => field.visibleWhen
-    ? <FieldReveal className="onboarding-reveal" key={field.key} open={visibleFields.includes(field)}>{renderField(field)}</FieldReveal>
-    : visibleFields.includes(field) ? renderField(field) : null
-  if (!training) {
-    if (fields.some((field) => field.key === 'pregnancyOrBreastfeeding')) {
-      const screeningFields = fields.filter((field) => !['medications', 'medicalNotes', 'supplements'].includes(field.key))
-      const detailFields = fields.filter((field) => ['medications', 'medicalNotes', 'supplements'].includes(field.key))
-      const showDetails = !healthStopped
-      return (
-        <>
-          {screeningFields.map(render)}
-          <FieldReveal className="onboarding-reveal" key="health-details" open={showDetails}>
-            <section className="onboarding-health-details">
-              <h3>{locale === 'fa' ? 'جزییات اختیاری سلامت' : 'Optional health details'}</h3>
-              <p>{locale === 'fa' ? 'در صورت تمایل، زمینه‌ی بیشتری برای شخصی‌سازی برنامه اضافه کن.' : 'Add more context for plan personalization if you want.'}</p>
-              <div className="onboarding-fields">{detailFields.map(render)}</div>
-            </section>
-          </FieldReveal>
-        </>
-      )
-    }
-    return fields.map(render)
-  }
-  return (
-    <>
-      <div className="onboarding-training-frequency">
-        {renderField(fields.find((field) => field.key === 'trainingDays')!)}
-        <p>{locale === 'fa' ? 'ابتدا تعداد روزها را انتخاب کن، سپس جزییات تمرین را تنظیم کن. صفر یعنی فعلاً تمرین برنامه‌ریزی‌شده نداری.' : 'Choose your weekly frequency, then tailor your sessions. Zero means no scheduled training for now.'}</p>
-      </div>
-      <FieldReveal className="onboarding-reveal" open={trainingDetails.some((field) => visibleFields.includes(field))}>
-        <section className="onboarding-training-details">
-          <h3>{locale === 'fa' ? 'جزییات برنامه‌ی تمرین' : 'Your training routine'}</h3>
-          <div className="onboarding-fields">
-            {trainingDetails.map((field) => field.key === 'trainingDuration' ? render(field) : renderField(field))}
-          </div>
-        </section>
-      </FieldReveal>
-      {fields.filter((field) => ['equipment', 'workSchedule'].includes(field.key)).map(render)}
-    </>
-  )
-}
-
-function consentVersionForField(fieldKey: string, versions: LegalDocumentVersions) {
-  if (fieldKey === 'termsAccepted') return versions.terms
-  if (fieldKey === 'privacyAccepted') return versions.privacy
-  return versions.health
-}
-
 function DynamicField({
   field,
   value,
   error,
   onChange,
+  onNoTraining,
+  noTraining,
   locale,
-  legalVersions,
   required,
   placeholder,
 }: {
@@ -833,14 +493,13 @@ function DynamicField({
   value: string
   error?: string
   onChange: (value: string) => void
+  onNoTraining: () => void
+  noTraining: boolean
   locale: AppLocale
-  legalVersions: LegalDocumentVersions
   required?: boolean
   placeholder?: string
 }) {
   const { t } = useTranslation()
-  const guideText = foodGuide(field.key, locale)
-  const guide = guideText ? <FieldGuide locale={locale} text={guideText} /> : undefined
   if (field.kind === 'date') {
     return <LocalizedDatePicker error={error} label={t(field.labelKey)} locale={locale} onChange={onChange} purpose={field.key === 'birthDate' ? 'birth' : 'report'} required={required} value={value} />
   }
@@ -849,11 +508,7 @@ function DynamicField({
   }
   if (field.kind === 'select') {
     const options = field.options?.map((option) => ({ value: option.value, label: t(option.labelKey) })) ?? []
-    return (
-      <Select error={error} guide={guide} label={t(field.labelKey)} onChange={(event) => onChange(event.target.value)} required={required} value={value}>
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </Select>
-    )
+    return <ChoiceField error={error} inline={options.length === 2 && options[0].value === 'no'} label={t(field.labelKey)} onChange={onChange} options={options} required={required} value={value} />
   }
   if (field.kind === 'checkbox') {
     const policyPath = field.key === 'termsAccepted' ? '/terms' : '/privacy'
@@ -862,51 +517,34 @@ function DynamicField({
         checked={value === 'yes'}
         className="onboarding-checkbox"
         error={error}
-        label={<>{t(field.labelKey)}{required ? <RequiredMark /> : null}</>}
+        label={t(field.labelKey)}
         onChange={(event) => onChange(event.target.checked ? 'yes' : '')}
         required={required}
       >
-        <small className="orbit-check__meta">{consentVersionForField(field.key, legalVersions)}</small>
-        <Link className="orbit-check__link" href={localizedPath(locale, policyPath)} onClick={(event) => event.stopPropagation()} target="_blank">{locale === 'fa' ? 'مطالعه متن' : 'Read notice'}</Link>
+        <Link className="orbit-check__link" href={localizedPath(locale, policyPath)} onClick={(event) => event.stopPropagation()} target="_blank">{locale === 'fa' ? 'خواندن متن' : 'Read the text'}</Link>
       </Checkbox>
     )
   }
   if (field.kind === 'multiselect') {
-    const options = field.key === 'trainingWeekdays' ? weekdayOptionsForLocale(locale) : field.options
-    const selected = new Set(value.split(',').filter(Boolean))
+    const weekdays = field.key === 'trainingWeekdays'
+    const options = (weekdays ? weekdayOptionsForLocale(locale) : field.options ?? []).map((option) => ({ value: option.value, label: t(option.labelKey) }))
     return (
-      <fieldset className={`onboarding-multiselect ${error ? 'has-error' : ''}`}>
-        <legend>
-          <span>{t(field.labelKey)}</span>
-          {required ? <RequiredMark /> : null}
-          {guide}
-        </legend>
-        <div>
-          {options?.map((option) => {
-            const checked = selected.has(option.value)
-            return (
-              <label className={checked ? 'is-selected' : ''} key={option.value}>
-                <input
-                  checked={checked}
-                  onChange={() => {
-                    const next = new Set(selected)
-                    if (checked) next.delete(option.value)
-                    else next.add(option.value)
-                    onChange([...next].sort().join(','))
-                  }}
-                  type="checkbox"
-                />
-                <span>{t(option.labelKey)}</span>
-              </label>
-            )
-          })}
-        </div>
-        {error ? <small>{error}</small> : null}
-      </fieldset>
+      <MultiChoiceField
+        error={error}
+       
+        label={t(field.labelKey)}
+        noneLabel={weekdays ? t('onboarding.notTraining') : undefined}
+        noneSelected={noTraining}
+        onChange={(next) => onChange(next.join(','))}
+        onNone={weekdays ? onNoTraining : undefined}
+        options={options}
+        required={required}
+        values={selectedValues(value)}
+      />
     )
   }
   if (field.kind === 'textarea') {
-    return <Textarea error={error} guide={guide} label={t(field.labelKey)} maxLength={field.maxLength} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} required={required} rows={3} value={value} />
+    return <Textarea error={error} label={t(field.labelKey)} maxLength={field.maxLength} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} required={required} rows={2} value={value} />
   }
   if (field.kind === 'time') {
     return <LocalizedTimePicker error={error} label={t(field.labelKey)} locale={locale} onChange={onChange} required={required} value={value} />
@@ -917,7 +555,6 @@ function DynamicField({
         decreaseLabel={t('onboarding.stepperDecrease')}
         error={error}
         fallback={Number(field.defaultValue ?? field.min ?? 0)}
-        guide={guide}
         increaseLabel={t('onboarding.stepperIncrease')}
         label={t(field.labelKey)}
         locale={locale}
@@ -933,7 +570,6 @@ function DynamicField({
   return (
     <Input
       error={error}
-      guide={guide}
       inputMode={field.kind === 'number' ? 'decimal' : undefined}
       label={t(field.labelKey)}
       max={field.max}
@@ -943,7 +579,7 @@ function DynamicField({
       required={required}
       step={field.step}
       type={field.kind === 'number' ? 'text' : field.kind}
-      value={value}
+      value={field.kind === 'number' ? showNumberInput(value, locale) : value}
     />
   )
 }
@@ -968,8 +604,7 @@ function ReviewGrid({
     return value ? value.split(',').filter(Boolean).map((item) => optionLabel(fieldKey, item)).join(locale === 'fa' ? '، ' : ', ') : '—'
   }
 
-  const yesNo = (value: string) => optionLabel('urgentSymptoms', value)
-  const joinDetails = (...parts: Array<string | undefined>) => parts.filter((part) => part && part !== '—').join(locale === 'fa' ? ' · ' : ' · ') || '—'
+  const joinDetails = (...parts: Array<string | undefined>) => parts.filter((part) => part && part !== '—').join(' · ') || '—'
   const mealCount = formatNumber(Number(values.requestedMealCount || 3), locale)
   const mealCountLabel = `${mealCount} ${locale === 'fa' ? 'وعده' : 'meals'}`
   const mealPattern = values.requestedMealPattern === mealCountLabel
@@ -979,13 +614,12 @@ function ReviewGrid({
       : values.requestedMealPattern
 
   const items = [
-    { step: 'basics' as const, label: locale === 'fa' ? 'مشخصات و اندازه‌ها' : 'Identity and measurements', value: joinDetails(values.firstName, optionLabel('sex', values.sex), values.birthDate ? formatLocalizedDate(values.birthDate, locale) : '—', values.country ? countryName(values.country, locale) : '—', Number.isFinite(weight) && values.weightKg ? `${formatNumber(weight, locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'کیلوگرم' : 'kg'}` : '—', values.heightCm ? `${formatNumber(Number(values.heightCm), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'سانتی‌متر' : 'cm'}` : '—') },
-    { step: 'goal' as const, label: locale === 'fa' ? 'هدف' : 'Goal', value: joinDetails(optionLabel('goalType', values.goalType), values.targetWeightKg ? `${formatNumber(Number(values.targetWeightKg), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'کیلوگرم' : 'kg'}` : undefined) },
-    { step: 'health' as const, label: locale === 'fa' ? 'غربالگری سلامت' : 'Health screening', value: joinDetails(healthScreeningOutcome(values) === 'eligible' ? (locale === 'fa' ? 'مانع ایمنی ثبت نشده' : 'No safety block') : (locale === 'fa' ? 'نیاز به مسیر انسانی' : 'Human path required'), `${locale === 'fa' ? 'علایم فوری' : 'Urgent symptoms'}: ${yesNo(values.urgentSymptoms)}`, values.medications, values.medicalNotes) },
-    { step: 'food' as const, label: locale === 'fa' ? 'غذا و حساسیت‌ها' : 'Food and allergies', value: joinDetails(optionLabel('dietStyle', values.dietStyle), `${locale === 'fa' ? 'حساسیت' : 'Allergies'}: ${optionList('allergies', values.allergies)}`, values.otherAllergy, values.dislikedFoods ? `${locale === 'fa' ? 'پرهیز' : 'Avoid'}: ${values.dislikedFoods}` : undefined, values.favoriteFoods, mealPattern, `${mealCountLabel} / ${formatNumber(Number(values.preferredOptionCount || 3), locale)} ${locale === 'fa' ? 'گزینه' : 'options'}`, values.cookingConstraints) },
-    { step: 'training' as const, label: locale === 'fa' ? 'برنامه تمرین' : 'Training routine', value: joinDetails(`${values.trainingDays ? formatNumber(Number(values.trainingDays), locale) : formatNumber(0, locale)} ${locale === 'fa' ? 'روز' : 'days'}`, optionLabel('primaryActivity', values.primaryActivity), optionLabel('trainingExperience', values.trainingExperience), optionLabel('trainingLocation', values.trainingLocation), values.trainingDuration ? `${formatNumber(Number(values.trainingDuration), locale)} ${locale === 'fa' ? 'دقیقه' : 'min'}` : undefined, optionList('trainingWeekdays', values.trainingWeekdays), values.trainingStartTime && locale === 'fa' ? values.trainingStartTime.replace(/\d/g, (digit) => formatNumber(Number(digit), locale)) : values.trainingStartTime, values.trainingAvailability, values.equipment, values.workSchedule) },
-    { step: 'body' as const, label: locale === 'fa' ? 'اطلاعات بدن' : 'Body details', value: values.bodySkipped === 'yes' ? t('onboarding.skip') : joinDetails(values.bodyReportPath ? (locale === 'fa' ? 'گزارش پیوست شده' : 'Report attached') : undefined, values.bodySource === 'manual' && values.bodyDetail !== 'detailed' && bodyMassIndex(values.heightCm ?? '', values.weightKg ?? '') != null ? `${locale === 'fa' ? 'شاخص' : 'BMI'} ${formatNumber(bodyMassIndex(values.heightCm ?? '', values.weightKg ?? '')!, locale, { maximumFractionDigits: 1 })}` : undefined, values.bodyFatPercent ? formatNumber(Number(values.bodyFatPercent) / 100, locale, { style: 'percent', maximumFractionDigits: 1 }) : undefined, values.waistCm ? `${formatNumber(Number(values.waistCm), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'سانتی‌متر' : 'cm'}` : undefined) },
-    { step: 'consent' as const, label: locale === 'fa' ? 'رضایت‌ها' : 'Consents', value: values.termsAccepted === 'yes' && values.privacyAccepted === 'yes' && values.healthDataConsent === 'yes' ? (locale === 'fa' ? 'شرایط، حریم خصوصی و رضایت داده‌های سلامت پذیرفته شد' : 'Terms, privacy, and health-data consent accepted') : '—' },
+    { step: 'basics' as const, label: locale === 'fa' ? 'درباره‌ی تو' : 'About you', value: joinDetails(values.firstName, optionLabel('sex', values.sex), values.birthDate ? formatLocalizedDate(values.birthDate, locale) : '—', values.country ? countryName(values.country, locale) : '—', Number.isFinite(weight) && values.weightKg ? `${formatNumber(weight, locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'کیلوگرم' : 'kg'}` : '—', values.heightCm ? `${formatNumber(Number(values.heightCm), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'سانتی‌متر' : 'cm'}` : '—') },
+    { step: 'goal' as const, label: locale === 'fa' ? 'هدف' : 'Goal', value: joinDetails(optionLabel('goalType', values.goalType), values.targetWeightKg ? `${locale === 'fa' ? 'هدف' : 'target'} ${formatNumber(Number(values.targetWeightKg), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'کیلوگرم' : 'kg'}` : undefined, values.waistCm ? `${locale === 'fa' ? 'دور کمر' : 'waist'} ${formatNumber(Number(values.waistCm), locale, { maximumFractionDigits: 1 })} ${locale === 'fa' ? 'سانتی‌متر' : 'cm'}` : undefined, values.bodyFatPercent ? `${locale === 'fa' ? 'چربی' : 'body fat'} ${formatNumber(Number(values.bodyFatPercent) / 100, locale, { style: 'percent', maximumFractionDigits: 1 })}` : undefined) },
+    { step: 'health' as const, label: t('onboarding.health'), value: joinDetails(healthScreeningOutcome(values) === 'eligible' ? (locale === 'fa' ? 'مشکلی ثبت نشده' : 'Nothing that blocks a plan') : (locale === 'fa' ? 'نیاز به نظر پزشک' : 'Needs a doctor’s advice'), values.injuryLimitation === 'yes' ? `${locale === 'fa' ? 'آسیب' : 'Injury'}: ${optionList('injuryAreas', values.injuryAreas)}` : undefined, values.medications, values.medicalNotes, values.supplements) },
+    { step: 'food' as const, label: locale === 'fa' ? 'غذا' : 'Food', value: joinDetails(optionLabel('dietStyle', values.dietStyle), `${locale === 'fa' ? 'حساسیت' : 'Allergies'}: ${optionList('allergies', values.allergies)}`, values.otherAllergy, values.dislikedFoods ? `${locale === 'fa' ? 'پرهیز' : 'Avoid'}: ${values.dislikedFoods}` : undefined, values.favoriteFoods, mealPattern, `${mealCountLabel} / ${formatNumber(Number(values.preferredOptionCount || 3), locale)} ${locale === 'fa' ? 'گزینه' : 'options'}`, values.cookingConstraints) },
+    { step: 'training' as const, label: locale === 'fa' ? 'تمرین' : 'Training', value: joinDetails(Number(values.trainingDays) > 0 ? `${formatNumber(Number(values.trainingDays), locale)} ${locale === 'fa' ? 'روز در هفته' : 'days a week'}` : t('onboarding.notTraining'), optionLabel('primaryActivity', values.primaryActivity), optionLabel('trainingExperience', values.trainingExperience), optionLabel('trainingLocation', values.trainingLocation), values.trainingDuration ? `${formatNumber(Number(values.trainingDuration), locale)} ${locale === 'fa' ? 'دقیقه' : 'min'}` : undefined, values.trainingWeekdays ? optionList('trainingWeekdays', values.trainingWeekdays) : undefined, values.trainingStartTime && locale === 'fa' ? values.trainingStartTime.replace(/\d/g, (digit) => formatNumber(Number(digit), locale)) : values.trainingStartTime, values.trainingAvailability, values.equipment, values.workSchedule) },
+    { step: 'consent' as const, label: locale === 'fa' ? 'رضایت‌ها' : 'Consents', value: values.termsAccepted === 'yes' && values.privacyAccepted === 'yes' && values.healthDataConsent === 'yes' ? (locale === 'fa' ? 'هر سه مورد را پذیرفته‌ای' : 'You accepted all three') : '—' },
   ]
   return (
     <dl className="review-grid">

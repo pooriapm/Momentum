@@ -12,7 +12,7 @@ test('navigation changes immediately from a scrolled workspace', async ({ page }
     return location.pathname
   })
   expect(path).toBe('/en/app/plan')
-  await expect(page.getByRole('radio', { name: 'Week', exact: true })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Days', exact: true })).toBeVisible()
 })
 
 test('a short sheet drag returns and a long one closes it', async ({ page }) => {
@@ -53,7 +53,7 @@ test('Plan tabs stay in one row at enlarged text size in both languages', async 
   await page.setViewportSize({ width: 390, height: 844 })
   for (const locale of ['en', 'fa']) {
     await page.goto(`/${locale}/app/plan?preview=1`)
-    await expect(page.getByRole('radiogroup').first().getByRole('radio')).toHaveCount(4)
+    await expect(page.getByRole('radiogroup').first().getByRole('radio')).toHaveCount(2)
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
     const layout = await page.getByRole('radiogroup').first().getByRole('radio').evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().top))
     expect(new Set(layout).size).toBe(1)
